@@ -1,0 +1,630 @@
+Chapter 5	第 5 章
+Encoding and evolution	編碼與演進
+A new version adds a field. Can it still read yesterday's records? Can the old version handle today's messages? You'll follow data from objects to bytes, then work through the compatibility rules that let versions coexist. Six interactive (Archify) and three concept diagrams walk through the changes. Finish with the interview pack.	新版本增加了一個欄位。它還能讀昨天的紀錄嗎？舊版本能處理今天的訊息嗎？你會跟著資料從物件變成位元組，再逐一了解讓不同版本共存的相容性規則。六張互動圖表（Archify）和三張概念圖會走過這些變化，最後是面試重點。
+9 diagrams with step-by-step narration	9 張附逐步旁白的圖
+Theme: compatibility · protobuf · Avro · dataflow modes	主題：相容性 · protobuf · Avro · 資料流模式
+Reading time: ~65 min	閱讀時間：約 65 分鐘
+1. Encoding and decoding	1. 編碼與解碼
+2. Compatibility and gradual upgrades	2. 相容性與逐步升級
+3. Encoding formats	3. 編碼格式
+3.2. Language-native formats	3.2. 語言原生格式
+3.3. JSON, XML, CSV and JSON Schema	3.3. JSON、XML、CSV 與 JSON Schema
+3.4. Protocol Buffers	3.4. Protocol Buffers
+3.5. Avro + Diagram 3	3.5. Avro + 圖 3
+3.6. Schema benefits and dynamic schemas	3.6. 綱要的好處與動態綱要
+3.7. A schema field’s lifecycle + Diagram 6	3.7. 綱要欄位的生命週期 + 圖 6
+4. Dataflow modes	4. 資料流模式
+4.1. Diagram 4 + teacher narration	4.1. 圖 4 + 老師旁白
+4.2. Dataflow via databases	4.2. 透過資料庫的資料流
+4.3. Services: REST and RPC	4.3. 服務：REST 與 RPC
+4.4. Workflows and durable execution + Diagram 5	4.4. 工作流程與持久執行 + 圖 5
+4.5. Event-driven architecture	4.5. 事件驅動架構
+5. Interview pack	5. 面試重點
+5.1. Everything at a glance	5.1. 重點一覽
+5.2. Frequent questions	5.2. 常見問題
+5.3. Common mistakes	5.3. 常見錯誤
+5.4. Five-minute checklist	5.4. 五分鐘檢查清單
+6. Hands-on exercises	6. 動手練習
+Try it: An old service edits a new record	動手試：舊服務編輯新紀錄
+Try it: Add a field during a rolling upgrade	動手試：在滾動升級期間新增欄位
+Try it: Rename a field with old readers still running	動手試：舊的讀取者仍在執行時改欄位名稱
+Example: Old records under new code	範例：新程式碼讀舊紀錄
+Example: An object and its bytes	範例：物件與它的位元組
+Example: Four combinations during a rolling upgrade	範例：滾動升級期間的四種組合
+Example: Compare the same record	範例：比較同一筆紀錄
+Example: A class name is a dependency	範例：類別名稱也是一種相依
+Example: A large JSON identifier	範例：很大的 JSON 識別碼
+Example: A tag is the field’s wire identity	範例：標籤就是欄位在傳輸格式中的身分
+Example: Resolving an older Avro record	範例：解析較舊的 Avro 紀錄
+Example: Extra writer field, missing reader field	範例：寫入者多一個欄位，讀取者少一個欄位
+Example: Finding the writer schema	範例：找到寫入者綱要
+Example: Validate the incoming contract	範例：驗證傳入的契約
+Example: Retiring a field in stages	範例：分階段淘汰欄位
+Example: The same data on three paths	範例：同一份資料走三條路徑
+Example: Changing a name and losing an email	範例：改了名字，卻丟了電子郵件
+Example: A timeout with an unknown outcome	範例：結果不明的逾時
+Example: Discovery and destination selection	範例：服務探索與目的地選擇
+Example: Resuming a workflow after a crash	範例：當機後恢復工作流程
+Example: Replay after a code change	範例：程式碼變更後的重播
+Example: An event with independent consumers	範例：一個事件，多個獨立的消費者
+مثال‌های فنی فصل ۵	第 5 章技術範例
+هر مثال سه‌تاییه: اول وضعیت اولیه، بعد ترتیب کارها، آخرش نتیجه. یادت باشه عددها و داده‌ها تمرینی‌ان؛ اسم ابزار فقط وقتی اومده که رفتار همون ابزار موضوع بحثه.	每個範例都有三個部分：先是初始狀態，再來是事情的順序，最後是結果。數字和資料都是練習用的；只有在討論某個工具的特定行為時，才會提到工具名稱。
+برای بررسیِ رفتار ابزار: <a1>Protocol Buffers: تکامل پیام</a>.	想了解工具的實際行為：<a1>Protocol Buffers：訊息的演進</a>。
+Avro: قواعد schema resolution	Avro：綱要解析（schema resolution）規則
+An object in memory needs a <b>byte representation</b> before another process can read it from a file or receive it over the network. A new version of the same program may need to read those bytes years later.	記憶體中的物件需要一種<b>位元組表示法</b>，另一個程序才能從檔案讀取它，或透過網路接收它。同一個程式的新版本，可能在多年後還要讀這些位元組。
+This chapter asks what happens when that representation changes. Who writes it? Who reads it? Which older records and newer fields must they understand?	這一章要問的是：當這種表示法改變時，會發生什麼事？誰寫入？誰讀取？他們必須理解哪些較舊的紀錄和較新的欄位？
+The examples are teaching scenarios drawn from everyday engineering work. Their numbers illustrate the ideas; they don't describe a particular company's architecture.	這些例子是取材自日常工程工作的教學情境。數字是為了說明概念，並不描述某一家公司的架構。
+<b>Setup:</b> Version 1 wrote only <code1>{name: &quot;Sara&quot;}</code>. Version 2 adds <code2>email</code>.	<b>情境：</b>版本 1 只寫入 <code1>{name: &quot;Sara&quot;}</code>。版本 2 增加 <code2>email</code>。
+<b>Walk through it:</b> The new reader handles an old record without email. The old reader must also handle a new record with the added field according to the contract.	<b>逐步說明：</b>新的讀取者要能處理沒有 email 的舊紀錄。舊的讀取者也必須依契約處理多了欄位的新紀錄。
+<b>What this tells you:</b> Test both mixed-version directions. A new version successfully reading its own output doesn't test compatibility.	<b>這說明了什麼：</b>兩個混合版本的方向都要測試。新版本成功讀取自己的輸出，並不算測試相容性。
+A <b>rolling upgrade</b> changes servers gradually. Clients may take much longer to update. For a while, <b>old and new code run together</b>, reading both old and new data.	<b>滾動升級</b>會逐步更換伺服器。用戶端可能要更久才會更新。有一段時間，<b>新舊程式碼會同時執行</b>，並讀取新舊兩種資料。
+<b>Backward compatibility</b> lets new code read old data. <b>Forward compatibility</b> lets old code read new data according to the contract. If that old code rewrites the record, it must also avoid losing information it doesn't understand.	<b>向後相容</b>讓新程式碼能讀舊資料。<b>向前相容</b>讓舊程式碼能依契約讀新資料。如果舊程式碼會重寫紀錄，還必須避免遺失它不理解的資訊。
+We'll connect two parts of the problem:	我們會把問題的兩個部分連起來：
+<b>Encoding formats:</b> compare language-native formats such as <span1>java.io.Serializable</span>, textual JSON/XML/CSV, and schema-driven binary formats such as <b>Protocol Buffers</b> and <b>Avro</b>. Each gives you different rules for schema evolution.	<b>編碼格式：</b>比較語言原生格式（例如 <span1>java.io.Serializable</span>）、文字格式 JSON/XML/CSV，以及由綱要驅動的二進位格式，例如 <b>Protocol Buffers</b> 和 <b>Avro</b>。每一種都有不同的綱要演進規則。
+<b>Dataflow modes:</b> follow data through a <b>database</b>, <b>services</b> using REST/RPC, <b>workflow engines</b> with durable execution, and <b>message brokers</b> or actors. The writers, readers and timing determine which compatibility directions matter.	<b>資料流模式：</b>跟著資料經過<b>資料庫</b>、使用 REST/RPC 的<b>服務</b>、具備持久執行的<b>工作流程引擎</b>，以及<b>訊息代理</b>或 actor。由寫入者、讀取者和時機，決定哪些相容方向重要。
+<b>Data outlives code.</b> A deployment can take minutes while a five-year-old record remains in its original format. Choosing a format means making a contract with readers that may not exist yet.	<b>資料比程式碼活得更久。</b>部署可能只要幾分鐘，五年前的紀錄卻仍是原本的格式。選擇格式，就是和可能還不存在的讀取者訂立契約。
+Encoding and decoding	編碼與解碼
+Encoding turns application data into bytes for storage or transfer. Decoding interprets those bytes as useful data again. This isn't encryption; changing the representation doesn't make the contents secret. Compare the two representations:	編碼把應用程式資料變成位元組，以便儲存或傳輸。解碼則把那些位元組重新解讀成有用的資料。這不是加密；改變表示法並不會讓內容保密。請比較兩種表示法：
+<b>Setup:</b> An in-memory object has <code1>user_id=17</code> and <code2>name=Sara</code>.	<b>情境：</b>記憶體中的物件有 <code1>user_id=17</code> 和 <code2>name=Sara</code>。
+<b>Walk through it:</b> The encoder writes a byte representation. A decoder uses the format's rules to reconstruct the values.	<b>逐步說明：</b>編碼器寫出位元組表示法。解碼器依格式的規則重建這些值。
+<b>What this tells you:</b> A pointer or language class isn't a shared exchange contract. The format must establish how the reader identifies and interprets fields.	<b>這說明了什麼：</b>指標或語言的類別，並不是共用的交換契約。格式必須規定讀取者如何辨識和解讀欄位。
+<b>In memory:</b> objects, structs, lists, arrays, hash tables and trees are arranged for CPU access, often through pointers.	<b>在記憶體中：</b>物件、結構、清單、陣列、雜湊表和樹，都為了 CPU 存取而安排，通常透過指標。
+<b>On disk or the network:</b> use a <b>self-contained sequence of bytes</b>, such as a JSON document. Another process can't use a pointer into the sender's memory.	<b>在磁碟或網路上：</b>使用<b>自成一體的位元組序列</b>，例如 JSON 文件。另一個程序無法使用指向傳送者記憶體的指標。
+Turning memory structures into bytes is <b>encoding</b>, also called serialization or marshaling. The reverse is <b>decoding</b>, also called parsing, deserialization or unmarshaling. The names differ; the direction tells you the job.	把記憶體結構變成位元組就是<b>編碼（encoding）</b>，也稱為 serialization 或 marshaling。反過來則是<b>解碼（decoding）</b>，也稱為 parsing、deserialization 或 unmarshaling。名稱不同，看方向就知道是哪一種工作。
+Terminology trap	術語陷阱
+In transaction discussions, <span1>serialization</span> has a different meaning: whether execution can be understood as a serial order, covered in Chapter 8. The book uses <b>encoding</b> here to keep the two subjects separate.	在討論交易時，<span1>serialization</span> 有不同的意思：執行過程能否理解成某種循序的先後，第 8 章會談到。書中在這裡使用<b>編碼（encoding）</b>，就是為了把兩個主題分開。
+Some systems work directly on their stored representation. Chapter 4 showed operators using compressed data. <b>Zero-copy</b> formats such as <span1>Cap’n Proto</span> and <span2>FlatBuffers</span> let programs access the encoded layout without rebuilding a separate object representation.	有些系統直接處理儲存的表示法。第 4 章就示範了運算子直接使用壓縮過的資料。<span1>Cap’n Proto</span> 和 <span2>FlatBuffers</span> 等<b>零複製（zero-copy）</b>格式，讓程式直接存取編碼後的配置，不必另外重建物件表示法。
+Most systems still convert between objects and bytes. Compare <b>evolvability</b> as well as size and speed: can the next version still read what this one writes?	大多數系統仍然要在物件和位元組之間轉換。除了大小和速度，也請比較<b>可演進性</b>：下一個版本還能讀這個版本寫出的東西嗎？
+Compatibility and gradual upgrades	相容性與逐步升級
+Adding a feature can add a field, introduce a record type or change an existing representation. You can't assume that every running process changes at the same instant:	新增功能可能會增加欄位、引入新的紀錄類型，或改變既有的表示法。你不能假設所有執行中的程序都在同一瞬間改變：
+<b>Setup:</b> Half the servers run version 1 and half run version 2.	<b>情境：</b>一半的伺服器執行版本 1，一半執行版本 2。
+<b>Walk through it:</b> Version 2 reads a record from version 1 and decodes it without error. Version 1 then receives a record produced by version 2. Include both same-version paths in the test matrix too.	<b>逐步說明：</b>版本 2 讀取版本 1 的紀錄，順利解碼。接著版本 1 收到版本 2 產生的紀錄。測試矩陣中也要包含兩條相同版本的路徑。
+<b>What this tells you:</b> Backward means the new reader handles old data. Forward means the old reader handles new data, retaining required information if it rewrites it. Mixed versions need both checks.	<b>這說明了什麼：</b>向後是指新的讀取者處理舊資料。向前是指舊的讀取者處理新資料，而且重寫時要保留必要的資訊。版本混合時，兩種檢查都需要。
+<b>Servers:</b> <span1>rolling upgrades</span>, or staged rollouts, deploy to nodes in steps. Monitor each stage before proceeding. Compatible versions can keep serving requests during that transition.	<b>伺服器：</b><span1>滾動升級</span>（或稱分階段推出）會分步部署到各節點。每個階段都要先監控，再繼續下一步。相容的版本可以在過渡期間持續服務請求。
+<b>Clients:</b> users may keep an old app for months. The server team doesn't control every client's update time.	<b>用戶端：</b>使用者可能好幾個月都用舊的應用程式。伺服器團隊無法控制每個用戶端的更新時間。
+That leaves four combinations to consider: old and new code, each reading old and new data. Test the combinations that can occur in the deployment:	因此有四種組合要考慮：新舊程式碼，各自讀取新舊資料。請測試部署中可能出現的組合：
+Compatibility type	相容類型
+Mnemonic	記憶法
+Backward compatibility	向後相容
+<b>Newer</b> code reads data written by older code	<b>較新</b>的程式碼讀取較舊程式碼寫入的資料
+Read data from the past	讀取來自過去的資料
+Forward compatibility	向前相容
+<b>Older</b> code reads data written by newer code	<b>較舊</b>的程式碼讀取較新程式碼寫入的資料
+Read data from the future; preserve unknown fields if rewriting	讀取來自未來的資料；重寫時保留未知欄位
+What exactly needs compatibility in APIs?	API 中究竟什麼需要相容？
+An <b>old client calling a new service</b> writes an old request that new code reads: backward compatibility. The service writes a new response that old code reads: forward compatibility.	<b>舊用戶端呼叫新服務</b>時，寫出舊的請求，由新程式碼讀取：向後相容。服務寫出新的回應，由舊程式碼讀取：向前相容。
+Reverse the versions and you reverse the directions. Ask who wrote the bytes and who's reading them. For a read-modify-write path, also test whether unknown fields survive the rewrite.	把版本對調，方向也跟著對調。問清楚是誰寫入位元組、又是誰在讀取。對於「讀取—修改—寫入」的路徑，還要測試未知欄位能不能撐過重寫。
+Concept diagram — the compatibility matrix: who reads what?	概念圖：相容性矩陣，誰讀什麼？
+Concept diagram · Backward vs forward	概念圖 · 向後與向前
+Read the 2×2 grid. Its rows are “Old data” and “New data”; its columns are “Old code reads” and “New code reads”. Old data with new code is <span1>backward</span>. New data with old code is <span2>forward</span>. The same-version cells complete the four combinations.	請讀這個 2×2 的方格。列是 “Old data” 和 “New data”；欄是 “Old code reads” 和 “New code reads”。舊資料配新程式碼是<span1>向後</span>，新資料配舊程式碼是<span2>向前</span>。相同版本的兩格，補齊四種組合。
+The bottom bar explains why both directions matter during a rolling upgrade. Test the mixed-version cells too, including a rewrite if the old reader will write the record back.	底部橫條說明滾動升級期間為什麼兩個方向都重要。混合版本的格子也要測試；如果舊的讀取者會把紀錄寫回去，還要包括重寫。
+2.1 Diagram 1 — rolling upgrades and unknown-field loss	2.1 圖 1：滾動升級與未知欄位遺失
+Figure 5-1 follows a quiet failure. New code writes an extra field. Old code reads the record, changes a field it knows and writes the whole object back. If that path discarded the unknown field, the rewrite removes it from stored data. A successful decode didn't prove a safe round trip.	書中的圖 5-1 追蹤一種無聲的故障。新程式碼寫入一個額外欄位。舊程式碼讀取紀錄，更改它認識的欄位，再把整個物件寫回去。如果這條路徑丟棄了未知欄位，重寫就會把它從儲存的資料中移除。解碼成功，並不能證明來回一趟是安全的。
+Diagram 1 · Sequence — rolling upgrades and unknown-field loss	圖 1 · 循序圖：滾動升級與未知欄位遺失
+The participants run left to right: <span1>Service v2.2</span>, labelled <span2>new code, new field</span>; <span3>Record Store</span>, labelled <span4>shared database</span>; and <span5>Service v2.1</span>, labelled <span6>old code still live</span>. Time runs downward through three bands. The shared store lets you see what happens when both service versions touch the same record.	參與者由左到右是：<span1>Service v2.2</span>，標示為 <span2>new code, new field</span>；<span3>Record Store</span>，標示為 <span4>shared database</span>；以及 <span5>Service v2.1</span>，標示為 <span6>old code still live</span>。時間由上往下經過三個區段。透過共用的儲存庫，可以看到兩個服務版本碰到同一筆紀錄時會發生什麼。
+In <span1>Rolling upgrade</span>, follow <span2>write record with new field</span> from v2.2 to the store. The old v2.1 node then sends <span3>read record</span> and receives <span4>record incl. unknown field</span>. The new field is now in the old version's hands. Decoding it is only the first part of the test.	在 <span1>Rolling upgrade</span> 中，沿著 <span2>write record with new field</span> 從 v2.2 走到儲存庫。接著舊的 v2.1 節點送出 <span3>read record</span>，收到 <span4>record incl. unknown field</span>。新欄位現在到了舊版本手上。能解碼，只是測試的第一部分。
+In <span1>Unknown-field hazard</span>, v2.1 sends <span2>update known fields, write back</span>. The note <span3>decoded into a plain model object</span> identifies the problem: its model kept only the fields it knew.	在 <span1>Unknown-field hazard</span> 中，v2.1 送出 <span2>update known fields, write back</span>。註記 <span3>decoded into a plain model object</span> 指出了問題：它的模型只保留自己認識的欄位。
+When v2.2 sends <span1>read record again</span>, it receives <span2>new field gone — data lost</span>, explained by <span3>unknown field was not preserved</span>. The old service changed a known field but also erased an unknown one.	當 v2.2 送出 <span1>read record again</span>，收到的是 <span2>new field gone — data lost</span>，原因是 <span3>unknown field was not preserved</span>。舊服務更改了已知欄位，同時也抹掉了未知欄位。
+In <span1>Preserving unknown fields</span>, follow <span2>write record with field tag 4</span>. The format identifies that field by its <b>tag number</b>. On the <span3>old code round-trips the record</span> path, the old reader retains the unknown data. The result, <span4>field tag 4 still intact</span>, shows the round trip you need to verify. The tag helps identify the field; preservation also depends on the decoder and update path.	在 <span1>Preserving unknown fields</span> 中，沿著 <span2>write record with field tag 4</span> 走。這種格式用<b>標籤編號</b>辨識欄位。在 <span3>old code round-trips the record</span> 路徑上，舊的讀取者保留了未知資料。結果 <span4>field tag 4 still intact</span>，就是你需要驗證的來回過程。標籤有助於辨識欄位；能不能保留，還要看解碼器和更新路徑。
+Check the <b>decoder contract</b>, rather than assuming a schema guarantees preservation. Protobuf binary messages can retain unknown fields, but converting to JSON or copying only known fields can lose them. Avro resolution ignores fields absent from the reader's schema; it doesn't promise to carry their bytes through a rewrite.	請檢查<b>解碼器的契約</b>，不要假設有綱要就保證會保留。Protobuf 的二進位訊息可以保留未知欄位，但轉成 JSON 或只複製已知欄位就可能遺失。Avro 的解析會忽略讀取者綱要中沒有的欄位，並不承諾在重寫時帶著那些位元組。
+Preserve the information explicitly or update only the intended fields. Test the complete read-modify-write path.	請明確保留資訊，或只更新預定的欄位。要測試完整的「讀取—修改—寫入」路徑。
+See the <a1>Protobuf unknown-field rules</a> and <a2>Avro schema-resolution rules</a>.	請見 <a1>Protobuf 未知欄位規則</a>和 <a2>Avro 綱要解析規則</a>。
+Add a field during a rolling upgrade	在滾動升級期間新增欄位
+Encoding formats	編碼格式
+Now compare three format families: language-native encodings, textual JSON/XML/CSV, and schema-driven binary formats such as Protocol Buffers and Avro. Keep the same questions for each: who can read it, how much space does it take, and what happens when a field changes?	現在比較三類格式：語言原生的編碼、文字格式 JSON/XML/CSV，以及由綱要驅動的二進位格式，例如 Protocol Buffers 和 Avro。對每一種都問同樣的問題：誰能讀？占多少空間？欄位改變時會怎樣？
+<b>Setup:</b> The record to encode is <code1>user_id=17, active=true</code>.	<b>情境：</b>要編碼的紀錄是 <code1>user_id=17, active=true</code>。
+<b>Walk through it:</b> JSON carries the field names. A schema-driven format can identify fields through numbers or their schema-defined positions.	<b>逐步說明：</b>JSON 會帶著欄位名稱。由綱要驅動的格式，則可以用編號或綱要定義的位置來辨識欄位。
+<b>What this tells you:</b> Compare the same data with stated encoders and settings. A binary representation alone doesn't establish a smaller record or safer evolution.	<b>這說明了什麼：</b>請以寫明的編碼器和設定比較同一份資料。光是二進位表示法，並不能證明紀錄更小或演進更安全。
+3.1 Diagram 2 — the encoding-format decision tree	3.1 圖 2：編碼格式決策樹
+Diagram 2 · Workflow — the encoding-format decision tree	圖 2 · 流程圖：編碼格式決策樹
+The four lanes are <span1>Decision</span>, <span2>Language-Native</span>, <span3>Textual Formats</span> and <span4>Binary Schema-Driven</span>. The language-native lane is marked as the exception. Above them, <span5>Scope</span> covers the opening questions and <span6>Choose the format</span> covers the format choices. Begin with the data's lifetime and audience.	四條泳道是 <span1>Decision</span>、<span2>Language-Native</span>、<span3>Textual Formats</span> 和 <span4>Binary Schema-Driven</span>。語言原生那條標示為例外。在它們上方，<span5>Scope</span> 涵蓋最初的問題，<span6>Choose the format</span> 涵蓋格式的選擇。先從資料的壽命和對象開始。
+Start at <span1>Record to Encode</span>, labelled <span2>object to bytes</span>. Follow <span3>encode once</span> to <span4>Transient + One Language?</span>, with <span5>in-process handoff only</span>. Is this short-lived data used by one language, or a contract that must survive beyond that setting?	從標示為 <span2>object to bytes</span> 的 <span1>Record to Encode</span> 開始。沿著 <span3>encode once</span> 到 <span4>Transient + One Language?</span>，標示為 <span5>in-process handoff only</span>。這是單一語言使用的短命資料，還是必須在那個環境之外繼續存在的契約？
+The first “yes” reaches <span1>Language-Native</span>, with <span2>Serializable / pickle</span> and the warning <span3>compat risk</span>. A “no” moves to <span4>Human-Readable?</span>. If readability matters, the “yes” path reaches <span5>JSON / XML / CSV</span>, labelled <span6>textual, schema optional</span> and <span7>JSON Schema for validation</span>. Otherwise, continue to <span8>Schema-Driven Binary?</span>.	第一個「是」通往 <span1>Language-Native</span>，標示為 <span2>Serializable / pickle</span>，並有警告 <span3>compat risk</span>。「否」則前往 <span4>Human-Readable?</span>。如果可讀性重要，「是」的路徑通往 <span5>JSON / XML / CSV</span>，標示為 <span6>textual, schema optional</span> 和 <span7>JSON Schema for validation</span>。否則繼續到 <span8>Schema-Driven Binary?</span>。
+The <span1>tag-based</span> route reaches <span2>Protocol Buffers</span>, with <span3>field tags in the data</span> and <span4>Thrift similar</span>. The <span5>name-based</span> route reaches <span6>Avro</span>, with <span7>writer and reader schemas</span> and <span8>no tag numbers</span>. Both sit in <span9>Defined evolution rules</span>. The two formats get compact field identification in different ways, and their evolution rules differ too.	<span1>tag-based</span> 路線到達 <span2>Protocol Buffers</span>，標示為 <span3>field tags in the data</span> 和 <span4>Thrift similar</span>。<span5>name-based</span> 路線到達 <span6>Avro</span>，標示為 <span7>writer and reader schemas</span> 和 <span8>no tag numbers</span>。兩者都位於 <span9>Defined evolution rules</span>。兩種格式以不同方式達成精簡的欄位識別，演進規則也不同。
+Use the questions in order: establish the bytes' <b>lifetime and readers</b>, decide whether <b>human readability</b> matters, then examine the <b>evolution rules</b>. A compact format still needs a contract that its readers can follow.	請依序使用這些問題：先確定位元組的<b>壽命和讀取者</b>，再決定<b>人類可讀性</b>是否重要，然後檢視<b>演進規則</b>。精簡的格式，仍然需要一份讀取者能遵守的契約。
+3.2 Language-native formats	3.2 語言原生格式
+Language-native tools include Java's <span1>java.io.Serializable</span>, Python's <span2>pickle</span>, Ruby's <span3>Marshal</span> and libraries such as <span4>Kryo</span>. They make storing and rebuilding language objects convenient.	語言原生工具包括 Java 的 <span1>java.io.Serializable</span>、Python 的 <span2>pickle</span>、Ruby 的 <span3>Marshal</span>，以及 <span4>Kryo</span> 等函式庫。它們讓儲存和重建語言物件很方便。
+Before using that convenience as a lasting data contract, check four costs:	在把這種便利當成長久的資料契約之前，先檢查四種成本：
+<b>Language lock-in:</b> readers depend on the language and often its classes. Cross-language or cross-organization exchange becomes difficult.	<b>語言綁定：</b>讀取者依賴該語言，通常還依賴它的類別。跨語言或跨組織的交換變得困難。
+<b>Security:</b> rebuilding objects from untrusted bytes can instantiate unexpected classes and enable remote code execution (RCE).	<b>安全性：</b>從不受信任的位元組重建物件，可能會建立意料之外的類別，並造成遠端程式碼執行（RCE）。
+<b>Versioning:</b> convenience doesn't establish backward or forward compatibility when classes change.	<b>版本管理：</b>方便並不代表類別改變時具有向後或向前的相容性。
+<b>Performance:</b> Java's built-in serialization is the chapter's example of a verbose, slow representation.	<b>效能：</b>Java 內建的序列化，是本章中冗長又緩慢的表示法範例。
+Keep language-internal formats for tightly controlled, transient uses. They aren't the chapter's choice for long-lived exchange or untrusted input.	語言內部的格式，只適合嚴格控制的短暫用途。對於長期的交換或不受信任的輸入，它們不是本章的選擇。
+<b>Setup:</b> A stored file depends on the old <code1>OldUser</code> class.	<b>情境：</b>儲存的檔案依賴舊的 <code1>OldUser</code> 類別。
+<b>Walk through it:</b> A new version removes the class, or another language needs the file. The native decoder may no longer be able to rebuild the object.	<b>逐步說明：</b>新版本移除了這個類別，或另一種語言需要這個檔案。原生的解碼器可能再也無法重建物件。
+<b>What this tells you:</b> Data can outlive its original code. Use an independent exchange schema for that lifetime, and don't pass untrusted input to unsafe object decoders.	<b>這說明了什麼：</b>資料可能比原本的程式碼活得更久。面對這樣的壽命，請使用獨立的交換綱要，也不要把不受信任的輸入交給不安全的物件解碼器。
+3.3 JSON, XML, CSV and JSON Schema	3.3 JSON、XML、CSV 與 JSON Schema
+<b>JSON</b>, <b>XML</b> and <b>CSV</b> work across languages and are readable as text. CSV represents tables rather than nested objects. These formats still need agreement about types, escaping and how readers handle change:	<b>JSON</b>、<b>XML</b> 和 <b>CSV</b> 可跨語言使用，而且是可讀的文字。CSV 表示的是表格，而不是巢狀物件。這些格式仍然需要對型別、跳脫字元，以及讀取者如何處理變更達成協議：
+<b>XML</b> can be verbose and complex.	<b>XML</b> 可能冗長而複雜。
+<b>Numbers:</b> XML and CSV text needs an external contract to distinguish a number from a numeric string. JSON distinguishes strings and numbers but doesn't settle every reader's numeric representation. IEEE 754 doubles can't represent every integer beyond <span1>2^53</span>. The book's X example carries each 64-bit post ID both as a JSON number and a string so JavaScript readers can use the exact digits.	<b>數字：</b>XML 和 CSV 的文字需要外部契約，才能區分數字和數字字串。JSON 會區分字串和數字，但沒有規定每個讀取者的數值表示法。IEEE 754 的 double 無法表示 <span1>2^53</span> 以上的每個整數。書中 X 的例子，就把每個 64 位元的貼文 ID 同時以 JSON 數字和字串傳送，讓 JavaScript 讀取者能使用精確的數字。
+<b>Binary data:</b> JSON/XML text doesn't directly carry arbitrary bytes. Base64 represents them as text, adding about one-third to the payload size.	<b>二進位資料：</b>JSON/XML 的文字無法直接攜帶任意位元組。Base64 把它們表示成文字，內容大小約增加三分之一。
+<b>XML Schema and JSON Schema</b> express detailed validation rules, which adds complexity. Without them, application code still has to define and check its expectations.	<b>XML Schema 和 JSON Schema</b> 可以表達詳細的驗證規則，也因此增加複雜度。沒有它們時，應用程式碼仍然必須定義並檢查自己的預期。
+<b>CSV</b> doesn't embed a schema. Agree on column meanings and the rules for commas, quotes and newlines.	<b>CSV</b> 不內含綱要。請約定欄位的意義，以及逗號、引號和換行的規則。
+For <b>cross-organization exchange</b>, a clearly agreed format can matter more than compactness. Readable text remains useful when both sides follow the contract.	對於<b>跨組織交換</b>，清楚約定的格式可能比精簡更重要。只要雙方都遵守契約，可讀的文字仍然很有用。
+<b>Setup:</b> The identifier <code1>9007199254740993</code> reaches JavaScript as a JSON number.	<b>情境：</b>識別碼 <code1>9007199254740993</code> 以 JSON 數字的形式到達 JavaScript。
+<b>Walk through it:</b> Converting it to <code1>Number</code> rounds it to <code2>9007199254740992</code>. An agreed string representation retains the original digits.	<b>逐步說明：</b>轉成 <code1>Number</code> 時會被捨入成 <code2>9007199254740992</code>。約定使用字串表示法，就能保留原本的數字。
+<b>What this tells you:</b> Readers don't all provide the same numeric precision. Choose the field's representation at both ends of the contract.	<b>這說明了什麼：</b>並非所有讀取者都提供相同的數值精度。請在契約兩端都選定欄位的表示法。
+JSON Schema in practice	JSON Schema 實務
+JSON Schema appears in OpenAPI, registries such as <span1>Confluent Schema Registry</span> and <span2>Apicurio</span>, and database tools such as PostgreSQL's <span3>pg_jsonschema</span> and MongoDB's <span4>$jsonSchema</span>. It describes string, number, integer, object, array, boolean and null values, plus constraints such as a port between 1 and 65535.	JSON Schema 出現在 OpenAPI、<span1>Confluent Schema Registry</span> 和 <span2>Apicurio</span> 等登錄中心，以及 PostgreSQL 的 <span3>pg_jsonschema</span> 和 MongoDB 的 <span4>$jsonSchema</span> 等資料庫工具中。它描述字串、數字、整數、物件、陣列、布林和 null 值，再加上限制，例如連接埠必須介於 1 到 65535。
+Check whether the content model is <b>open or closed</b>. The default <code>additionalProperties: true</code> permits fields the schema hasn't otherwise constrained. A closed model can reject them. Adding a field is therefore compatible only if the reader's rules accept it. The book's next example permits numeric-looking keys with string values:	請檢查內容模型是<b>開放還是封閉</b>。預設的 <code>additionalProperties: true</code> 允許綱要未另外限制的欄位。封閉模型則可能拒絕它們。因此，只有當讀取者的規則接受時，新增欄位才算相容。書中的下一個例子，允許看起來像數字的鍵搭配字串值：
+JSON Schema also supports conditions such as <code>if/else</code>, named definitions and references to remote schemas. More expressive validation gives you more rules to check during evolution. XML Schema needs the same care: a field added by a writer can still violate an old reader's constraints.	JSON Schema 也支援 <code>if/else</code> 之類的條件、具名定義，以及對遠端綱要的引用。驗證的表達力越強，演進時要檢查的規則就越多。XML Schema 也需要同樣的謹慎：寫入者新增的欄位，仍可能違反舊讀取者的限制。
+“JSON” binaries are only half the road	「JSON」的二進位格式只走了一半的路
+<span1>MessagePack</span>, <span2>CBOR</span> and <span3>BSON</span> provide binary representations close to the JSON model, sometimes with extra types such as byte strings. In an ordinary map representation, <b>field names still travel with each record</b>.	<span1>MessagePack</span>、<span2>CBOR</span> 和 <span3>BSON</span> 提供接近 JSON 模型的二進位表示法，有時還有位元組字串等額外型別。在一般的 map 表示法中，<b>欄位名稱仍然隨著每筆紀錄傳送</b>。
+The chapter's example, <code>{"userName": "Martin", "favoriteNumber": 1337, "interests": [...]}</code>, takes <b>66 bytes</b> in MessagePack versus <b>81 bytes</b> in compact textual JSON. That's one record, rather than a universal saving. The same example uses 33 bytes in Protocol Buffers and 32 in Avro. The schema changes what metadata each record needs to carry.	本章的例子 <code>{"userName": "Martin", "favoriteNumber": 1337, "interests": [...]}</code>，用 MessagePack 需要 <b>66 位元組</b>，精簡的文字 JSON 則是 <b>81 位元組</b>。這只是一筆紀錄，並不是普遍的節省比例。同一個例子用 Protocol Buffers 是 33 位元組，用 Avro 是 32。綱要改變了每筆紀錄需要攜帶哪些中繼資料。
+3.4 Protocol Buffers	3.4 Protocol Buffers
+<b>Protocol Buffers</b>, or protobuf, is Google's binary encoding system. <span1>Apache Thrift</span>, originally from Facebook, uses a similar approach. Define the fields and their numbers in an <b>interface definition language (IDL)</b> before encoding the message:	<b>Protocol Buffers</b>（protobuf）是 Google 的二進位編碼系統。源自 Facebook 的 <span1>Apache Thrift</span> 採用類似的做法。編碼訊息之前，先用<b>介面定義語言（IDL）</b>定義欄位和它們的編號：
+<b>Setup:</b> A message schema contains <code1>string name = 1</code>, then adds <code2>string email = 2</code>.	<b>情境：</b>訊息綱要包含 <code1>string name = 1</code>，之後加入 <code2>string email = 2</code>。
+<b>Walk through it:</b> Number 1 continues to identify name. If email is removed, don't assign its number 2 to a different meaning.	<b>逐步說明：</b>編號 1 持續代表 name。如果移除 email，不要把它的編號 2 指派給不同的意義。
+<b>What this tells you:</b> A source-level name and binary wire identity are different. Reusing a number can make retained data look like another field.	<b>這說明了什麼：</b>原始碼層級的名稱，和二進位傳輸格式中的身分並不相同。重複使用編號，可能讓保留下來的資料看起來像另一個欄位。
+A code generator turns the schema into classes for different languages. The schema describes fields and types; separate application validation handles more detailed rules.	程式碼產生器把綱要變成不同語言的類別。綱要描述欄位和型別；更詳細的規則由應用程式另外驗證。
+The example record takes <b>33 bytes</b>. It carries <b>tag numbers</b> 1, 2 and 3 instead of field names. The schema maps those numbers back to meanings.	範例紀錄需要 <b>33 位元組</b>。它攜帶的是<b>標籤編號</b> 1、2 和 3，而不是欄位名稱。綱要再把這些編號對應回意義。
+Field numbers 1–15 and their wire type fit in <b>one byte</b>; larger field numbers need more bytes. <b>Varints</b> use more bytes for larger values; 1337 takes two. A byte's top bit indicates whether another byte follows. The signed ranges <span1>−64..63</span> in one byte and <span2>−8192..8191</span> in two apply with <b>ZigZag</b> encoding, as used by protobuf's signed sint types; ordinary int types handle negative values differently.	欄位編號 1–15 和它們的傳輸型別（wire type）可以放進<b>一個位元組</b>；更大的編號需要更多。<b>Varint</b> 對較大的值使用較多位元組；1337 需要兩個。位元組的最高位元表示後面是否還有位元組。一個位元組表示 <span1>−64..63</span>、兩個表示 <span2>−8192..8191</span> 的有號範圍，適用於 <b>ZigZag</b> 編碼，也就是 protobuf 的有號 sint 型別；一般的 int 型別處理負值的方式不同。
+A <code>repeated</code> field holds multiple values. The wire representation can repeat its tag for items; numeric values can also use packed encoding.	<code>repeated</code> 欄位可以存放多個值。傳輸格式可以為每個項目重複標籤；數值也可以使用 packed 編碼。
+See the <a1>Protobuf wire-format guide</a> for varints and signed integers.	varint 和有號整數請見 <a1>Protobuf 傳輸格式指南</a>。
+Schema-evolution rules in protobuf	protobuf 的綱要演進規則
+A record combines encoded fields. An unset field can be absent from the bytes. The <b>tag identifies the field on the binary wire</b>.	一筆紀錄由編碼後的欄位組成。未設定的欄位可以不出現在位元組中。<b>標籤在二進位傳輸格式中辨識欄位</b>。
+<b>Keep existing tag numbers stable.</b> Renaming a source-level field doesn't change that binary identity; other representations or application users of the name still need checking.	<b>既有的標籤編號要保持穩定。</b>在原始碼中更改欄位名稱，不會改變它的二進位身分；其他表示法或使用該名稱的應用程式，仍然需要檢查。
+<b>Add a new field with a fresh tag.</b> Old binary readers can skip it; check that the round-trip path retains it when needed. New readers must handle its absence in old messages through the applicable default or presence rules.	<b>新增欄位時使用新的標籤。</b>舊的二進位讀取者可以略過它；需要時，請檢查來回路徑是否保留它。新的讀取者必須依適用的預設值或存在規則，處理舊訊息中沒有這個欄位的情況。
+<b>Remove without reusing.</b> Old messages can still contain the retired tag. Mark retired numbers, and names where appropriate, as <b>reserved</b>.	<b>移除後不要重複使用。</b>舊訊息仍可能包含已淘汰的標籤。請把淘汰的編號（適當時也包括名稱）標記為 <b>reserved</b>。
+<b>Check type changes.</b> Some are wire-compatible but can lose values. A 32-bit to 64-bit change lets new code read the old range; old code reading a larger new value may truncate it. Parsing successfully doesn't establish the same meaning.	<b>檢查型別變更。</b>有些在傳輸格式上相容，卻可能遺失值。從 32 位元改成 64 位元，新程式碼可以讀取舊的範圍；舊程式碼讀取較大的新值時，則可能截斷它。解析成功，並不代表意義相同。
+3.5 Avro + Diagram 3	3.5 Avro + 圖 3
+<b>Apache Avro</b> began in 2009 as part of the Hadoop ecosystem. It offers <span1>Avro IDL</span> for human-written schemas and a JSON schema representation for tools. Its compact records use a different strategy from protobuf:	<b>Apache Avro</b> 於 2009 年起源於 Hadoop 生態系。它提供給人撰寫綱要的 <span1>Avro IDL</span>，以及給工具使用的 JSON 綱要表示法。它的精簡紀錄採用和 protobuf 不同的策略：
+<b>Setup:</b> The writer has only <code1>name</code>. A new reader adds <code2>country</code>, with default <code3>IR</code>.	<b>情境：</b>寫入者只有 <code1>name</code>。新的讀取者加入 <code2>country</code>，預設值為 <code3>IR</code>。
+<b>Walk through it:</b> When it reads the old record, the reader fills the missing country from its default.	<b>逐步說明：</b>讀取舊紀錄時，讀取者用預設值補上缺少的 country。
+<b>What this tells you:</b> A default fills a gap between writer and reader schemas. It doesn't make fields optional when encoding against the writer's schema.	<b>這說明了什麼：</b>預設值填補的是寫入者綱要和讀取者綱要之間的缺口。依寫入者綱要編碼時，它並不會讓欄位變成可省略。
+The example uses <b>32 bytes</b>. Fields aren't identified by tag numbers or names in the record; values follow the writer's schema order. A string, for example, carries a length and UTF-8 bytes. You need the <b>writer's schema</b> to interpret that sequence correctly.	這個例子使用 <b>32 位元組</b>。紀錄中不以標籤編號或名稱辨識欄位；值依照寫入者綱要的順序排列。例如字串會帶有長度和 UTF-8 位元組。你需要<b>寫入者綱要</b>，才能正確解讀這串內容。
+The reader also has its own <b>reader's schema</b>, describing what the current code expects. Avro resolves between the two. Decoding the stored bytes and presenting the reader's expected fields are connected but distinct jobs.	讀取者也有自己的<b>讀取者綱要</b>，描述目前的程式碼預期什麼。Avro 會在兩者之間解析。解碼儲存的位元組，和呈現讀取者預期的欄位，是相關但不同的工作。
+Resolution rules (the book’s Figure 5-6 formula)	解析規則（書中圖 5-6 的公式）
+Match record fields <b>by name</b>, rather than requiring the reader to declare the same field order.	<b>依名稱</b>比對紀錄欄位，不要求讀取者宣告相同的欄位順序。
+If the writer has a field the reader doesn't want, resolution <b>ignores</b> it.	如果寫入者有讀取者不要的欄位，解析時會<b>忽略</b>它。
+If the reader expects a field the writer didn't write, use the <b>reader's default</b>. Without a matching field or valid default, resolution fails.	如果讀取者預期的欄位寫入者沒有寫，就使用<b>讀取者的預設值</b>。沒有相符欄位、也沒有有效的預設值時，解析就會失敗。
+Adding a reader field needs a default for reading older records. Removing a writer field needs a default in any old reader that still expects it. Check each direction.	讀取者新增欄位時需要預設值，才能讀取較舊的紀錄。寫入者移除欄位時，任何仍預期它的舊讀取者都需要有預設值。每個方向都要檢查。
+<span1>null</span> isn't an automatic default or an allowed value for every field. Declare nullability with a union such as <code>union { null, ... }</code>. Its default must match an allowed union branch. The examples here put null first and use a null default.	<span1>null</span> 不是每個欄位自動的預設值，也不是一定允許的值。請用 <code>union { null, ... }</code> 之類的 union 宣告可為 null。它的預設值必須符合 union 允許的分支。這裡的例子把 null 放在第一位，並以 null 為預設值。
+A reader-side <b>alias</b> can map an old writer name to a new reader name, helping backward compatibility. It doesn't teach an old reader the new name. Likewise, a new union branch accepted by a new reader may not be accepted by an old one.	讀取端的<b>別名（alias）</b>可以把舊的寫入者名稱對應到新的讀取者名稱，有助於向後相容。它不會教舊的讀取者認識新名稱。同樣地，新讀取者接受的新 union 分支，舊讀取者不一定接受。
+<b>Setup:</b> The writer has <code1>name, age</code>; the reader expects <code2>name, country</code>.	<b>情境：</b>寫入者有 <code1>name, age</code>；讀取者預期 <code2>name, country</code>。
+<b>Walk through it:</b> Resolution ignores age because the reader doesn't request it. Country needs a valid reader default; without one, resolution fails.	<b>逐步說明：</b>解析時忽略 age，因為讀取者沒有要求。country 需要有效的讀取者預設值；沒有的話，解析就會失敗。
+<b>What this tells you:</b> Different schema versions aren't automatically compatible. Check the rules for each field the reader needs.	<b>這說明了什麼：</b>不同的綱要版本並不會自動相容。請針對讀取者需要的每個欄位檢查規則。
+But where do we get the writer’s schema?	但是要從哪裡取得寫入者綱要？
+Context	情況
+Fix	做法
+A file of many records	包含許多紀錄的檔案
+Store the writer's schema once in the object container file header	在物件容器檔（object container file）的標頭中，儲存一次寫入者綱要
+Data dumps and Avro files	資料傾印與 Avro 檔案
+Individual records	個別的紀錄
+Carry a schema-version ID and retain the schema it identifies	攜帶綱要版本 ID，並保留它所指的綱要
+<span1>Confluent Schema Registry</span> for Kafka; <span2>LinkedIn Espresso</span>	用於 Kafka 的 <span1>Confluent Schema Registry</span>；<span2>LinkedIn Espresso</span>
+Network connection	網路連線
+Negotiate the schema when the connection opens	開啟連線時協商綱要
+Avro RPC	Avro RPC
+<b>Setup:</b> An Avro message carries schema identifier <code1>23</code> alongside its record bytes.	<b>情境：</b>一則 Avro 訊息在紀錄位元組旁帶有綱要識別碼 <code1>23</code>。
+<b>Walk through it:</b> The consumer fetches that schema from the registry and supplies it together with its reader schema to the decoder.	<b>逐步說明：</b>消費者從登錄中心取得該綱要，連同自己的讀取者綱要一起交給解碼器。
+<b>What this tells you:</b> The reader schema alone doesn't describe the written bytes. Retain old schema definitions and the identifiers that reference them.	<b>這說明了什麼：</b>單靠讀取者綱要，無法描述寫入的位元組。請保留舊的綱要定義，以及引用它們的識別碼。
+A schema-version registry gives readers the definitions they need and documents the stored formats. It also lets you check compatibility <b>before deployment</b>. The identifier might be an increasing version number or a hash of the schema. Keep the old definitions available as long as retained data needs them.	綱要版本的登錄中心（schema registry）提供讀取者所需的定義，並記錄儲存的格式。它也讓你在<b>部署之前</b>檢查相容性。識別碼可以是遞增的版本號，或綱要的雜湊值。只要保留的資料還需要，就要讓舊定義維持可用。
+Diagram 3 + teacher narration	圖 3 + 老師旁白
+Diagram 3 · Dataflow — resolving schemas with writer’s and reader’s schemas	圖 3 · 資料流：以寫入者綱要和讀取者綱要進行解析
+The columns are <span1>Write Side</span>, <span2>Encoded Bytes</span>, <span3>Read Side</span> and <span4>Resolution</span>. The upper lane follows the record. The lower lane supplies the schemas needed to interpret it. Follow both; the bytes alone don't identify the fields.	各欄是 <span1>Write Side</span>、<span2>Encoded Bytes</span>、<span3>Read Side</span> 和 <span4>Resolution</span>。上方泳道跟著紀錄走，下方泳道提供解讀它所需的綱要。兩者都要看；單靠位元組無法辨識欄位。
+In the top lane, <span1>Writer App</span> has <span2>compiled with schema</span> and <span3>writer’s schema</span>. Follow <span4>encode values in schema order</span> to <span5>Encoded Record</span>, labelled <span6>values only, no names</span> and <span7>32 bytes</span>. The record carries values rather than their names.	在上方泳道，<span1>Writer App</span> 標示為 <span2>compiled with schema</span> 和 <span3>writer’s schema</span>。沿著 <span4>encode values in schema order</span> 到 <span5>Encoded Record</span>，標示為 <span6>values only, no names</span> 和 <span7>32 bytes</span>。紀錄攜帶的是值，而不是它們的名稱。
+The <span1>bytes + version number</span> arrow reaches <span2>Reader App</span>, labelled <span3>uses two schemas</span>. That version identifier is how this path finds the schema that originally defined the bytes.	<span1>bytes + version number</span> 箭頭到達標示為 <span3>uses two schemas</span> 的 <span2>Reader App</span>。這條路徑就是靠那個版本識別碼，找到最初定義這些位元組的綱要。
+Below, <span1>Writer’s Schema</span> has <span2>fields in write order</span> and <span3>defaults declared</span>. Its <span4>writer’s schema</span> arrow supplies the writer's contract, while <span5>Schema Registry</span> receives <span6>register schema version</span>.	下方的 <span1>Writer’s Schema</span> 標示為 <span2>fields in write order</span> 和 <span3>defaults declared</span>。它的 <span4>writer’s schema</span> 箭頭提供寫入者的契約，<span5>Schema Registry</span> 則接收 <span6>register schema version</span>。
+The <span1>fetch writer’s schema</span> route goes back up to the reader. The registry maps the record's version to its writer schema. Retaining the record without retaining that definition would leave the reader missing essential information.	<span1>fetch writer’s schema</span> 路線回到上方的讀取者。登錄中心把紀錄的版本對應到寫入者綱要。如果只保留紀錄卻沒保留那份定義，讀取者就缺少必要的資訊。
+<span1>Reader’s Schema</span>, labelled <span2>fields code expects</span> and <span3>may differ</span>, supplies the <span4>reader’s schema</span> path. It states what the current reader expects.	標示為 <span2>fields code expects</span> 和 <span3>may differ</span> 的 <span1>Reader’s Schema</span>，提供 <span4>reader’s schema</span> 路徑。它說明目前的讀取者預期什麼。
+Follow <span1>two schemas to resolve</span> to <span2>Schema Resolution</span>, with <span3>match by field name</span> and <span4>Avro spec rules</span>. Then <span5>translate to reader’s schema</span> reaches <span6>Decoded Record</span>, labelled <span7>defaults filled in</span> and <span8>extras ignored</span>. Missing reader fields get valid defaults; extra writer fields are ignored during resolution.	沿著 <span1>two schemas to resolve</span> 到 <span2>Schema Resolution</span>，標示為 <span3>match by field name</span> 和 <span4>Avro spec rules</span>。接著 <span5>translate to reader’s schema</span> 到達 <span6>Decoded Record</span>，標示為 <span7>defaults filled in</span> 和 <span8>extras ignored</span>。讀取者缺少的欄位得到有效的預設值；寫入者多出的欄位在解析時忽略。
+Avro reading combines two jobs: interpret values using the <b>writer's schema</b>, then resolve them against the <b>reader's schema</b>. The writer schema can come from the file or a registry identifier. The reader schema expresses today's expectations.	Avro 的讀取結合兩件工作：用<b>寫入者綱要</b>解讀值，再對照<b>讀取者綱要</b>解析。寫入者綱要可以來自檔案或登錄中心的識別碼；讀取者綱要則表達今天的預期。
+“Extras ignored” and “defaults filled in” describe resolution. They don't mean every pair of schemas is compatible or every ignored field survives a later rewrite.	“Extras ignored” 和 “defaults filled in” 描述的是解析。它們並不表示任意兩個綱要都相容，也不表示被忽略的欄位能撐過之後的重寫。
+3.6 Schema benefits and dynamic schemas	3.6 綱要的好處與動態綱要
+<b>Dynamic schemas:</b> Avro doesn't require assigning field tags. A converter can map each relational table to a record and each column to a field for a database dump. Regenerate the writer schema when the table changes, then check resolution against the readers that still need it. Protobuf needs stable tag allocation across those changes.	<b>動態綱要：</b>Avro 不需要指派欄位標籤。做資料庫傾印時，轉換程式可以把每張關聯式資料表對應成一種紀錄，每個欄位對應成一個欄位。資料表改變時重新產生寫入者綱要，再對仍需要它的讀取者檢查解析。Protobuf 則需要在這些變更之間維持穩定的標籤分配。
+<b>Schema-driven binary formats:</b> removing repeated field names can save space. Schemas document structure, registries can check compatibility before deployment, and generated code can catch type mismatches in statically typed languages. Type checks don't replace business validation.	<b>由綱要驅動的二進位格式：</b>移除重複的欄位名稱可以節省空間。綱要能記錄結構，登錄中心可以在部署前檢查相容性，產生的程式碼則能在靜態型別語言中抓出型別不符。型別檢查並不能取代商業規則的驗證。
+The idea has history: <b>ASN.1</b> has supported tagged schema evolution since 1984, including DER encoding for SSL/X.509 certificates. It brings substantial complexity. Relational database drivers such as JDBC/ODBC also decode their systems' binary protocols.	這個概念有歷史：<b>ASN.1</b> 從 1984 年起就支援以標籤為基礎的綱要演進，包括用於 SSL/X.509 憑證的 DER 編碼。它也相當複雜。JDBC/ODBC 等關聯式資料庫驅動程式，同樣會解碼各系統的二進位協定。
+Keep the number of simultaneous formats <b>small</b>. Each additional format adds readers, tools and compatibility rules to maintain.	同時使用的格式數量要<b>少</b>。每多一種格式，就多出讀取者、工具和相容性規則要維護。
+<b>Setup:</b> An incoming message sends <code1>age</code> as the text <code2>old</code>, but the contract requires a number.	<b>情境：</b>傳入的訊息把 <code1>age</code> 送成文字 <code2>old</code>，但契約要求數字。
+<b>Walk through it:</b> Validation rejects or quarantines the message and records the error. Generating classes from a schema alone doesn't check every input or business rule.	<b>逐步說明：</b>驗證會拒絕或隔離這則訊息，並記錄錯誤。只從綱要產生類別，並不會檢查每個輸入或商業規則。
+<b>What this tells you:</b> A schema can expose the type mismatch early. Rules such as rejecting a negative age still need appropriate validation.	<b>這說明了什麼：</b>綱要可以及早揭露型別不符。像拒絕負數年齡這類規則，仍然需要適當的驗證。
+محور	面向
+JSON / XML	JSON / XML
+MessagePack و دوستان	MessagePack 等格式
+Protocol Buffers	Protocol Buffers
+Avro	Avro
+schema	綱要
+اختیاری (JSON Schema)	選用（JSON Schema）
+ندارد	沒有
+اجباری (IDL با تگ)	必要（帶標籤的 IDL）
+اجباری (IDL/JSON بدون تگ)	必要（不帶標籤的 IDL/JSON）
+شناسهٔ فیلد در داده	資料中的欄位識別
+نامِ کامل	完整名稱
+شمارهٔ تگ	標籤編號
+هیچ (فقط ترتیبِ schema)	沒有（只靠綱要順序）
+حجمِ رکوردِ سه‌فیلدیِ کتاب	書中三欄位紀錄的大小
+۸۱ بایت	81 位元組
+۶۶ بایت	66 位元組
+۳۳ بایت	33 位元組
+۳۲ بایت	32 位元組
+سازگاری	相容性
+بستگی به قراردادِ شما دارد	取決於你們的約定
+مثل JSON	與 JSON 相同
+با تگ‌های ثابت: روشن و قابل‌اتکا	靠固定的標籤：明確可靠
+با defaultها و resolution: روشن و قابل‌اتکا	靠預設值與解析規則：明確可靠
+انسان‌خوان	人類可讀
+بله	是
+نه	否
+نه (ابزار می‌خواهد)	否（需要工具）
+بهترین کاربرد	最適合的用途
+تبادلِ بین سازمان‌ها، APIهای عمومی	組織之間的交換、公開 API
+وقتی فقط می‌خواهی JSON کوچک‌تر شود	只想讓 JSON 變小的時候
+RPC (gRPC)، لاگ‌ها، پیام‌ها	RPC（gRPC）、日誌、訊息
+فایل‌های بزرگ، dump، pipelineهای داده	大型檔案、傾印、資料管線
+اعدادِ ۸۱/۶۶/۳۳/۳۲ بایت به همان رکوردِ سه‌فیلدیِ کتاب (<code1>userName, favoriteNumber, interests</code>) مربوط‌اند، نه به رکوردِ <code2>user_id=17, active=true</code> که در مثالِ آغازِ بخش ۳ آمد.	81/66/33/32 位元組這些數字，屬於書中同一筆三欄位紀錄（<code1>userName, favoriteNumber, interests</code>），而不是第 3 節開頭例子中的 <code2>user_id=17, active=true</code>。
+Concept diagram — one record, four encodings	概念圖：一筆紀錄，四種編碼
+Concept diagram · Why schemas shrink bytes	概念圖 · 綱要為什麼能縮小位元組
+Compare the four bars for the book's three-field record (<span1>userName</span>, <span2>favoriteNumber</span>, <span3>interests</span>). <span4>JSON</span> uses 81 bytes with field names included. <span5>MessagePack</span> uses 66, retaining names in a binary map. Protobuf uses 33, replacing names with tag numbers. <span6>Avro</span> uses 32, with field order supplied by the schema.	比較書中三欄位紀錄（<span1>userName</span>、<span2>favoriteNumber</span>、<span3>interests</span>）的四個長條。<span4>JSON</span> 包含欄位名稱，使用 81 位元組。<span5>MessagePack</span> 使用 66，在二進位 map 中保留名稱。Protobuf 使用 33，以標籤編號取代名稱。<span6>Avro</span> 使用 32，由綱要提供欄位順序。
+The example shows how schema information can remove repeated metadata. It doesn't predict the size of every record or include every possible framing cost.	這個例子說明綱要資訊如何移除重複的中繼資料。它無法預測每筆紀錄的大小，也沒有包含所有可能的封裝成本。
+MessagePack &amp; friends	MessagePack 等格式
+Schema	綱要
+Optional, such as JSON Schema	選用，例如 JSON Schema
+None required	不需要
+Required tagged IDL	必須有帶標籤的 IDL
+Required tagless IDL/JSON	必須有不帶標籤的 IDL/JSON
+Field ID in data	資料中的欄位識別
+Full name	完整名稱
+Full name in map form	map 形式中的完整名稱
+Tag number	標籤編號
+Schema field order	綱要的欄位順序
+Book's three-field record size	書中三欄位紀錄的大小
+81 bytes for JSON	JSON 為 81 位元組
+66 bytes	66 位元組
+33 bytes	33 位元組
+32 bytes	32 位元組
+Compatibility	相容性
+Reader conventions and validation	讀取者的慣例與驗證
+Similar concerns to JSON	要注意的事項與 JSON 類似
+Stable tags and wire rules	穩定的標籤與傳輸格式規則
+Schema resolution and defaults	綱要解析與預設值
+Human-readable	人類可讀
+Yes	是
+No	否
+Tools needed	需要工具
+Best use	最適合的用途
+Cross-org exchange, public APIs	跨組織交換、公開 API
+Binary representation of JSON-like data	類 JSON 資料的二進位表示法
+RPC (gRPC), logs, messages	RPC（gRPC）、日誌、訊息
+Files, dumps, data pipelines	檔案、傾印、資料管線
+The 81/66/33/32-byte figures measure the book's three-field record (<code1>userName, favoriteNumber, interests</code>), not the <code2>user_id=17, active=true</code> record used in the section 3 example.	81/66/33/32 位元組測量的是書中的三欄位紀錄（<code1>userName, favoriteNumber, interests</code>），不是第 3 節例子使用的 <code2>user_id=17, active=true</code> 紀錄。
+3.7 A schema field’s lifecycle + Diagram 6	3.7 綱要欄位的生命週期 + 圖 6
+Resolution connects the <span1>writer’s</span> and <span2>reader’s schemas</span>: ignore extra writer fields and use valid reader defaults for missing ones. Deployment order still matters. During a <span3>rolling upgrade</span>, old and new versions may coexist for hours or days.	解析把<span1>寫入者綱要</span>和<span2>讀取者綱要</span>連起來：忽略寫入者多出的欄位，並用有效的讀取者預設值補上缺少的。部署順序仍然重要。在<span3>滾動升級</span>期間，新舊版本可能共存好幾個小時或好幾天。
+Treat a field change as a staged migration. Prepare readers, introduce new writes, then retire the old representation only after its dependencies are covered.	把欄位變更當成分階段的遷移。先準備好讀取者，再引入新的寫入，等舊表示法的相依都處理好之後，才淘汰它。
+<b>Setup:</b> The application is moving from <code1>full_name</code> to <code2>given_name, family_name</code>.	<b>情境：</b>應用程式正從 <code1>full_name</code> 改成 <code2>given_name, family_name</code>。
+<b>Walk through it:</b> Prepare readers to accept both forms. Upgrade writers gradually. Remove the old form only when remaining consumers and retained data are covered.	<b>逐步說明：</b>先讓讀取者能接受兩種形式，再逐步升級寫入者。只有當剩下的消費者和保留的資料都處理好時，才移除舊形式。
+<b>What this tells you:</b> Removing a field is a migration across readers and data lifetimes. Editing one schema file doesn't finish that migration.	<b>這說明了什麼：</b>移除欄位，是橫跨讀取者和資料壽命的遷移。編輯一個綱要檔案，並不算完成遷移。
+Use <b>readers first</b> for this migration: deploy readers that understand the new field and handle its absence, then enable writers to populate it. An optional field with a valid default makes that transition easier. In the Avro example, <code>union { null, ... }</code> explicitly allows null, and the reader's default handles older writer schemas.	這次遷移要<b>讀取者先行</b>：先部署能理解新欄位、也能處理它不存在的讀取者，再讓寫入者開始填入。帶有有效預設值的選用欄位，會讓過渡更容易。在 Avro 的例子中，<code>union { null, ... }</code> 明確允許 null，讀取者的預設值則處理較舊的寫入者綱要。
+Renaming or retyping can require a “remove + add” migration. Check <span1>backward/forward</span> compatibility rather than changing the schema in one step and hoping every reader agrees.	改名或改型別，可能需要「移除 + 新增」的遷移。請檢查<span1>向後／向前</span>相容性，而不是一步改掉綱要，再期待每個讀取者都沒問題。
+Leave <b>removal until last</b>. Queued messages, backups and archives can retain a field long after the deployment finishes. Mark it <span1>deprecated</span>, stop producing new values when the format permits, and keep readers able to handle the retained data.	<b>移除放在最後</b>。佇列中的訊息、備份和封存，可能在部署完成很久之後仍保留某個欄位。先把它標記為 <span1>deprecated</span>，在格式允許時停止產生新值，並讓讀取者持續能處理保留的資料。
+Remove it only when the remaining readers and historical-data paths are covered. Diagram 6 gives the migration five field states, two compatibility gates and a failure path for an unsafe transition.	只有當剩下的讀取者和歷史資料路徑都處理好時，才移除它。圖 6 為這次遷移畫出五個欄位狀態、兩道相容性關卡，以及不安全轉換的失敗路徑。
+Diagram 6 · Lifecycle — a field’s life in schema evolution	圖 6 · 生命週期：綱要演進中一個欄位的一生
+Read the lanes from top to bottom: <span1>Field states</span>, <span2>Compatibility gates</span> and <span3>Terminal</span>. The top states, numbered <span4>01</span> through <span5>05</span>, show the normal lifecycle. Two diamonds ask whether a stronger assumption or final removal is safe. The red state marks a breaking change.	由上往下讀各泳道：<span1>Field states</span>、<span2>Compatibility gates</span> 和 <span3>Terminal</span>。上方編號 <span4>01</span> 到 <span5>05</span> 的狀態是正常的生命週期。兩個菱形詢問：更強的假設或最終的移除是否安全。紅色狀態代表破壞性變更。
+Begin at <span1>Proposed</span>, step <span2>01</span>, labelled <span3>schema change drafted</span> and <span4>not deployed</span>. The change is drafted but hasn't reached the running system.	從步驟 <span2>01</span> 的 <span1>Proposed</span> 開始，標示為 <span3>schema change drafted</span> 和 <span4>not deployed</span>。變更已經起草，但還沒到達執行中的系統。
+Follow <span1>deploy readers first</span> to <span2>Added Optional</span>, step <span3>02</span>, with <span4>new field, default or null</span> and <span5>writers may omit it</span>. Readers now handle both the old absence and the new representation. For Avro, that absence can come from an older writer schema; a default doesn't let a writer omit a field required by its own schema.	沿著 <span1>deploy readers first</span> 到步驟 <span3>02</span> 的 <span2>Added Optional</span>，標示為 <span4>new field, default or null</span> 和 <span5>writers may omit it</span>。現在讀取者既能處理舊的「沒有」，也能處理新的表示法。對 Avro 來說，「沒有」可能來自較舊的寫入者綱要；預設值並不允許寫入者省略自己綱要中必要的欄位。
+Then <span1>writers fill it</span> reaches <span2>In Use</span>, step <span3>03</span>, with <span4>new writers fill it</span> and <span5>old readers ignore it</span>. Compatible new writers begin supplying the value while old readers continue under their established rules.	接著 <span1>writers fill it</span> 到達步驟 <span3>03</span> 的 <span2>In Use</span>，標示為 <span4>new writers fill it</span> 和 <span5>old readers ignore it</span>。相容的新寫入者開始提供值，舊的讀取者則依既有規則繼續運作。
+The <span1>stop writing it</span> route reaches <span2>Deprecated</span>, step <span3>04</span>. Its labels <span4>no new writes</span> and <span5>readers still tolerate it</span> distinguish stopping new production from forgetting old records. Retained data can still carry the field.	<span1>stop writing it</span> 路線到達步驟 <span3>04</span> 的 <span2>Deprecated</span>。標籤 <span4>no new writes</span> 和 <span5>readers still tolerate it</span> 區分了「停止新產生」和「忘掉舊紀錄」。保留的資料仍可能帶有這個欄位。
+Finally, <span1>drop the field</span> reaches <span2>Removed</span>, step <span3>05</span>, labelled <span4>gone from the schema</span> and <span5>safe to drop</span>. That last label is a condition to prove: no remaining reader or replay path should require the removed representation.	最後，<span1>drop the field</span> 到達步驟 <span3>05</span> 的 <span2>Removed</span>，標示為 <span4>gone from the schema</span> 和 <span5>safe to drop</span>。最後這個標籤是需要證明的條件：不能再有任何讀取者或重播路徑需要已移除的表示法。
+From <span1>Added Optional</span>, follow <span2>need it now?</span> down into <span3>Compatibility gates</span>. The diamond <span4>All Writers Upgraded?</span>, with <span5>old code still running</span> and <span6>gate</span>, asks whether it's safe to rely on all writers supplying the new representation.	從 <span1>Added Optional</span> 沿著 <span2>need it now?</span> 往下進入 <span3>Compatibility gates</span>。菱形 <span4>All Writers Upgraded?</span> 標示為 <span5>old code still running</span> 和 <span6>gate</span>，問的是：能不能放心依賴所有寫入者都提供新的表示法。
+The <span1>yes, all upgraded</span> route reaches <span2>In Use</span>. The <span3>no, mixed fleet</span> route reaches <span4>Terminal</span> and <span5>Breaking Change</span>, with <span6>old code crashes or drops data</span> and <span7>roll back</span>. Requiring a field while old writers still omit it can break the rollout.	<span1>yes, all upgraded</span> 路線到達 <span2>In Use</span>。<span3>no, mixed fleet</span> 路線到達 <span4>Terminal</span> 中的 <span5>Breaking Change</span>，標示為 <span6>old code crashes or drops data</span> 和 <span7>roll back</span>。如果舊的寫入者仍會省略某個欄位，卻把它設為必要，就可能破壞這次推出。
+Keep that distinction clear: a compatible writer can populate an optional field before every writer upgrades. Depending on its presence everywhere is the stronger assumption this gate checks.	請分清楚：相容的寫入者，可以在所有寫入者都升級之前就填入選用欄位。這道關卡檢查的是更強的假設：到處都一定有這個欄位。
+From <span1>Deprecated</span>, follow <span2>can we drop it?</span> to <span3>All Readers Upgraded?</span>, labelled <span4>ignore unknown fields</span> and <span5>gate</span>. The <span6>yes, all upgraded</span> route reaches <span7>Removed</span>. The <span8>not yet</span> route loops to <span9>Deprecated</span>, so retirement can wait while old dependencies remain.	從 <span1>Deprecated</span> 沿著 <span2>can we drop it?</span> 到 <span3>All Readers Upgraded?</span>，標示為 <span4>ignore unknown fields</span> 和 <span5>gate</span>。<span6>yes, all upgraded</span> 路線到達 <span7>Removed</span>。<span8>not yet</span> 路線則繞回 <span9>Deprecated</span>，所以只要還有舊的相依，淘汰就可以等。
+Confirm <span1>safe to drop</span> against active readers and retained records. A migration isn't complete just because the latest server code no longer mentions the field.	請對照活躍的讀取者和保留的紀錄，確認 <span1>safe to drop</span>。最新的伺服器程式碼不再提到這個欄位，並不代表遷移完成。
+Use the order <b>readers first, writers second, removal last</b> for this migration. Prepare readers to handle both representations before enabling new writes. Remove the old representation only after its dependents are covered.	這次遷移的順序是<b>讀取者優先、寫入者其次、移除最後</b>。先讓讀取者能處理兩種表示法，再啟用新的寫入。等相依者都處理好之後，才移除舊的表示法。
+During a <span1>rolling upgrade</span>, test each mixed-version path. Following a sequence helps; it doesn't replace checking the actual reader and writer contracts.	在<span1>滾動升級</span>期間，要測試每條混合版本的路徑。依照順序有幫助，但不能取代檢查實際的讀取者和寫入者契約。
+<b>Data outlives code</b>, so check name, type and default changes against historical records too. Each can change what a reader sees.	<b>資料比程式碼活得更久</b>，所以名稱、型別和預設值的變更，也要對照歷史紀錄檢查。每一項都可能改變讀取者看到的內容。
+The red path <span1>no, mixed fleet</span> leads to <span2>Breaking Change</span> and <span3>roll back</span>. The five states and two gates are prompts to find that incompatibility before rollout. Plan the transition around readers and data lifetimes, including a rollback path.	紅色路徑 <span1>no, mixed fleet</span> 通往 <span2>Breaking Change</span> 和 <span3>roll back</span>。五個狀態和兩道關卡，是用來提醒你在推出之前找出那種不相容。請圍繞讀取者和資料壽命規劃過渡，並包含復原路徑。
+An old service edits a new record	舊服務編輯新紀錄
+Rename a field with old readers still running	舊的讀取者仍在執行時改欄位名稱
+Dataflow modes	資料流模式
+Compatibility connects a process that <b>encodes</b> with one that <b>decodes</b>. Data may travel through a database, an API, a workflow history or a broker. Ask the same three questions each time: who writes the bytes, who reads them, and when?	相容性連結了負責<b>編碼</b>的程序和負責<b>解碼</b>的程序。資料可能經過資料庫、API、工作流程歷史或訊息代理。每次都問同樣三個問題：誰寫入位元組？誰讀取？什麼時候？
+<b>Setup:</b> A changed user name appears in a database record, an API response and an event message.	<b>情境：</b>更改後的使用者名稱，出現在資料庫紀錄、API 回應和事件訊息中。
+<b>Walk through it:</b> The database retains older records. The API still serves old clients. A queue can redeliver an older message.	<b>逐步說明：</b>資料庫保留較舊的紀錄。API 仍然服務舊用戶端。佇列可能重新投遞較舊的訊息。
+<b>What this tells you:</b> Each path has its own compatibility window. Completing the server rollout doesn't retire all old data or readers.	<b>這說明了什麼：</b>每條路徑都有自己的相容性時間窗。完成伺服器推出，並不會讓所有舊資料或舊讀取者消失。
+4.1 Diagram 4 + teacher narration	4.1 圖 4 + 老師旁白
+Diagram 4 · Architecture — four dataflow modes and where encode/decode sit	圖 4 · 架構圖：四種資料流模式，以及編碼／解碼的位置
+On the left, <span1>Application Process</span> holds <span2>in-memory objects</span>. Follow <span3>encode object to bytes</span> to <span4>Encoder / Decoder</span>, labelled <span5>objects to bytes and back</span> and <span6>textual or schema-driven</span>. This conversion sits between the application's memory structures and each of the four dataflow paths.	左邊的 <span1>Application Process</span> 保存 <span2>in-memory objects</span>。沿著 <span3>encode object to bytes</span> 到 <span4>Encoder / Decoder</span>，標示為 <span5>objects to bytes and back</span> 和 <span6>textual or schema-driven</span>。這個轉換位於應用程式的記憶體結構和四條資料流路徑之間。
+The four outgoing arrows share the frame <span1>Bytes cross a process boundary — backward + forward compatibility required</span>. Read that as a reminder to check both version directions wherever those versions can meet, then follow each path's writers and readers.	四支向外的箭頭共用外框 <span1>Bytes cross a process boundary — backward + forward compatibility required</span>。它提醒你：只要不同版本可能相遇，兩個方向都要檢查；接著再沿著每條路徑看它的寫入者和讀取者。
+<span1>Database</span> has <span2>writer encodes, later reader decodes</span> and <span3>data outlives code</span>, reached by <span4>persist and read records</span>. The reader may arrive much later than the write.	<span1>Database</span> 標示為 <span2>writer encodes, later reader decodes</span> 和 <span3>data outlives code</span>，由 <span4>persist and read records</span> 到達。讀取者可能在寫入很久之後才出現。
+<span1>Services: REST / RPC</span> has <span2>client encodes request, server replies</span> and <span3>evolve APIs independently</span>, reached by <span4>request and response payloads</span>. Requests and responses have separate writers and readers.	<span1>Services: REST / RPC</span> 標示為 <span2>client encodes request, server replies</span> 和 <span3>evolve APIs independently</span>，由 <span4>request and response payloads</span> 到達。請求和回應各有不同的寫入者和讀取者。
+<span1>Workflow Engine</span> has <span2>steps logged and replayed</span> and <span3>durable execution</span>, reached by <span4>step results to durable log</span>. Future executions must still understand the stored history.	<span1>Workflow Engine</span> 標示為 <span2>steps logged and replayed</span> 和 <span3>durable execution</span>，由 <span4>step results to durable log</span> 到達。未來的執行仍必須理解儲存的歷史。
+<span1>Broker / Actors</span> has <span2>sender encodes, subscribers decode</span> and <span3>async messages</span>, reached by <span4>publish events and messages</span>. Subscribers can upgrade or process the message at different times.	<span1>Broker / Actors</span> 標示為 <span2>sender encodes, subscribers decode</span> 和 <span3>async messages</span>，由 <span4>publish events and messages</span> 到達。訂閱者可能在不同時間升級或處理訊息。
+All four paths cross a representation boundary. What changes is <b>who encodes, who decodes and when</b>. That timing sets the compatibility window. A finished deployment doesn't make old database records, queued messages or workflow histories disappear.	四條路徑都會跨越表示法的邊界。不同的是<b>誰編碼、誰解碼、什麼時候</b>。時機決定了相容性時間窗。部署完成，並不會讓舊的資料庫紀錄、佇列中的訊息或工作流程歷史消失。
+4.2 Dataflow via databases	4.2 透過資料庫的資料流
+A database writer encodes a value; a reader later decodes it. Even one application version eventually has a future reader, so <b>backward compatibility</b> matters.	資料庫的寫入者把值編碼，之後由讀取者解碼。即使只有一個應用程式版本，終究也會有未來的讀取者，所以<b>向後相容</b>很重要。
+Shared databases can serve several services or application versions. During rollout, <b>forward compatibility</b> matters too.	共用的資料庫可能服務好幾個服務或應用程式版本。推出期間，<b>向前相容</b>同樣重要。
+<b>Data outlives code:</b> one value may be 5 milliseconds old and another 5 years old. Deploying code doesn't rewrite either value automatically.	<b>資料比程式碼活得更久：</b>一個值可能是 5 毫秒前寫的，另一個可能是 5 年前。部署程式碼並不會自動重寫任何一個。
+Full migrations can be expensive. Some engines defer conversion: an LSM may rewrite records during compaction, while a relational engine may represent a newly added nullable column without rewriting old rows. Readers see a consistent logical schema over mixed physical versions. The details depend on the engine and change.	完整的遷移可能很昂貴。有些引擎會延後轉換：LSM 可能在壓實時重寫紀錄；關聯式引擎則可能不重寫舊列，就能表示新增的可為 null 欄位。讀取者看到的是一致的邏輯綱要，底下則是混合的實體版本。細節取決於引擎和變更。
+Moving a single value to a collection or another table can still require application-level migration. Preserving compatibility across these changes needs an explicit plan.	把單一值搬到集合或另一張資料表，仍可能需要應用程式層級的遷移。要在這些變更之間維持相容性，需要明確的計畫。
+<b>Archives:</b> a dump can translate records into one chosen, newer schema. Avro object container files retain the writer schema with the records. A dump can also be a useful point to adopt a columnar representation such as Parquet, covered in Chapter 11.	<b>封存：</b>傾印時可以把紀錄轉換成選定的一種較新綱要。Avro 的物件容器檔會把寫入者綱要和紀錄放在一起。傾印也是採用 Parquet 等欄式表示法的好時機，第 11 章會談到。
+<b>Setup:</b> Version 2 writes <code1>{name:Sara,email:a@b}</code>. Version 1 knows only name.	<b>情境：</b>版本 2 寫入 <code1>{name:Sara,email:a@b}</code>。版本 1 只認識 name。
+<b>Walk through it:</b> Version 1 reads the whole object, changes name and writes it back without email. It can avoid that loss by preserving unknown fields or updating only name.	<b>逐步說明：</b>版本 1 讀取整個物件、更改 name，再寫回去，結果少了 email。它可以保留未知欄位，或只更新 name，來避免這種遺失。
+<b>What this tells you:</b> An old read-modify-write path can silently delete new information. Successful decoding alone doesn't prove a safe update.	<b>這說明了什麼：</b>舊的「讀取—修改—寫入」路徑，可能悄悄刪除新資訊。只有解碼成功，並不能證明更新是安全的。
+4.3 Services: REST and RPC	4.3 服務：REST 與 RPC
+A <b>client</b> sends requests to a server's network API. On the web, GET retrieves resources such as HTML/CSS/JS and POST submits data, using HTTP, URLs and TLS.	<b>用戶端</b>向伺服器的網路 API 送出請求。在網路上，GET 取得 HTML/CSS/JS 等資源，POST 提交資料，使用的是 HTTP、URL 和 TLS。
+Clients include browsers, mobile and desktop apps, and browser JavaScript. Many HTTP APIs exchange JSON.	用戶端包括瀏覽器、行動和桌面應用程式，以及瀏覽器中的 JavaScript。許多 HTTP API 交換 JSON。
+A service exposes <b>application-specific operations</b> with defined inputs and outputs, rather than a general database query language. That provides <b>encapsulation</b>.	服務公開的是輸入和輸出都有定義的<b>應用程式專屬操作</b>，而不是通用的資料庫查詢語言。這提供了<b>封裝</b>。
+Microservices aim for <b>independent deployment and evolution</b>. Teams can change internals while preserving the APIs other versions still use.	微服務的目標是<b>獨立部署和演進</b>。團隊可以更改內部，同時維持其他版本仍在使用的 API。
+A <b>web service</b> runs over HTTP. It may serve user devices across the internet, other services inside an organization, or external organizations through APIs such as payment processing and OAuth.	<b>網路服務（web service）</b>透過 HTTP 執行。它可能透過網際網路服務使用者裝置、組織內的其他服務，或透過付款處理和 OAuth 等 API 服務外部組織。
+<b>REST</b> uses resource identity and HTTP facilities such as caching, authentication and content negotiation. Clients still need the endpoint and payload contract. <b>IDLs</b>, including <span1>OpenAPI</span> (Swagger) for JSON services and Protocol Buffers for gRPC, can generate documentation, compatibility checks and testing tools.	<b>REST</b> 使用資源識別和 HTTP 的功能，例如快取、身分驗證和內容協商。用戶端仍然需要端點和內容的契約。<b>IDL</b>，包括用於 JSON 服務的 <span1>OpenAPI</span>（Swagger）和用於 gRPC 的 Protocol Buffers，可以產生文件、相容性檢查和測試工具。
+Why isn’t a “remote call” like a local call?	「遠端呼叫」為什麼和本地呼叫不同？
+<b>RPC</b> presents a remote request much like a function call, an idea called <span1>location transparency</span>. The similar syntax doesn't remove the network boundary. Compare the outcomes before deciding how to retry:	<b>RPC</b> 讓遠端請求看起來很像函式呼叫，這個概念稱為<span1>位置透明性（location transparency）</span>。相似的語法並不會消除網路邊界。決定如何重試之前，先比較可能的結果：
+<b>Setup:</b> A client sends <code1>CreateOrder(request_id=r7)</code>. The server creates the order, but its response is lost.	<b>情境：</b>用戶端送出 <code1>CreateOrder(request_id=r7)</code>。伺服器建立了訂單，但回應遺失了。
+<b>Walk through it:</b> With a matching idempotence contract, retrying the same identifier returns the same operation's result. Retrying with a new identifier can create a second order.	<b>逐步說明：</b>如果有對應的冪等契約，用相同識別碼重試，會回傳同一個操作的結果。用新的識別碼重試，則可能建立第二筆訂單。
+<b>What this tells you:</b> A timeout means the client doesn't know whether the action happened. The API must define how to resolve that uncertainty.	<b>這說明了什麼：</b>逾時代表用戶端不知道動作有沒有發生。API 必須定義如何解決這種不確定。
+A network request can be lost or delayed by a remote machine. Local-call syntax doesn't make that behavior predictable.	網路請求可能遺失，或被遠端機器拖延。本地呼叫的語法，並不會讓這種行為變得可預測。
+A timeout gives a third outcome beyond a returned value or known error: <b>you don't know whether the operation happened</b>.	除了回傳值和已知的錯誤，逾時帶來第三種結果：<b>你不知道操作有沒有發生</b>。
+A retry may execute the action <b>twice</b> if only the response was lost. Use an <b>idempotence</b> contract and stable request IDs where required; Chapter 12 returns to this.	如果只是回應遺失，重試可能讓動作執行<b>兩次</b>。需要時，請使用<b>冪等</b>契約和穩定的請求 ID；第 12 章會回到這個主題。
+Network latency can vary from less than a millisecond to seconds.	網路延遲可能從不到一毫秒到好幾秒。
+Pointers can't cross the boundary. Encode the values, accounting for large data and mutable objects.	指標無法跨越邊界。請把值編碼，並考量大型資料和可變物件。
+Client and server languages may represent types differently, including JavaScript's integer precision beyond <span1>2^53</span>.	用戶端和伺服器的語言，表示型別的方式可能不同，包括 JavaScript 在 <span1>2^53</span> 以上的整數精度。
+REST makes the transfer of resource state over the network explicit. An RPC interface can also work well when it exposes the network's failure semantics clearly.	REST 明確表示了透過網路傳輸資源狀態。RPC 介面如果清楚呈現網路的故障語意，也能運作得很好。
+The chapter's historical examples include Java-specific EJB and RMI, Microsoft-specific DCOM, and the complexity of CORBA and SOAP/WS-*. Hiding a remote call behind local-looking syntax doesn't settle interoperability, latency or uncertain outcomes.	本章的歷史例子包括 Java 專屬的 EJB 和 RMI、Microsoft 專屬的 DCOM，以及 CORBA 和 SOAP/WS-* 的複雜度。把遠端呼叫藏在看似本地的語法後面，並不能解決互通性、延遲或結果不明的問題。
+Load balancing, service discovery and service mesh	負載平衡、服務探索與服務網格
+Separate three jobs: discovery identifies available endpoints, load balancing selects a destination, and a mesh applies communication policies and observability. None of them supplies application-level idempotence automatically.	請分清楚三件工作：服務探索找出可用的端點，負載平衡選擇目的地，服務網格則套用通訊政策和可觀測性。它們都不會自動提供應用程式層級的冪等性。
+How it works	運作方式
+Weakness / note	弱點／備註
+Hardware load balancer	硬體負載平衡器
+Datacenter equipment routes connections from a host:port to servers	資料中心設備把連線從 host:port 轉送到伺服器
+Failure detection, traffic shifting and hardware cost	故障偵測、流量轉移與硬體成本
+<b>Software load balancer</b> (NGINX, HAProxy)	<b>軟體負載平衡器</b>（NGINX、HAProxy）
+Routing runs as software on ordinary hardware	在一般硬體上以軟體執行路由
+Common in mid-size deployments	常見於中型部署
+DNS	DNS
+A name resolves to several IP addresses	一個名稱解析成好幾個 IP 位址
+Caching can delay changes and leave stale addresses	快取可能延遲變更，並留下過時的位址
+<b>Service discovery</b> (etcd, ZooKeeper)	<b>服務探索</b>（etcd、ZooKeeper）
+Instances register host:port, metadata and heartbeats; clients obtain endpoints	執行個體登記 host:port、中繼資料和心跳；用戶端取得端點
+Supports changing membership and more informed routing; Chapter 7	支援成員變動和更聰明的路由；見第 7 章
+<b>Service mesh</b> (Istio, Linkerd)	<b>服務網格</b>（Istio、Linkerd）
+Combines routing and discovery through libraries or proxies such as sidecars, with transport policies and encryption	透過函式庫或 sidecar 等代理結合路由和探索，並提供傳輸政策和加密
+Added complexity and observability; common in Kubernetes	增加複雜度，也增加可觀測性；常見於 Kubernetes
+<b>Setup:</b> An inventory service has three instances, and one has just moved.	<b>情境：</b>庫存服務有三個執行個體，其中一個剛剛搬移。
+<b>Walk through it:</b> Discovery supplies available addresses. A load balancer chooses one. A mesh can apply shared connection policies and observability.	<b>逐步說明：</b>服務探索提供可用的位址，負載平衡器選擇其中一個，服務網格則可以套用共用的連線政策和可觀測性。
+<b>What this tells you:</b> These layers don't automatically make an operation idempotent. Network retries must respect the meaning of the request.	<b>這說明了什麼：</b>這些層並不會自動讓操作變成冪等。網路重試必須尊重請求的意義。
+What exactly does RPC compatibility need?	RPC 的相容性究竟需要什麼？
+<b>If every server upgrades before clients do</b>, requests need backward compatibility and responses need forward compatibility for that transition. If a new client can reach an old server, test the reverse pair too.	<b>如果所有伺服器都比用戶端先升級</b>，那麼在這段過渡期，請求需要向後相容，回應需要向前相容。如果新用戶端可能連到舊伺服器，反過來的組合也要測試。
+gRPC and Avro RPC inherit their formats' rules. Optional request parameters and extra JSON response fields may be compatible, provided readers accept them. Across organizations, old clients can remain for years, so maintain the contract or provide API versions side by side. Versions may appear in a URL, an Accept header or a server's client-specific handling; agree on the policy.	gRPC 和 Avro RPC 沿用各自格式的規則。選用的請求參數和 JSON 回應中的額外欄位可能是相容的，前提是讀取者接受。跨組織時，舊用戶端可能存在好幾年，所以要維持契約，或並行提供多個 API 版本。版本可以放在 URL、Accept 標頭，或由伺服器針對用戶端處理；請約定好政策。
+4.4 Workflows and durable execution + Diagram 5	4.4 工作流程與持久執行 + 圖 5
+Consider a payment that checks fraud, charges a card and deposits funds through separate services. The sequence is a <b>workflow</b>; each step is a <b>task</b>. Temporal calls these <span1>activities</span>, while some systems use <span2>durable functions</span>.	想像一筆付款：透過不同的服務檢查詐騙、向信用卡扣款，再存入款項。這整串步驟就是<b>工作流程（workflow）</b>，每一步是一個<b>任務（task）</b>。Temporal 稱它們為 <span1>activities</span>，有些系統則使用 <span2>durable functions</span>。
+A workflow can be a graph of tasks, described in a programming language, DSL or BPEL. Its history must remain readable if execution resumes after an upgrade or crash.	工作流程可以是任務組成的圖，用程式語言、DSL 或 BPEL 描述。如果升級或當機後要繼續執行，它的歷史必須仍然可讀。
+<b>Setup:</b> A workflow makes a reservation, then issues a receipt. The reservation with identifier <code1>r7</code> succeeds.	<b>情境：</b>工作流程先預訂，再開立收據。識別碼為 <code1>r7</code> 的預訂成功了。
+<b>Walk through it:</b> The engine retains progress and resumes from history after a crash. An activity whose outcome wasn't recorded may be called again.	<b>逐步說明：</b>引擎會保留進度，當機後從歷史繼續。結果沒有記錄下來的 activity，可能會再次呼叫。
+<b>What this tells you:</b> The external reservation must be safe to retry with <code1>r7</code>. Durable execution resumes from history; it doesn't guarantee each activity executes once.	<b>這說明了什麼：</b>外部的預訂必須能安全地以 <code1>r7</code> 重試。持久執行會從歷史繼續；它並不保證每個 activity 只執行一次。
+A <b>workflow engine</b> schedules tasks, chooses executors, handles failures and controls parallel work. It combines an <b>orchestrator</b> with one or more <b>executors</b>. A schedule, web service or person can trigger a run.	<b>工作流程引擎</b>負責排定任務、選擇執行器、處理故障並控制平行工作。它由一個<b>編排器（orchestrator）</b>和一個或多個<b>執行器（executor）</b>組成。排程、網路服務或人都可以觸發執行。
+Examples include ETL tools <span1>Airflow / Dagster / Prefect</span>, graphical BPMN tools <span2>Camunda / Orkes</span>, and <b>durable execution</b> frameworks <span3>Temporal / Restate</span>. Compare their task and history contracts as well as their scheduling features.	例子包括 ETL 工具 <span1>Airflow / Dagster / Prefect</span>、圖形化的 BPMN 工具 <span2>Camunda / Orkes</span>，以及<b>持久執行</b>框架 <span3>Temporal / Restate</span>。除了排程功能，也請比較它們的任務契約和歷史契約。
+What problem does durable execution solve?	持久執行解決什麼問題？
+A local database transaction doesn't automatically cover independent card and bank APIs. Durable execution records progress in <b>persistent storage</b>, such as a write-ahead log. On replay, it can reuse <b>recorded successful results</b> rather than calling those steps again.	本地的資料庫交易，並不會自動涵蓋獨立的信用卡和銀行 API。持久執行把進度記錄在<b>持久儲存</b>中，例如預寫日誌。重播時可以重複使用<b>已記錄的成功結果</b>，而不必再次呼叫那些步驟。
+A step whose result wasn't recorded may run again, even if its external effect happened. An <b>exactly-once effect</b> therefore also needs the destination's idempotence or deduplication contract. The durable log supplies history; it doesn't by itself make every remote action happen once.	結果沒有記錄下來的步驟，即使外部效果已經發生，仍可能再次執行。因此，<b>恰好一次的效果</b>還需要目的地的冪等或去重契約。持久日誌提供的是歷史；它本身並不會讓每個遠端動作只發生一次。
+Diagram 5 + teacher narration	圖 5 + 老師旁白
+Diagram 5 · Sequence — durable execution and replay in a payment workflow	圖 5 · 循序圖：付款工作流程中的持久執行與重播
+Read the six participants from left to right: <span1>Checkout</span>, labelled <span2>workflow trigger</span>; <span3>Workflow Engine</span>, labelled <span4>workflow runtime</span>; <span5>Durable Log</span>, labelled <span6>write-ahead log</span>; <span7>Fraud Check</span>, labelled <span8>internal service</span>; then <span9>Card Network</span> and <span10>Bank Service</span>, both using a <span11>third-party API</span>.	由左到右讀六個參與者：<span1>Checkout</span>，標示為 <span2>workflow trigger</span>；<span3>Workflow Engine</span>，標示為 <span4>workflow runtime</span>；<span5>Durable Log</span>，標示為 <span6>write-ahead log</span>；<span7>Fraud Check</span>，標示為 <span8>internal service</span>；接著是 <span9>Card Network</span> 和 <span10>Bank Service</span>，兩者都使用 <span11>third-party API</span>。
+The bands <span1>First execution</span> and <span2>Crash recovery and replay</span> separate the initial calls from recovery. Track which successful results reached the durable log before the crash.	區段 <span1>First execution</span> 和 <span2>Crash recovery and replay</span> 把最初的呼叫和復原分開。請追蹤哪些成功的結果在當機前到達了持久日誌。
+The run begins with <span1>start payment workflow</span>. The engine sends <span2>activity: check fraud</span>, gets <span3>not fraudulent</span>, then follows <span4>append step result</span> into the log.	執行從 <span1>start payment workflow</span> 開始。引擎送出 <span2>activity: check fraud</span>，得到 <span3>not fraudulent</span>，再沿著 <span4>append step result</span> 寫入日誌。
+Next comes <span1>activity: debit card</span>, returning <span2>charged</span>; that result is logged too. The <span3>activity: deposit funds</span> step reaches the point marked <span4>worker crashes mid-step</span>. The earlier recorded results are known. The interrupted step needs careful retry handling.	接著是 <span1>activity: debit card</span>，回傳 <span2>charged</span>，這個結果也記錄下來。<span3>activity: deposit funds</span> 步驟走到標示為 <span4>worker crashes mid-step</span> 的地方。先前記錄的結果都是已知的；中斷的那一步則需要小心處理重試。
+In recovery, <span1>re-execute workflow</span> begins <span2>replay recorded steps</span>. The engine finds the recorded fraud-check and card-charge results, so it doesn't repeat those calls.	復原時，<span1>re-execute workflow</span> 開始 <span2>replay recorded steps</span>。引擎找到已記錄的詐騙檢查和信用卡扣款結果，所以不會重複那些呼叫。
+It sends <span1>deposit funds (only missing step)</span>, receives <span2>deposited</span>, then returns <span3>payment complete, exactly once</span>. That final label assumes the payment's external effects are protected against duplicate execution. If the original deposit happened before its response was recorded, retrying must recognize the same operation.	它送出 <span1>deposit funds (only missing step)</span>，收到 <span2>deposited</span>，然後回傳 <span3>payment complete, exactly once</span>。最後這個標籤假設付款的外部效果有防止重複執行的保護。如果原本的存款在回應記錄之前就已發生，重試時必須能認出是同一個操作。
+The <b>durable log and replay</b> let execution resume from recorded history. They don't replace every external service's transaction or idempotence rules. To explain an exactly-once outcome, include what happens when a remote effect succeeds but its result is lost.	<b>持久日誌加上重播</b>，讓執行可以從已記錄的歷史繼續。它們並不能取代每個外部服務的交易或冪等規則。要說明恰好一次的結果，就要包括「遠端效果成功了，但結果遺失」時會怎樣。
+Durable-execution challenges	持久執行的挑戰
+<b>External side effects:</b> use idempotent operations or unique IDs with deduplication for destinations such as payment gateways. An unfinished activity may be retried.	<b>外部副作用：</b>對付款閘道等目的地，請使用冪等操作，或唯一 ID 加上去重。未完成的 activity 可能會重試。
+<b>Versioning:</b> replay must remain consistent with the recorded sequence of decisions and calls. Reordering steps can break in-flight workflows. Use the framework's versioning mechanisms so retained histories still replay with compatible logic.	<b>版本管理：</b>重播必須和已記錄的決定與呼叫順序一致。調換步驟順序，可能破壞進行中的工作流程。請使用框架的版本機制，讓保留的歷史仍以相容的邏輯重播。
+<b>Determinism:</b> the same recorded inputs must produce the expected decisions. Uncontrolled random numbers, clock reads and I/O can change them. Frameworks provide supported ways to obtain those values; tools such as <span1>Workflow Check</span> can detect violations. Chapter 9 returns to determinism.	<b>確定性：</b>相同的已記錄輸入，必須產生預期的決定。不受控的亂數、讀取時鐘和 I/O 都可能改變它們。框架會提供取得這些值的支援方式；<span1>Workflow Check</span> 之類的工具可以偵測違規。第 9 章會回到確定性。
+<b>Setup:</b> An existing workflow history records reservation before receipt.	<b>情境：</b>既有的工作流程歷史，記錄了先預訂、後收據。
+<b>Walk through it:</b> New code changes the decision order without a compatible versioning plan. Replay can now disagree with the recorded history.	<b>逐步說明：</b>新程式碼在沒有相容版本計畫的情況下，改變了決定的順序。現在重播可能和已記錄的歷史不一致。
+<b>What this tells you:</b> Keep decision data and processing versions readable. Uncontrolled time, randomness or I/O can make replay produce a different sequence.	<b>這說明了什麼：</b>決策資料和處理版本都要保持可讀。不受控的時間、亂數或 I/O，可能讓重播產生不同的順序。
+4.5 Event-driven architecture	4.5 事件驅動架構
+In an <b>event-driven</b> system, a sender publishes an event or message and usually doesn't wait for the receiver's processing. A <b>message broker</b>, also called an event broker, message queue or MOM, holds and routes it.	在<b>事件驅動（event-driven）</b>系統中，傳送者發布事件或訊息，通常不等待接收者處理。<b>訊息代理</b>（也稱為事件代理、訊息佇列或 MOM）負責保存和路由。
+Compared with direct RPC, a broker can buffer during receiver downtime or overload, redeliver after failure and distribute messages to several receivers. Senders address the broker rather than discovering each consumer endpoint.	和直接 RPC 相比，訊息代理可以在接收者停機或過載時緩衝、在故障後重新投遞，並把訊息分送給多個接收者。傳送者只要面對訊息代理，不必找出每個消費者的端點。
+A <b>queue</b> distributes work among consumers. A <b>topic / pub-sub</b> gives independent subscriber groups their own event stream; workers can share work within a group.	<b>佇列</b>把工作分給消費者。<b>主題（topic）／pub-sub</b> 則讓獨立的訂閱群組各有自己的事件串流；同一群組內的 worker 可以分攤工作。
+Payloads are bytes plus metadata. Common formats include Protobuf, Avro and JSON, often with a schema registry. <span1>AsyncAPI</span> describes message interfaces. Examples include RabbitMQ, ActiveMQ, NATS, Redpanda and Kafka, plus Kinesis, Azure Service Bus and Cloud Pub/Sub. Chapter 12 compares them.	內容是位元組加上中繼資料。常見格式包括 Protobuf、Avro 和 JSON，通常搭配綱要登錄中心。<span1>AsyncAPI</span> 描述訊息介面。例子包括 RabbitMQ、ActiveMQ、NATS、Redpanda 和 Kafka，以及 Kinesis、Azure Service Bus 和 Cloud Pub/Sub。第 12 章會比較它們。
+<b>Durability and retention:</b> many brokers persist messages, but some remove them after consumption. Event sourcing needs retained authoritative history for its replay requirements, whether in the broker or another durable history store.	<b>持久性與保存期限：</b>許多訊息代理會持久保存訊息，但有些在消費後就移除。事件溯源需要保留權威的歷史以供重播，不論放在訊息代理中，還是另一個持久的歷史儲存庫。
+A consumer that republishes data must preserve required unknown fields. Otherwise a transformation can repeat Figure 5-1's silent loss halfway through the pipeline.	會重新發布資料的消費者，必須保留必要的未知欄位。否則某個轉換步驟，就可能在管線中途重演圖 5-1 的無聲遺失。
+In the <b>actor model</b>, an actor owns local state, receives asynchronous messages and processes them one at a time. Delivery guarantees depend on the framework and configuration. Distributed examples include <span1>Akka</span>, <span2>Orleans</span> and <span3>Erlang/OTP</span>. Local and remote sends share an interface, with encoding at the remote boundary. The model already exposes asynchronous messaging; rolling upgrades still need compatible payloads.	在 <b>actor 模型</b>中，actor 擁有本地狀態、接收非同步訊息，並一次處理一則。投遞保證取決於框架和設定。分散式的例子包括 <span1>Akka</span>、<span2>Orleans</span> 和 <span3>Erlang/OTP</span>。本地和遠端傳送共用同一種介面，在遠端邊界進行編碼。這個模型本來就公開了非同步訊息；滾動升級仍然需要相容的內容。
+<b>Setup:</b> Order <code1>42</code> publishes <code2>OrderPlaced</code>.	<b>情境：</b>訂單 <code1>42</code> 發布 <code2>OrderPlaced</code>。
+<b>Walk through it:</b> Shipping and analytics each consume it. Several shipping workers can share the work within their group.	<b>逐步說明：</b>出貨和分析各自消費它。好幾個出貨 worker 可以在自己的群組內分攤工作。
+<b>What this tells you:</b> Pub/sub distributes the event across groups; queue-style consumption shares work within a group. Both still need failure and duplicate handling.	<b>這說明了什麼：</b>Pub/sub 把事件分送到各群組；佇列式的消費則在群組內分攤工作。兩者都仍需要處理故障和重複。
+حالتِ جریان	資料流模式
+کی encode می‌کنه	誰編碼
+کی decode می‌کنه	誰解碼
+سازگاریِ لازم	需要的相容性
+پایگاه داده	資料庫
+process نویسنده	寫入者程序
+process خواننده (شاید نسخهٔ قدیمی‌تر یا «خود آینده»)	讀取者程序（可能是較舊的版本，或「未來的自己」）
+backward + forward (data outlives code)	向後 + 向前（資料比程式碼活得更久）
+REST / RPC	REST / RPC
+کلاینت (request) و سرور (response)	用戶端（請求）與伺服器（回應）
+سرور (request) و کلاینت (response)	伺服器（請求）與用戶端（回應）
+backward رو request، forward رو response (اول سرورها)	請求需要向後，回應需要向前（伺服器先升級）
+workflow / durable execution	工作流程／持久執行
+هر task موقع تموم شدن	每個任務完成時
+orchestrator موقع replay	編排器在重播時
+قالب لاگ باید برای بازپخش آینده سر جاش بمونه؛ کد workflow قطعی	日誌格式必須留待未來重播；工作流程的程式碼要有確定性
+broker / actor	訊息代理／actor
+فرستنده	傳送者
+subscriberها (شاید نسخه‌های مختلف)	訂閱者（可能是不同版本）
+backward + forward؛ نگه داشتن فیلد ناشناخته موقع republish	向後 + 向前；重新發布時保留未知欄位
+Chapter 5 map · Encoding choices at a glance	第 5 章地圖 · 編碼選擇一覽
+The hub is “Encoding &amp; Evolution”. Follow “Backward + forward” through “reads”, “Text formats” through “bytes”, and “Protobuf + Avro” through “tags”. Then connect “Schema registry” through “checks” and “Rolling upgrades” through “ships”. Below, “RPC + services” connects through “calls” and “Events + workflows” through “streams”.	中心是 “Encoding &amp; Evolution”。沿著 “reads” 到 “Backward + forward”、沿著 “bytes” 到 “Text formats”，再沿著 “tags” 到 “Protobuf + Avro”。接著經由 “checks” 連到 “Schema registry”，經由 “ships” 連到 “Rolling upgrades”。下方的 “RPC + services” 經由 “calls” 相連，“Events + workflows” 經由 “streams” 相連。
+The seven connections point to one long-lived contract: future code must understand retained data, while coexisting older readers must handle new writes safely.	七條連結都指向同一份長期契約：未來的程式碼必須理解保留的資料，共存的舊讀取者則必須安全地處理新的寫入。
+Dataflow mode	資料流模式
+Who encodes	誰編碼
+Who decodes	誰解碼
+Needed compatibility	需要的相容性
+Database	資料庫
+Writer process	寫入者程序
+Reader process, possibly a different version	讀取者程序，可能是不同版本
+Backward and forward where versions coexist	版本共存時，向後和向前都需要
+Client request; server response	用戶端的請求；伺服器的回應
+Server request reader; client response reader	伺服器讀取請求；用戶端讀取回應
+Backward requests, forward responses if servers upgrade first	伺服器先升級時，請求向後、回應向前
+Workflow / durable execution	工作流程／持久執行
+Execution steps and recorded results	執行步驟與已記錄的結果
+Runtime during replay	重播時的執行環境
+Readable history and compatible deterministic logic	可讀的歷史，以及相容且具確定性的邏輯
+Broker / actor	訊息代理／actor
+Sender	傳送者
+Subscribers or receivers, possibly mixed versions	訂閱者或接收者，可能混合多個版本
+Check both directions; preserve unknown fields when forwarding	兩個方向都要檢查；轉送時保留未知欄位
+5.1 Everything at a glance	5.1 重點一覽
+Encoding / decoding	編碼／解碼
+In-memory values to bytes and back	記憶體中的值變成位元組，再變回來
+Serialize, marshal; parse, unmarshal	Serialize、marshal；parse、unmarshal
+New code reads old data	新程式碼讀舊資料
+Reading from the past	讀取來自過去的資料
+Old code reads new data	舊程式碼讀新資料
+Handle unknown additions	處理未知的新增內容
+Rolling upgrade	滾動升級
+New version, node by node	新版本逐一部署到節點
+Version coexistence	版本共存
+Data outlives code	資料比程式碼活得更久
+Stored data retains its older format	儲存的資料保留較舊的格式
+Formats need lasting reader support	格式需要長久的讀取支援
+Unknown-field preservation	保留未知欄位
+Keep unknown fields across a rewrite	重寫時保留未知欄位
+Stops silent data loss	防止無聲的資料遺失
+JSON Schema	JSON Schema
+Typing + validation for JSON docs	JSON 文件的型別與驗證
+Open/closed content model, patternProperties	開放／封閉的內容模型、patternProperties
+Base64	Base64
+Binary bytes represented as text	以文字表示二進位位元組
+~33% size overhead	大小約增加 33%
+MessagePack / CBOR	MessagePack / CBOR
+66 vs 81 bytes — no schema	66 對 81 位元組，沒有綱要
+Field tag (protobuf)	欄位標籤（protobuf）
+Field number in the binary wire format	二進位傳輸格式中的欄位編號
+Stable tags, reserve retired numbers	標籤要穩定，保留已淘汰的編號
+Varint	Varint
+Integers encoded with a variable byte count	以可變位元組數編碼的整數
+1337 in two bytes	1337 用兩個位元組
+Writer’s / reader’s schema	寫入者／讀取者綱要
+Schema used to write / schema expected at read time	寫入時使用的綱要／讀取時預期的綱要
+Avro resolution by field name	Avro 依欄位名稱解析
+Schema registry	綱要登錄中心
+Versioned schema definitions and compatibility checks	帶版本的綱要定義與相容性檢查
+Confluent, Apicurio, Espresso	Confluent、Apicurio、Espresso
+Object container file	物件容器檔
+Avro file with its writer schema in the header	標頭帶有寫入者綱要的 Avro 檔案
+Dumps and archives	傾印與封存
+IDL	IDL
+IDL: describe interfaces and data	IDL：描述介面和資料
+OpenAPI, proto, Avro IDL	OpenAPI、proto、Avro IDL
+Location transparency	位置透明性
+One interface for local and remote operations	本地和遠端操作使用同一種介面
+Account for network failure semantics	要考量網路故障的語意
+Service discovery	服務探索
+Find a service’s available endpoints	找出服務可用的端點
+etcd, ZooKeeper, DNS, sidecar	etcd、ZooKeeper、DNS、sidecar
+Durable execution	持久執行
+Workflow history retained for recovery and replay	保留工作流程歷史，用於復原和重播
+Replay, determinism, idempotent effects	重播、確定性、冪等效果
+Message broker	訊息代理
+Intermediary storing and routing messages	儲存並路由訊息的中介
+Queue vs topic/pub-sub	佇列與 topic/pub-sub
+Actor model	Actor 模型
+Local state with asynchronous message handling	本地狀態加上非同步訊息處理
+Akka, Orleans, Erlang/OTP	Akka、Orleans、Erlang/OTP
+5.2 Frequent interview questions (click for answers)	5.2 常見面試問題（點擊看答案）
+1. What do backward and forward compatibility mean — and in APIs?	1. 向後相容和向前相容是什麼意思？在 API 中呢？
+<b>Backward:</b> new code reads old data. <b>Forward:</b> old code reads new data. If the old reader writes the record back, also test that it preserves required information.	<b>向後：</b>新程式碼讀舊資料。<b>向前：</b>舊程式碼讀新資料。如果舊的讀取者會把紀錄寫回去，還要測試它是否保留必要的資訊。
+For an old client and new server, requests need backward compatibility and responses need forward compatibility. Reverse the versions and reverse the directions. Identify the writer and reader for each payload.	對舊用戶端和新伺服器來說，請求需要向後相容，回應需要向前相容。版本對調，方向也對調。請為每份內容找出寫入者和讀取者。
+2. Why does a rolling upgrade need both compatibilities?	2. 滾動升級為什麼兩種相容性都需要？
+A rolling upgrade leaves old and new nodes running together. New code may read old records, and old code may receive new ones. Clients can remain on old releases longer still. Test both mixed-version directions for the paths that can actually meet.	滾動升級讓新舊節點同時執行。新程式碼可能讀到舊紀錄，舊程式碼也可能收到新紀錄。用戶端停留在舊版本的時間可能更久。對實際可能相遇的路徑，兩個混合版本的方向都要測試。
+3. What is the book’s Figure 5-1 danger, and the fix?	3. 書中圖 5-1 的危險是什麼？如何修正？
+Old code can decode a record successfully, keep only the fields it knows and then overwrite the original record. The new field disappears without a parse error.	舊程式碼可能成功解碼紀錄，只保留它認識的欄位，再覆寫原本的紀錄。新欄位就這樣消失，沒有任何解析錯誤。
+Preserve unknown fields through the whole round trip, or update only the intended field. Protobuf binary messages support preservation, but JSON conversion or rebuilding a message from known fields can lose it. Test the update path the application really uses.	請在整個來回過程中保留未知欄位，或只更新預定的欄位。Protobuf 的二進位訊息支援保留，但轉成 JSON 或用已知欄位重建訊息就可能遺失。請測試應用程式真正使用的更新路徑。
+4. What are the four core problems of language-native encoding (Serializable, pickle)?	4. 語言原生編碼（Serializable、pickle）的四個核心問題是什麼？
+Four concerns are language/class lock-in, unsafe object construction from untrusted bytes, weak version-evolution contracts, and encoding overhead such as Java serialization's size and speed costs. Use a separate, explicit exchange contract for long-lived data. Language-native convenience doesn't establish safe interoperability.	四個疑慮是：綁定語言／類別、從不受信任的位元組建立物件不安全、版本演進的契約薄弱，以及編碼的開銷，例如 Java 序列化的大小和速度成本。長期資料請使用另外的明確交換契約。語言原生的便利，並不代表能安全互通。
+5. What’s the numbers problem in JSON?	5. JSON 的數字有什麼問題？
+JSON doesn't guarantee that every reader uses the same numeric precision. A normal JavaScript Number can't represent every integer beyond 2^53. The chapter's X example sends a 64-bit post ID as both a number and a string so the exact identifier remains available.	JSON 不保證每個讀取者使用相同的數值精度。一般的 JavaScript Number 無法表示 2^53 以上的每個整數。本章 X 的例子，就把 64 位元的貼文 ID 同時以數字和字串傳送，讓精確的識別碼仍然可用。
+For an identifier that must retain all digits, agree on a string representation. XML and CSV text also need a type contract.	對於必須保留所有位數的識別碼，請約定使用字串表示法。XML 和 CSV 的文字也需要型別契約。
+6. Why is Base64 used for binary data in JSON — at what cost?	6. 為什麼在 JSON 中用 Base64 存放二進位資料？代價是什麼？
+JSON/XML text doesn't directly store arbitrary binary bytes. Base64 represents them as text, adding roughly one-third to the size plus conversion work. It provides neither compression nor confidentiality. A binary format can offer a byte-string type directly; large files may fit a separate transfer path better.	JSON/XML 的文字無法直接存放任意的二進位位元組。Base64 把它們表示成文字，大小約增加三分之一，再加上轉換的工作。它既不壓縮，也不保密。二進位格式可以直接提供位元組字串型別；大型檔案則可能更適合另外的傳輸路徑。
+7. What are open and closed content models in JSON Schema?	7. JSON Schema 的開放和封閉內容模型是什麼？
+An open model permits extra fields; <code>additionalProperties: true</code> is the default behavior. A closed model can reject them. Rules such as patternProperties can constrain keys and values, while additionalProperties controls remaining fields.	開放模型允許額外的欄位；<code>additionalProperties: true</code> 是預設行為。封閉模型可以拒絕它們。patternProperties 之類的規則可以限制鍵和值，additionalProperties 則控制其餘的欄位。
+That means “add a field” isn't automatically compatible. Check the old validator as well as the new writer.	這表示「新增欄位」並不會自動相容。除了新的寫入者，也要檢查舊的驗證器。
+8. How much space does MessagePack save — and why doesn’t the book rate it?	8. MessagePack 能省多少空間？為什麼書中不看好它？
+The book's three-field record (userName, favoriteNumber, interests) uses 66 MessagePack bytes instead of 81 JSON bytes, about an 18% reduction. In the ordinary map encoding, field names remain inside each record.	書中的三欄位紀錄（userName、favoriteNumber、interests）使用 66 個 MessagePack 位元組，而不是 81 個 JSON 位元組，約減少 18%。在一般的 map 編碼中，欄位名稱仍留在每筆紀錄裡。
+The schema-driven examples use 32–33 bytes because they can omit those names. Keep the comparison attached to this record and encoding; another dataset can have a different result.	由綱要驅動的例子使用 32–33 位元組，因為它們可以省略那些名稱。這項比較只適用於這筆紀錄和這種編碼；換成另一個資料集，結果可能不同。
+9. What is a field tag in Protocol Buffers — what are its rules?	9. Protocol Buffers 的欄位標籤是什麼？有什麼規則？
+A tag number identifies a protobuf field on the binary wire. A source-level rename can keep that identity, but changing or reusing the number can make old data mean something else. Reserve retired tags. A name used in JSON or application code may have its own compatibility requirements.	標籤編號在二進位傳輸格式中辨識 protobuf 欄位。在原始碼中改名可以保留這個身分，但更改或重複使用編號，可能讓舊資料變成別的意思。請保留（reserve）已淘汰的標籤。用於 JSON 或應用程式碼的名稱，可能有自己的相容性要求。
+10. What are protobuf’s schema-evolution rules for add/remove/retype?	10. protobuf 新增／移除／改型別的綱要演進規則是什麼？
+Add fields with unused numbers. Reserve retired numbers, and names where needed. Check type changes against the wire-compatibility rules and the permitted values. A 64-bit value read into an older 32-bit field can truncate even when the bytes parse.	用沒使用過的編號新增欄位。保留已淘汰的編號，需要時也包括名稱。型別變更要對照傳輸相容性規則和允許的值。把 64 位元的值讀進舊的 32 位元欄位，即使位元組能解析，也可能截斷。
+Stable numbers protect identity. They don't prove that every reader interprets the value correctly.	穩定的編號保護的是身分，並不能證明每個讀取者都正確解讀了值。
+11. What does Avro decode with — and where does the writer’s schema come from?	11. Avro 用什麼解碼？寫入者綱要從哪裡來？
+Avro decodes with the writer's schema and resolves against the reader's expected schema, matching record fields by name.	Avro 用寫入者綱要解碼，再對照讀取者預期的綱要解析，依名稱比對紀錄欄位。
+The writer schema can be stored in an object container file header, identified per record through a registry such as Confluent's, or negotiated for an Avro RPC connection. Keep the identifier and the referenced schema available for retained data.	寫入者綱要可以存放在物件容器檔的標頭、透過 Confluent 之類的登錄中心逐筆識別，或在 Avro RPC 連線時協商。對於保留的資料，識別碼和它所指的綱要都要維持可用。
+12. What are Avro’s default-value rules?	12. Avro 的預設值規則是什麼？
+If the reader expects a field absent from the writer's schema, the reader needs a valid default. Otherwise resolution fails. Adding a field therefore needs a new-reader default for old records; removing one needs a default in old readers that still expect it.	如果讀取者預期的欄位不在寫入者綱要中，讀取者就需要有效的預設值，否則解析失敗。因此，新增欄位時，新的讀取者需要預設值才能讀舊紀錄；移除欄位時，仍預期它的舊讀取者需要預設值。
+A default fills that resolution gap. It doesn't make the field optional when encoding against a writer schema that includes it.	預設值填補的是解析時的缺口。依包含該欄位的寫入者綱要編碼時，它並不會讓欄位變成可省略。
+Source: <a1>Avro's schema-resolution rules</a>.	來源：<a1>Avro 的綱要解析規則</a>。
+13. Why must Avro nullability use a union?	13. Avro 要允許 null，為什麼一定要用 union？
+Declare every allowed type explicitly. For a nullable long, the example uses <code>union { null, long }</code>. A null-first union with a null default handles older writer schemas that lack the field.	每種允許的型別都要明確宣告。對可為 null 的 long，例子使用 <code>union { null, long }</code>。null 放在第一位、預設值為 null 的 union，能處理缺少該欄位的較舊寫入者綱要。
+Keep three concepts separate: a field absent from the writer's schema, a present field whose value is null, and a reader field with a default. Each answers a different question.	請分清楚三個概念：寫入者綱要中沒有的欄位、存在但值為 null 的欄位，以及帶有預設值的讀取者欄位。它們各自回答不同的問題。
+14. Why is an Avro field rename backward-only?	14. Avro 的欄位改名為什麼只有向後相容？
+A new reader can use an alias to recognize an old writer's field name. That supports the backward direction. An old reader doesn't know the new reader's alias, so the reverse direction doesn't follow automatically.	新的讀取者可以用別名認出舊寫入者的欄位名稱，這支援向後的方向。舊的讀取者不知道新讀取者的別名，所以反方向不會自動成立。
+Adding a union branch has a similar risk: a new reader can accept old branches, while an old reader may reject a newly written branch. Test each direction.	新增 union 分支也有類似的風險：新的讀取者可以接受舊分支，舊的讀取者卻可能拒絕新寫入的分支。每個方向都要測試。
+15. What advantages do schema-driven binary formats have over JSON?	15. 由綱要驅動的二進位格式，比 JSON 有什麼優勢？
+A schema can remove repeated field metadata, document structure and support generated code and compatibility checks. A registry lets you check proposed changes before deployment.	綱要可以移除重複的欄位中繼資料、記錄結構，並支援產生程式碼和相容性檢查。登錄中心讓你在部署前檢查提議的變更。
+The costs include schema management and tools for inspecting binary data. A schema defines the structure; the change rules and the implementation determine whether evolution is safe.	代價包括管理綱要，以及檢視二進位資料的工具。綱要定義結構；演進是否安全，則由變更規則和實作決定。
+16. What does “data outlives code” mean — what follows?	16. 「資料比程式碼活得更久」是什麼意思？有什麼影響？
+A deployment taking minutes doesn't rewrite data stored in 2019. An engine may convert records later, for example during LSM compaction, or represent a nullable SQL column without rewriting every row. Other changes need a separate migration.	花幾分鐘完成的部署，並不會重寫 2019 年儲存的資料。引擎可能之後才轉換紀錄，例如在 LSM 壓實時，或不重寫每一列就能表示可為 null 的 SQL 欄位。其他變更則需要另外的遷移。
+Design for future readers of today's records, and retained old records under tomorrow's code. Deployment and data migration have different lifetimes.	設計時，要考慮今天紀錄的未來讀取者，以及在明天的程式碼下仍保留的舊紀錄。部署和資料遷移的壽命並不相同。
+17. What are three core network-call vs local-call differences?	17. 網路呼叫和本地呼叫的三個核心差異是什麼？
+A remote request may never arrive. A timeout can leave its outcome unknown. Latency can vary widely. Retrying an uncertain result can repeat an action, so the API needs an idempotence policy.	遠端請求可能永遠不會到達。逾時可能讓結果成謎。延遲的變化可能很大。重試不確定的結果可能重複動作，所以 API 需要冪等政策。
+Values also cross a format and sometimes a language boundary; pointers don't. An RPC wrapper can simplify the call syntax without removing any of those responsibilities.	值也會跨越格式的邊界，有時還跨越語言的邊界；指標則不能。RPC 包裝可以簡化呼叫語法，卻不會消除這些責任。
+18. Why is backward-on-request + forward-on-response enough in RPC?	18. RPC 中為什麼只要「請求向後 + 回應向前」就夠了？
+Only under a server-first rollout can you limit that transition to backward-compatible requests and forward-compatible responses. A new client reaching an old server needs the reverse checks too.	只有在伺服器先升級的推出方式下，才能把過渡期限制在請求向後相容、回應向前相容。如果新用戶端會連到舊伺服器，反方向也需要檢查。
+Across organizations, you don't control the client's upgrade date. Agree on a support period or parallel API versions. Check the actual deployment paths before choosing compatibility directions.	跨組織時，你無法控制用戶端的升級日期。請約定支援期限，或並行的 API 版本。選擇相容方向之前，先檢查實際的部署路徑。
+19. What’s the queue vs topic (pub/sub) difference?	19. 佇列和 topic（pub/sub）有什麼不同？
+A queue shares work among consumers: one worker handles a delivery. Pub/sub gives independent subscriber groups access to the same event; workers can share work within each group. Redelivery can still occur, so neither pattern removes duplicate-handling requirements.	佇列在消費者之間分攤工作：一次投遞由一個 worker 處理。Pub/sub 讓獨立的訂閱群組都能取得同一個事件；每個群組內的 worker 則可以分攤工作。重新投遞仍可能發生，所以兩種模式都免不了要處理重複。
+Choose a payload contract and, where useful, a schema registry. A forwarding consumer must retain unknown information that downstream readers still need.	請選擇內容的契約，並在有用時採用綱要登錄中心。負責轉送的消費者，必須保留下游讀取者仍需要的未知資訊。
+20. How does durable execution deliver “exactly once” — and its limits?	20. 持久執行如何做到「恰好一次」？有什麼限制？
+Durable execution stores history and uses recorded results when execution resumes. It can skip calls whose success was recorded, while an activity with no recorded outcome may be retried.	持久執行會儲存歷史，並在恢復執行時使用已記錄的結果。它可以略過已記錄成功的呼叫；沒有記錄結果的 activity 則可能重試。
+Protect external effects with idempotence or stable IDs and deduplication. Keep workflow changes compatible with existing histories, preserve the expected decision order and use deterministic replay. Avoid uncontrolled clock reads, randomness or I/O in that replay path. Durable means resumable; it doesn't mean every activity runs only once.	請用冪等性，或穩定的 ID 加上去重，來保護外部效果。工作流程的變更要和既有歷史相容，保留預期的決定順序，並使用具確定性的重播。在重播路徑中，避免不受控地讀取時鐘、亂數或 I/O。「持久」的意思是可以恢復，並不代表每個 activity 只執行一次。
+5.3 Common interview mistakes	5.3 常見面試錯誤
+Mixing up backward and forward. Identify who wrote the data and who's reading it.	搞混向後和向前。請先弄清楚誰寫入資料、誰在讀取。
+Assuming JSON needs no evolution policy. Old code can still discard new fields during a rewrite.	以為 JSON 不需要演進政策。舊程式碼在重寫時仍可能丟棄新欄位。
+Changing a protobuf tag or reusing a retired number for a different meaning.	更改 protobuf 標籤，或把已淘汰的編號重複用於不同的意義。
+Adding an Avro reader field without the default needed for older writer schemas.	新增 Avro 讀取者欄位，卻沒有提供較舊寫入者綱要所需的預設值。
+Assuming every library or transformation preserves unknown fields. Test the actual round trip.	假設每個函式庫或轉換都會保留未知欄位。請測試實際的來回過程。
+Generalizing “binary is smaller” from one record. The 66-versus-81-byte example isn't a universal compression ratio.	從一筆紀錄就推論「二進位比較小」。66 對 81 位元組的例子，不是普遍的壓縮比例。
+Treating RPC as a local call and leaving timeouts, uncertain results and idempotence unexplained.	把 RPC 當成本地呼叫，沒有說明逾時、不確定的結果和冪等性。
+Reordering durable-workflow decisions without planning how old histories replay.	調換持久工作流程的決定順序，卻沒規劃舊歷史要如何重播。
+Retrying an external action in a workflow or event handler without an idempotence or deduplication contract.	在工作流程或事件處理程式中重試外部動作，卻沒有冪等或去重契約。
+5.4 Five-minute pre-interview checklist	5.4 面試前五分鐘檢查清單
+Define backward and forward compatibility, then identify each direction for requests and responses.	定義向後和向前相容，再指出請求和回應各是哪個方向。
+Explain Figure 5-1 in three sentences: how the unknown field is lost and how to preserve it.	用三句話說明圖 5-1：未知欄位如何遺失，以及如何保留。
+Compare language-native, textual and schema-driven binary formats, including their lifetime and reader assumptions.	比較語言原生、文字和由綱要驅動的二進位格式，包括它們的壽命和對讀取者的假設。
+Explain protobuf's stable tags and reserved numbers, plus Avro defaults, nullable unions and reader-side aliases.	說明 protobuf 穩定的標籤和保留的編號，以及 Avro 的預設值、可為 null 的 union 和讀取端別名。
+Name three ways to retrieve an Avro writer schema and explain ignore/default resolution.	說出取得 Avro 寫入者綱要的三種方式，並說明忽略／預設值的解析。
+Explain “data outlives code” for databases, APIs, workflow histories and broker messages.	針對資料庫、API、工作流程歷史和訊息代理中的訊息，說明「資料比程式碼活得更久」。
+Give five differences between RPC and local calls, then explain durable execution's idempotence, ordering and determinism requirements.	說出 RPC 和本地呼叫的五個差異，再說明持久執行對冪等性、順序和確定性的要求。
+Exercise 1 — count the bytes by hand	練習 1：手動計算位元組
+Honestly, wire formats teach you a lot about protocols and storage. But memorizing 66 versus 33 bytes isn&#x27;t the point. The unknown-field rule is what you must get exactly right.	老實說，傳輸格式能教你很多關於協定和儲存的事。但重點不是背下 66 對 33 位元組；未知欄位的規則，才是你必須完全答對的部分。
+Honestly, friend, you&#x27;ve got one small record and you want to feel the cost of JSON versus MessagePack versus Protobuf. Explain how they differ in schema, size, and debugging. Decode one tag by hand. Then add an email field and compare two paths — a binary round-trip against a JSON conversion — in terms of keeping unknown fields.	老實說，你有一筆小紀錄，想體會 JSON、MessagePack 和 Protobuf 的成本。請說明它們在綱要、大小和除錯上的差異，並手動解碼一個標籤。接著加入 email 欄位，從保留未知欄位的角度比較兩條路徑：二進位來回，以及轉成 JSON。
+You get tags and varints without memorizing totals	理解標籤和 varint，而不是背總數
+You name the runtime and the conversion type	說出執行環境和轉換類型
+You keep wire compatibility apart from API compatibility	分清楚傳輸相容性和 API 相容性
+An old proxy copies a message field-by-field into a fresh one. What data quietly disappears?	舊的代理伺服器把訊息逐欄位複製到一則新訊息。哪些資料會悄悄消失？
+Take the record <code>{"userName": "Martin", "favoriteNumber": 1337, "interests": ["daydreaming", "hacking"]}</code>, friend. First hand-encode it with MessagePack rules (type plus length bytes), then with protobuf varint and tag rules from section 3.4, and count the bytes — you should land near 66 and 33. Then add a fresh <code>email</code> field with tag 4 and show how your old code, which doesn't know tag 4, still round-trips the record without losing anything.	以紀錄 <code>{"userName": "Martin", "favoriteNumber": 1337, "interests": ["daydreaming", "hacking"]}</code> 為例。先依 MessagePack 規則（型別加長度位元組）手動編碼，再依 3.4 節的 protobuf varint 和標籤規則編碼，並計算位元組；結果應該接近 66 和 33。接著加入標籤為 4 的新 <code>email</code> 欄位，示範不認識標籤 4 的舊程式碼，如何仍能讓紀錄來回一趟而不遺失任何東西。
+Exercise 2 — schema evolution under pressure	練習 2：壓力下的綱要演進
+Rule of thumb — name the writer→reader direction, the binary/JSON format, tags, defaults, and aliases. Parsing successfully is not the same as preserving every value.	原則：說清楚「寫入者→讀取者」的方向、二進位或 JSON 格式、標籤、預設值和別名。解析成功，不等於保留了每個值。
+Rule of thumb, friend: always name the direction first. Compare Avro and Protobuf on field addition, renames, and cardinality changes. State the writer→reader direction, the binary versus JSON format, and the exact role of tags, defaults, and aliases. Ship a scalar-to-array change with a new field plus a dual-compatibility window, with compatibility tests and a rollback plan.	原則：永遠先說方向。比較 Avro 和 Protobuf 在新增欄位、改名和基數變更上的差異。寫明「寫入者→讀取者」的方向、二進位或 JSON 格式，以及標籤、預設值和別名的確切角色。以新欄位加上雙重相容的時間窗，推出從單一值到陣列的變更，並附上相容性測試和復原計畫。
+You spell out that backward means new reader with old writer	清楚說明向後是指新的讀取者搭配舊的寫入者
+You don&#x27;t treat an Avro rename as automatically two-way	不把 Avro 改名當成自動雙向相容
+You catch packed numerics and lossy repeated strings	注意到 packed 數值，以及 repeated 字串的遺失
+Old consumers are months behind. When do you finally delete the old field or tag?	舊的消費者落後好幾個月。你什麼時候才能真正刪除舊欄位或標籤？
+Write Avro and Protobuf user-profile schemas with named runtime versions. Test field addition, rename, and singular→repeated in both <span1>old-writer→new-reader</span> and <span2>new-writer→old-reader</span> directions. In Avro, state the reader default and the alias direction explicitly — nullable alone gives you no default. In Protobuf, keep tags fixed and compare binary with JSON: unknown-field preservation in a binary round-trip versus dropping it in JSON or field-by-field copies. For cardinality, pin down the scalar/message type and packed encoding, and don't stop at successful parsing — verify every value. Design the safe path with a new field and new tag, a dual-read/dual-write window, and rollback tests. Semantic preservation is the acceptance bar.	撰寫 Avro 和 Protobuf 的使用者個人檔案綱要，並寫明執行環境版本。在 <span1>old-writer→new-reader</span> 和 <span2>new-writer→old-reader</span> 兩個方向，測試新增欄位、改名和 singular→repeated。在 Avro 中，明確寫出讀取者的預設值和別名的方向；只允許 null 並不等於有預設值。在 Protobuf 中，標籤保持固定，並比較二進位和 JSON：二進位來回會保留未知欄位，JSON 或逐欄位複製則會丟棄。對於基數，要確定純量／訊息型別和 packed 編碼，而且不要只看解析成功，要驗證每個值。請用新欄位和新標籤、雙讀／雙寫的時間窗和復原測試，設計安全的路徑。驗收標準是保留語意。
+This lab is the same interview task with a longer rubric: it also requires an explicit runtime version, reader-side defaults, unknown-field behavior in binary versus JSON, cardinality, and rollback tests.	這個實驗是同一道面試題，只是評分標準更長：還要求寫明執行環境版本、讀取端預設值、二進位與 JSON 中未知欄位的行為、基數，以及復原測試。
+Exercise 3 — from theory to operations	練習 3：從理論到維運
+Think of it this way — durable workflows, replay, and side effects are gold for serious backend work. But only when outcome decisions and in-flight versioning are explicit.	這樣想：持久工作流程、重播和副作用，對認真的後端工作非常寶貴。但前提是結果的決定和進行中執行的版本管理都要明確。
+Picture this, friend — a real workflow with inventory, payment, and shipping. Design it so crashes and retries don&#x27;t blow it apart. Pin down each step&#x27;s ID, the durable log, stored results, and compensation. Version step reordering, branching, and payload schemas for invocations already in flight, and state the recovery cost.	想像一下：一個包含庫存、付款和出貨的真實工作流程。請設計它，讓當機和重試不會把它弄垮。確定每個步驟的 ID、持久日誌、儲存的結果和補償。為進行中的執行，替步驟順序、分支和內容綱要的變更做版本管理，並說明復原成本。
+Your IDs stay stable across retries	ID 在重試之間保持穩定
+External payment and shipping sit behind an idempotency contract	外部付款和出貨都有冪等契約保護
+New code doesn&#x27;t break replay of old histories	新程式碼不會破壞舊歷史的重播
+The shipping provider has no idempotency key. How does your guarantee change?	出貨供應商不提供冪等鍵。你的保證會如何改變？
+Design a replayable three-step "place-order" workflow (inventory, payment, shipping), friend. Define one idempotency ID per step, pin down exactly what lands in the durable log, and write out what happens if step three runs twice. Finish by listing three code changes that break in-flight replay, with the "separate version" remedy for each.	設計一個可重播的三步驟「下訂單」工作流程（庫存、付款、出貨）。為每個步驟定義一個冪等 ID，確定持久日誌究竟記錄什麼，並寫出步驟三執行兩次時會怎樣。最後列出三種會破壞進行中重播的程式碼變更，以及各自用「獨立版本」解決的方法。
+→ Chapter 4: Storage and retrieval	→ 第 4 章：儲存與檢索
+Chapter 6: Replication →	第 6 章：複寫 →
+Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 5 · Interactive diagrams with Archify, concept diagrams hand-built	內容根據《Designing Data-Intensive Applications》第 2 版 · 第 5 章 · 互動圖表以 Archify 製作，概念圖為手工繪製
+DDIA Chapter 5: Encoding and Evolution	DDIA 第 5 章：編碼與演進

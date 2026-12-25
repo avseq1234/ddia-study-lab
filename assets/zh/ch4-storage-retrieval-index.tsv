@@ -189,14 +189,14 @@ Below it, the <span1>Write-Ahead Log</span> carries <span2>append-only, fsync be
 A lookup follows one page at each level. A write can affect several pages when a split changes the parent too. The WAL must make the required change records durable before the corresponding changed pages reach disk. Pages can be modified in memory earlier; the important ordering is the durable write order.	查找在每一層只走一個分頁。寫入則可能影響多個分頁，因為分裂也會改變父節點。WAL 必須先讓所需的變更紀錄持久化，對應的已變更分頁才能到達磁碟。分頁可以更早在記憶體中修改；重要的是持久寫入的順序。
 Reliability and variants	可靠性與變體
 A B-tree normally updates existing pages <b>in place</b>. A crash during a multi-page split can leave broken links, orphaned pages or <b>torn pages</b> that were only partly written.	B 樹通常<b>在原地</b>更新既有分頁。如果在多分頁分裂途中當機，可能留下斷掉的連結、孤立的分頁，或只寫了一部分的<b>撕裂分頁（torn page）</b>。
-A <b>write-ahead log (WAL)</b> records the recovery information before the corresponding dirty pages are written durably. On restart, recovery uses it to restore a consistent tree. Filesystem journaling uses a related idea.	<b>預寫式日誌（WAL）</b>在對應的髒頁持久寫入之前，先記錄復原所需的資訊。重新啟動時，復原程序用它把樹還原到一致的狀態。檔案系統的日誌機制也採用相關的概念。
+A <b>write-ahead log (WAL)</b> records the recovery information before the corresponding dirty pages are written durably. On restart, recovery uses it to restore a consistent tree. Filesystem journaling uses a related idea.	<b>預寫日誌（WAL）</b>在對應的髒頁持久寫入之前，先記錄復原所需的資訊。重新啟動時，復原程序用它把樹還原到一致的狀態。檔案系統的日誌機制也採用相關的概念。
 Buffering pages in memory avoids writing each small change immediately. For synchronous durability, the required log records must reach stable storage through <code>fsync</code> before success is promised.	把分頁緩衝在記憶體中，可以避免每個小變更都立即寫入。若要同步的持久性，所需的日誌紀錄必須先透過 <code>fsync</code> 到達穩定的儲存裝置，才能承諾成功。
 Variants include <b>copy-on-write</b>, as in LMDB, which writes changed pages and their parents to new locations; <b>abbreviated keys</b> for a higher branching factor; <b>sequential leaf layout</b> for scans; and <b>sibling pointers</b> between leaves. The exact recovery design depends on the engine.	變體包括：<b>寫入時複製（copy-on-write）</b>，例如 LMDB，把變更的分頁及其父節點寫到新位置；<b>縮短的鍵</b>，以提高分支因子；<b>葉節點循序配置</b>，以利掃描；以及葉節點之間的<b>兄弟指標</b>。確切的復原設計取決於引擎。
 <b>Setup:</b> The change <code1>P7=120</code> is recorded in WAL and made durable under the selected policy. The disk page still has the old value.	<b>情境：</b>變更 <code1>P7=120</code> 已記錄在 WAL，並依所選策略持久化。磁碟分頁仍是舊值。
 <b>Walk through it:</b> Power fails. On restart, the engine redoes the required changes from its durable recovery log.	<b>逐步說明：</b>停電了。重新啟動時，引擎從持久的復原日誌重做所需的變更。
 <b>What this tells you:</b> WAL lets recovery preserve the acknowledged change under that policy. A mode that acknowledges before persistence offers a weaker guarantee.	<b>這說明了什麼：</b>WAL 讓復原可以依該策略保留已確認的變更。在持久化之前就確認的模式，提供的保證比較弱。
 3.2 The B-tree reliability cycle + Diagram 6	3.2 B 樹的可靠性循環 + 圖 6
-A power cut midway through a page write can leave a <span1>torn page</span>: part old, part new. Recording the change in the <span2>write-ahead log</span> first gives recovery a way to repair or replay it.	分頁寫到一半停電，可能留下<span1>撕裂分頁</span>：一部分舊、一部分新。先把變更記錄在<span2>預寫式日誌</span>中，復原時才有辦法修復或重播。
+A power cut midway through a page write can leave a <span1>torn page</span>: part old, part new. Recording the change in the <span2>write-ahead log</span> first gives recovery a way to repair or replay it.	分頁寫到一半停電，可能留下<span1>撕裂分頁</span>：一部分舊、一部分新。先把變更記錄在<span2>預寫日誌</span>中，復原時才有辦法修復或重播。
 The log uses <span1>sequential</span> writes, while page updates can use <span2>random</span> writes. Keep the ordering straight: the log must be durable before a corresponding dirty page is flushed. Changing a buffered page in memory is a separate step.	日誌使用<span1>循序</span>寫入，分頁更新則可能是<span2>隨機</span>寫入。順序要分清楚：對應的髒頁刷寫之前，日誌必須已經持久化。更改記憶體中緩衝的分頁，則是另一個步驟。
 <b>Setup:</b> Two new pages have been created, but the parent's update hasn't reached disk.	<b>情境：</b>兩個新分頁已經建立，但父節點的更新還沒到達磁碟。
 <b>Walk through it:</b> The engine uses its recovery records to complete or repair the split. Writing the pages separately isn't sufficient.	<b>逐步說明：</b>引擎利用復原紀錄完成或修復分裂。只把各分頁分別寫入是不夠的。
@@ -479,7 +479,7 @@ Branching factor	分支因子（branching factor）
 Child references per page	每個分頁的子節點引用數
 A few hundred → 3–4 levels	數百 → 3–4 層
 Page split / WAL	分頁分裂／WAL
-Splitting full pages / write-ahead log	分裂已滿的分頁／預寫式日誌
+Splitting full pages / write-ahead log	分裂已滿的分頁／預寫日誌
 fsync, torn-page recovery	fsync、撕裂分頁的復原
 Media bytes written per input data byte	每輸入一個資料位元組，實際寫入媒介的位元組數
 Bandwidth, SSD life	頻寬、SSD 壽命
