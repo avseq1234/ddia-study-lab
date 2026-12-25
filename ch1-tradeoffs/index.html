@@ -988,8 +988,8 @@
     <div class="zh"><p>資料密集系統難在資料量、變動與並行(concurrent)：儲存、尋找、保持最新。運算密集系統難在計算本身：算圖、影片轉檔、模擬。同一個產品可以兩者皆是，但瓶頸不同。</p></div>
     <div class="en"><p>In data-intensive systems the hard part is volume, change, and concurrency: storing, finding, keeping data current. In compute-intensive systems it is the calculation itself: rendering, video transcoding, simulation. A product can be both, but the bottleneck is different.</p></div>
   </details>
-  <details><summary><span class="zh">10. 寫入、變更與讀取路徑是什麼？</span><span class="en">10. What are the write, change, and read paths?</span></summary>
-    <div class="zh"><p>寫入路徑產生事實；變更路徑更新衍生副本；讀取路徑從事實或副本取得答案。如果變更路徑停擺，副本就會過時，從它讀到的就是錯的。對每一份副本，都要知道它位於哪條路徑上。</p></div>
+  <details><summary><span class="zh">10. 寫入、變更與讀取路徑(read path)是什麼？</span><span class="en">10. What are the write, change, and read paths?</span></summary>
+    <div class="zh"><p>寫入路徑(write path)產生事實；變更路徑更新衍生副本；讀取路徑(read path)從事實或副本取得答案。如果變更路徑停擺，副本就會過時，從它讀到的就是錯的。對每一份副本，都要知道它位於哪條路徑上。</p></div>
     <div class="en"><p>The write path creates the truth; the change path updates derived copies; the read path answers from the truth or a copy. If the change path stops, the copy goes stale and reads from it lie. For every copy, know which path it is on.</p></div>
   </details>
   <details><summary><span class="zh">11. 微服務(microservices)和無伺服器(serverless)的代價是什麼？</span><span class="en">11. What do microservices and serverless cost?</span></summary>
@@ -997,7 +997,7 @@
     <div class="en"><p>Microservices add a network boundary and partial failure; serverless adds cold starts, time caps, and limited state. Either can be right, but the cost shows up in latency, complexity, and observability, not in lines of code.</p></div>
   </details>
   <details><summary><span class="zh">12. 什麼是資料流？為什麼重要？</span><span class="en">12. What is dataflow, and why does it matter?</span></summary>
-    <div class="zh"><p>資料流(dataflow)是資料從一個系統走到另一個系統的路徑：從資料庫到倉儲、從事件日誌到索引(index)、從模型到產品。每多一跳，就多一份契約、一段延遲和一個故障點；設計資料流，就是要看見這些跳轉。</p></div>
+    <div class="zh"><p>資料流(dataflow)是資料從一個系統走到另一個系統的路徑：從資料庫到倉儲、從事件日誌(event log)到索引(index)、從模型到產品。每多一跳，就多一份契約、一段延遲和一個故障點；設計資料流，就是要看見這些跳轉。</p></div>
     <div class="en"><p>Dataflow is the path data takes from one system to another: from a database to a warehouse, from an event log to an index, from a model to a product. Every hop adds a contract, a delay, and a failure point; designing dataflow means seeing those hops.</p></div>
   </details>
 
@@ -1071,7 +1071,7 @@
     <article class="card"><h4>「衍生」是什麼意思？</h4><p>由來源產生，而且能用來源和輸入重建的資料：快取(cache)、索引(index)、報表、模型。</p></article>
     <article class="card"><h4>10 倍尖峰時，最先壞掉的是什麼？</h4><p>每天 200 萬筆訂單、10 倍尖峰：先是佇列(queue)與延遲，再來是寫入容量，然後是掃描成本。請用數字回答。</p></article>
     <article class="card"><h4>資料密集還是運算密集？</h4><p>如果瓶頸在資料的儲存、變動或並行(concurrent)，就是資料密集；如果瓶頸在計算，就是運算密集。</p></article>
-    <article class="card"><h4>寫入路徑與讀取路徑？</h4><p>寫入路徑產生事實，變更路徑更新副本，讀取路徑從事實或副本回答。變更路徑一停，過時的副本就會給出錯誤答案。</p></article>
+    <article class="card"><h4>寫入路徑(write path)與讀取路徑(read path)？</h4><p>寫入路徑(write path)產生事實，變更路徑更新副本，讀取路徑(read path)從事實或副本回答。變更路徑一停，過時的副本就會給出錯誤答案。</p></article>
     <article class="card"><h4>微服務(microservices)還是單體(monolith)？</h4><p>從單體(monolith)開始；等所有權、團隊和實際規模都有需要時再拆。網路邊界會帶來部分故障(partial failure)。</p></article>
     <article class="card"><h4>最常見的錯誤？</h4><p>把複本(replica)當備份(backup)，或是從衍生副本建立事實。</p></article>
   </div>

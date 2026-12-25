@@ -248,3 +248,14 @@
 日誌壓實|log compaction
 遲到事件|straggler
 等效一次|effectively-once
+端到端論證|end-to-end argument
+補償交易|compensating transaction
+避免協調|coordination-avoiding
+寫入路徑|write path
+讀取路徑|read path
+資料來源追溯|provenance
+聯邦式資料庫|federated database
+事件日誌|event log
+嚴格約束|hard constraint
+寬鬆約束|loose constraint
+唯一性約束|uniqueness constraint

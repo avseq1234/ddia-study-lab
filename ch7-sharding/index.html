@@ -829,7 +829,7 @@ result = merge(values)                    # e.g. summing counters — 100 reads 
 
 <h3 id="s5-1"><span class="zh">5.1 圖 6 + 老師旁白</span><span class="en">5.1 Diagram 6 + teacher narration</span></h3>
 
-<div class="zh"><p>比較兩種寫入和讀取路徑，從登記紀錄到回答查詢：</p></div>
+<div class="zh"><p>比較兩種寫入和讀取路徑(read path)，從登記紀錄到回答查詢：</p></div>
 <div class="en"><p>Comparing the two write and read paths — from record registration to query answer:</p></div>
 
 <div class="diagram">
@@ -1258,7 +1258,7 @@ result = merge(values)                    # e.g. summing counters — 100 reads 
 <li>重新平衡(rebalancing)時搬移資料的四種方法，以及把自動重新平衡和自動故障偵測混在一起的危險。</li>
 <li>定義熱點(hot spot)和它的三種修正（專用分片(shard)、隨機前綴或後綴、熱度管理），以及各自的代價。</li>
 <li>三種請求路由(request routing)方式，以及三個困難的問題（協調者(coordinator)、變更通知、切換）。</li>
-<li>本地與全域次級索引(secondary index)：各自的寫入和讀取路徑，以及代價。</li>
+<li>本地與全域次級索引(secondary index)：各自的寫入和讀取路徑(read path)，以及代價。</li>
 <li>用一句話說明多租戶(multitenancy)，以及「每個租戶(tenant)一個分片(shard)」為什麼既吸引人又有限制。</li>
 </ol></div>
 <div class="en"><ol>

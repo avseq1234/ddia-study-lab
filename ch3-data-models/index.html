@@ -634,13 +634,13 @@ RETURN person.name</pre>
 
   <div class="callout">
     <div class="tag"><span class="zh">核心概念</span><span class="en">Key idea</span></div>
-    <div class="zh"><p>預訂歷史和客服儀表板，需要同一批資料的不同形狀。你可以用適合<b>寫入</b>的形式儲存變更，再<b>衍生</b>出適合那些讀取的檢視。</p><p><b>只能附加的事件日誌</b>記錄發生過的事。事件溯源(event sourcing)以這份歷史作為建立狀態的來源。CQRS 則把處理命令和處理查詢的模型分開。兩者是不同的概念，但可以搭配使用。</p></div>
+    <div class="zh"><p>預訂歷史和客服儀表板，需要同一批資料的不同形狀。你可以用適合<b>寫入</b>的形式儲存變更，再<b>衍生</b>出適合那些讀取的檢視。</p><p><b>只能附加的事件日誌(event log)</b>記錄發生過的事。事件溯源(event sourcing)以這份歷史作為建立狀態的來源。CQRS 則把處理命令和處理查詢的模型分開。兩者是不同的概念，但可以搭配使用。</p></div>
     <div class="en"><p>A booking history and a support dashboard ask for different shapes of the same data. You can store changes in a form suited to <b>writing</b>, then <b>derive</b> views suited to those reads.</p><p>An <b>append-only event log</b> records what happened. Event sourcing uses that history as the source from which state is built. CQRS separates the models used for commands and queries. They're separate ideas that can work together.</p></div>
   </div>
 
   <div class="zh"><ul>
 <li><b>事件溯源(event sourcing)：</b>把每個被接受的狀態變更，以不可變事件記錄到只能附加的日誌。請用過去式命名，例如 <span class="ltr">seats were booked</span>，因為事件描述的是已經發生的事。</li>
-<li><b>CQRS：</b>把命令模型和查詢模型分開。投影或具體化檢視(materialized view)等讀取模型，可以由寫入端直接更新，不一定要從日誌建立。在本章的設計中，因為寫入都經過事件日誌，所以檢視是從日誌衍生的。CQRS 並不要求使用事件溯源(event sourcing)。</li>
+<li><b>CQRS：</b>把命令模型和查詢模型分開。投影或具體化檢視(materialized view)等讀取模型，可以由寫入端直接更新，不一定要從日誌建立。在本章的設計中，因為寫入都經過事件日誌(event log)，所以檢視是從日誌衍生的。CQRS 並不要求使用事件溯源(event sourcing)。</li>
 <li><b>命令 → 驗證 → 事實：</b>先檢查請求，包括是否還有座位。被接受的請求會產生事件。檢視的消費者(consumer)只套用已記錄的事實，不會事後再決定原本的命令該不該被接受。</li>
 </ul>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-13">
@@ -664,7 +664,7 @@ RETURN person.name</pre>
   <h3 id="s3-1"><span class="zh">圖 3 + 旁白</span><span class="en">Diagram 3 + narration</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="zh">圖 3 · 資料流：先有事件日誌，再有衍生檢視</span><span class="en">Diagram 3 · Dataflow — event log first, derived views after</span></b>
+      <b><span class="zh">圖 3 · 資料流：先有事件日誌(event log)，再有衍生檢視</span><span class="en">Diagram 3 · Dataflow — event log first, derived views after</span></b>
       <a class="open" href="diagrams/event-sourcing.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/event-sourcing.html" title="Event sourcing and CQRS" loading="lazy"></iframe>
@@ -822,7 +822,7 @@ RETURN person.name</pre>
 <tr><td>一起載入的一對少樹狀結構</td><td>文件(JSON)</td><td>區域性、接近應用程式物件、彈性綱要</td></tr>
 <tr><td>需要多跳走訪的多對多連結</td><td>圖</td><td>模式查詢與不固定的走訪路徑</td></tr>
 <tr><td>混合的關係、聯結(join)與分析</td><td>關聯式／星狀綱要</td><td>聯結(join)、明確的綱要(schema)、BI 工具</td></tr>
-<tr><td>大量寫入，讀取形狀多樣</td><td>事件日誌 + CQRS</td><td>循序寫入、可重建的檢視</td></tr>
+<tr><td>大量寫入，讀取形狀多樣</td><td>事件日誌(event log) + CQRS</td><td>循序寫入、可重建的檢視</td></tr>
 <tr><td>供 ML 使用的數值網格或陣列</td><td>DataFrame／矩陣</td><td>線性代數、稀疏陣列</td></tr>
 </tbody></table></div>
   <div class="en"><table><thead><tr><th>If your data looks like</th><th>Usual pick</th><th>Why</th></tr></thead><tbody>
@@ -901,7 +901,7 @@ RETURN person.name</pre>
       <tr><td><span class="ltr">三元組儲存／RDF</span></td><td>主詞、謂詞、受詞三元組</td><td>Turtle、SPARQL</td></tr>
       <tr><td><span class="ltr">Cypher / SPARQL / Datalog</span></td><td>圖模式／三元組／遞迴規則</td><td>例子：4 行對 31 行 SQL</td></tr>
       <tr><td><span class="ltr">GraphQL</span></td><td>由用戶端決定 JSON 回應的形狀</td><td>查詢依循 API 綱要(schema)與 resolver</td></tr>
-      <tr><td><span class="ltr">事件溯源</span></td><td>不可變的事件日誌 = 事實來源</td><td>過去式事件</td></tr>
+      <tr><td><span class="ltr">事件溯源</span></td><td>不可變的事件日誌(event log) = 事實來源</td><td>過去式事件</td></tr>
       <tr><td><span class="ltr">CQRS／投影</span></td><td>分開的讀／寫模型；在此設計中檢視由日誌衍生</td><td>重播得到相同結果</td></tr>
       <tr><td><span class="ltr">DataFrame</span></td><td>資料表操作；通往矩陣的橋樑</td><td>ML、稀疏陣列</td></tr>
     </tbody>
@@ -1120,7 +1120,7 @@ RETURN person.name</pre>
 <h3><span class="zh">練習 3：電影院訂位的事件溯源</span><span class="en">Exercise 3 — event sourcing for cinema booking</span></h3>
 <div class="exercise-labels"><span class="exercise-label level-senior"><span class="zh">L2 · Senior</span><span class="en">L2 · Senior</span></span><span class="exercise-label priority-core"><span class="zh">核心優先</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="zh">討論 40 分鐘</span><span class="en">40 min discussion</span></span></div>
 <p class="exercise-verdict"><span class="zh">訂位的不變條件(invariant)比漂亮的事件名稱重要；兩位買家搶同一個座位時，光靠命名救不了你。</span><span class="en">Reservation invariants beat pretty event names — naming alone won&#x27;t save you when two buyers race for one seat.</span></p>
-<details class="interview-brief" open><summary><span class="zh">經審查的面試題目</span><span class="en">Reviewed interview brief</span></summary><p><span class="zh">想想看：以事件日誌實作電影院訂位，並有座位、銷售和票券三個投影。處理兩個請求搶同一座位、保留到期、取消，以及更正訂位。在寫入邊界強制執行不變條件(invariant)，並確保重播絕不會重送票券。</span><span class="en">Think of it: cinema bookings on an event log, with seat, sales, and ticket projections. Handle two requests racing for one seat, hold expiry, cancellation, and fixing a booking. Enforce the invariant at the write boundary — and keep replay far away from re-sending tickets.</span></p><h4><span class="zh">好答案會展現什麼</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="zh">同一座位絕不會有兩筆已確認的訂位</span><span class="en">One seat never gets two confirmed bookings</span></li><li><span class="zh">把命令、事件和補償事件分開</span><span class="en">Keeps commands apart from events and compensating events</span></li><li><span class="zh">讓投影和副作用都具備冪等性</span><span class="en">Makes projections and side effects idempotent</span></li></ul><p><b><span class="zh">面試追問：</span><span class="en">Interview follow-up:</span></b> <span class="zh">SeatHeld 晚到，但 SeatReleased 已經處理過了，你該怎麼做？</span><span class="en">SeatHeld shows up late but SeatReleased is already processed — what do you do?</span></p></details>
+<details class="interview-brief" open><summary><span class="zh">經審查的面試題目</span><span class="en">Reviewed interview brief</span></summary><p><span class="zh">想想看：以事件日誌(event log)實作電影院訂位，並有座位、銷售和票券三個投影。處理兩個請求搶同一座位、保留到期、取消，以及更正訂位。在寫入邊界強制執行不變條件(invariant)，並確保重播絕不會重送票券。</span><span class="en">Think of it: cinema bookings on an event log, with seat, sales, and ticket projections. Handle two requests racing for one seat, hold expiry, cancellation, and fixing a booking. Enforce the invariant at the write boundary — and keep replay far away from re-sending tickets.</span></p><h4><span class="zh">好答案會展現什麼</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="zh">同一座位絕不會有兩筆已確認的訂位</span><span class="en">One seat never gets two confirmed bookings</span></li><li><span class="zh">把命令、事件和補償事件分開</span><span class="en">Keeps commands apart from events and compensating events</span></li><li><span class="zh">讓投影和副作用都具備冪等性</span><span class="en">Makes projections and side effects idempotent</span></li></ul><p><b><span class="zh">面試追問：</span><span class="en">Interview follow-up:</span></b> <span class="zh">SeatHeld 晚到，但 SeatReleased 已經處理過了，你該怎麼做？</span><span class="en">SeatHeld shows up late but SeatReleased is already processed — what do you do?</span></p></details>
 <details class="lab-brief"><summary><span class="zh">延伸動手實驗 · 預估 2–4 小時</span><span class="en">Extended hands-on laboratory · estimated 2–4 hours</span></summary><div class="zh"><p>想想看：一個電影院訂位系統。列出事件（過去式名稱），定義三個投影（座位狀態、銷售報表、票券列印），並說明如何用新的事件修正錯誤的訂位。接著找出一個重播會造成危險的情況。</p></div><div class="en"><p>Think of it: a cinema seat-booking system. List the events (past-tense names), define three projections (seat status, sales report, ticket printing), and say how a mistaken booking gets fixed with a fresh event. Then find one case where replaying is dangerous.</p></div><p class="small"><span class="zh">完整實驗是可選的深入練習，不預期在討論時間內完成。</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
 <p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex3"><span class="zh">評估、難度與證據</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-3"><span class="zh">完整解答</span><span class="en">Worked solution</span></a> · <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/" target="_blank" rel="noopener">AWS · safe retries with idempotent APIs</a> · <a href="https://www.amazon.jobs/content/en/how-we-hire/sde-iii-interview-prep" target="_blank" rel="noopener">Amazon · SDE III interview preparation</a></p>
 
