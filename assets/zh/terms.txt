@@ -229,3 +229,22 @@
 飢餓|starvation
 資料湖倉|data lakehouse
 工作流程排程器|workflow scheduler
+複雜事件處理|complex event processing
+串流分析|stream analytics
+增量檢視維護|incremental view maintenance
+死信佇列|dead-letter queue
+毒訊息|poison message
+日誌式訊息代理|log-based broker
+消費者群組|consumer group
+負載平衡|load balancing
+隊頭阻塞|head-of-line blocking
+事件時間|event time
+處理時間|processing time
+滾動視窗|tumbling window
+跳躍視窗|hopping window
+滑動視窗|sliding window
+工作階段視窗|session window
+微批次|microbatch
+日誌壓實|log compaction
+遲到事件|straggler
+等效一次|effectively-once

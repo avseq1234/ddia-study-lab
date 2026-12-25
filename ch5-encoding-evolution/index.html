@@ -648,10 +648,10 @@ message Person {
     <div class="zh"><p>REST 明確表示了透過網路傳輸資源狀態。RPC 介面如果清楚呈現網路的故障語意，也能運作得很好。</p><p>本章的歷史例子包括 Java 專屬的 EJB 和 RMI、Microsoft 專屬的 DCOM，以及 CORBA 和 SOAP/WS-* 的複雜度。把遠端呼叫藏在看似本地的語法後面，並不能解決互通性、延遲(latency)或結果不明的問題。</p></div><div class="en"><p>REST makes the transfer of resource state over the network explicit. An RPC interface can also work well when it exposes the network's failure semantics clearly.</p><p>The chapter's historical examples include Java-specific EJB and RMI, Microsoft-specific DCOM, and the complexity of CORBA and SOAP/WS-*. Hiding a remote call behind local-looking syntax doesn't settle interoperability, latency or uncertain outcomes.</p></div>
   </div>
 
-  <h4><span class="zh">負載平衡、服務探索與服務網格</span><span class="en">Load balancing, service discovery and service mesh</span></h4>
+  <h4><span class="zh">負載平衡(load balancing)、服務探索與服務網格</span><span class="en">Load balancing, service discovery and service mesh</span></h4>
 
 
-  <div class="zh"><p>請分清楚三件工作：服務探索找出可用的端點，負載平衡選擇目的地，服務網格則套用通訊政策和可觀測性(observability)。它們都不會自動提供應用程式層級的冪等性(idempotency)。</p><table><thead><tr><th>做法</th><th>運作方式</th><th>弱點／備註</th></tr></thead><tbody>
+  <div class="zh"><p>請分清楚三件工作：服務探索找出可用的端點，負載平衡(load balancing)選擇目的地，服務網格則套用通訊政策和可觀測性(observability)。它們都不會自動提供應用程式層級的冪等性(idempotency)。</p><table><thead><tr><th>做法</th><th>運作方式</th><th>弱點／備註</th></tr></thead><tbody>
 <tr><td><b>硬體負載平衡器</b></td><td>資料中心設備把連線從 host:port 轉送到伺服器</td><td>故障偵測、流量轉移與硬體成本</td></tr>
 <tr><td><b>軟體負載平衡器</b>（NGINX、HAProxy）</td><td>在一般硬體上以軟體執行路由</td><td>常見於中型部署</td></tr>
 <tr><td><b>DNS</b></td><td>一個名稱解析成好幾個 IP 位址</td><td>快取(cache)可能延遲變更，並留下過時的位址</td></tr>
