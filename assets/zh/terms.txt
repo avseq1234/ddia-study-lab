@@ -259,3 +259,17 @@
 嚴格約束|hard constraint
 寬鬆約束|loose constraint
 唯一性約束|uniqueness constraint
+預測分析|predictive analytics
+演算法監獄|algorithmic prison
+回饋迴圈|feedback loop
+同溫層|echo chamber
+系統思考|systems thinking
+資料最小化|data minimization
+有毒資產|toxic asset
+資料廢氣|data exhaust
+暗黑模式|dark pattern
+代理變數|proxy
+受保護特徵|protected trait
+重新識別|re-identification
+問責|accountability
+寒蟬效應|chilling effect
