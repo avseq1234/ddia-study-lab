@@ -58,7 +58,7 @@
      the pattern without word boundaries. */
   var zhAliases = [];
   /* Without word boundaries a term can match across two words: 每個資料, 資料流出. */
-  var ZH_NOT_BEFORE = { "個資": "(?!料)", "資料流": "(?!出|入|量)" };
+  var ZH_NOT_BEFORE = { "個資": "(?!料|源)", "資料流": "(?!出|入|量)", "投影": "(?!片)", "資料湖": "(?!倉)", "編碼": "(?!並放大)" };
   var ZH = window.DDIA_GLOSSARY_ZH || {};
   Object.keys(ZH).forEach(function (id) {
     var t = terms[id];
