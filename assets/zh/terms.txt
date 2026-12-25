@@ -161,3 +161,9 @@
 先發生於|happens-before
 並行|concurrent|concurren
 複寫日誌|replication log
+偏斜|skew
+熱鍵|hot key
+切換時刻|cutover
+連鎖故障|cascading failure
+分區鍵|partition key
+倒排清單|postings list|postings
