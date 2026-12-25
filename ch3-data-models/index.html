@@ -238,7 +238,7 @@
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-4">
 <p class="example-title"><b>範例：履歷列表的 N+1</b></p>
 <p data-example-part="setup"><b>情境：</b>ORM 用一次 SQL 查詢載入 100 位應徵者。</p>
-<p data-example-part="steps"><b>逐步說明：</b>延遲存取每位應徵者的 <code dir="ltr">person.jobs</code>，都會再執行一次查詢：總共 101 次。預先載入則可以分批取回相關紀錄。</p>
+<p data-example-part="steps"><b>逐步說明：</b>惰性存取(lazy access)每位應徵者的 <code dir="ltr">person.jobs</code>，都會再執行一次查詢：總共 101 次。預先載入則可以分批取回相關紀錄。</p>
 <p data-example-part="result"><b>這說明了什麼：</b>簡短的應用程式碼，不保證資料庫路徑便宜。請計算查詢次數和回傳的資料量。</p>
 </div></div>
   <div class="en"><ul>
@@ -312,7 +312,7 @@
   <h3 id="s1-2"><span class="zh">正規化(normalization)與反正規化</span><span class="en">Normalization vs denormalization</span></h3>
   <div class="callout">
     <div class="tag"><span class="zh">核心概念</span><span class="en">Key idea</span></div>
-    <div class="zh"><p>存 <code>region_id</code>，而不是在每位使用者的紀錄中重複寫「Washington, DC」，這就是<b>正規化(normalization)</b>：把地區名稱放在一個權威的位置，用 ID 引用。可讀的名稱改變時，識別碼可以保持不變。</p><p><b>反正規化(denormalization)</b>則把這些可讀資訊複製到其他紀錄，讓讀取更簡單。如果這些副本要顯示目前的名稱，改名就必須更新每一份。先決定每份副本代表什麼，再決定如何更新。</p>
+    <div class="zh"><p>存 <code>region_id</code>，而不是在每位使用者的紀錄中反覆存放「Washington, DC」，這就是<b>正規化(normalization)</b>：把地區名稱放在一個權威的位置，用 ID 引用。可讀的名稱改變時，識別碼可以保持不變。</p><p><b>反正規化(denormalization)</b>則把這些可讀資訊複製到其他紀錄，讓讀取更簡單。如果這些副本要顯示目前的名稱，改名就必須更新每一份。先決定每份副本代表什麼，再決定如何更新。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-6">
 <p class="example-title"><b>範例：目前地址，還是歷史地址？</b></p>
 <p data-example-part="setup"><b>情境：</b>顧客目前的地址在 <code dir="ltr">customers</code>。訂單 42 需要的是下單當時使用的送貨地址。</p>
