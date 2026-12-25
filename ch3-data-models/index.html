@@ -971,8 +971,8 @@ RETURN person.name</pre>
 </div>
   </details>
 
-  <details><summary><span class="zh">7. 什麼是星狀綱要(schema)？什麼是事實和維度？</span><span class="en">7. What is a star schema? What are facts and dimensions?</span></summary>
-    <div class="zh"><p>星狀綱要(schema)把事實資料表放在中央，保存事件和可衡量的數值。維度資料表描述那些事件：商品、門市或日期。雪花把維度再拆成更多資料表，OBT 則把描述欄位折進一張反正規化(denormalization)的表。不同配置會改變資料重複的程度，以及查詢需要哪些聯結(join)。</p>
+  <details><summary><span class="zh">7. 什麼是星狀綱要(star schema)？什麼是事實和維度？</span><span class="en">7. What is a star schema? What are facts and dimensions?</span></summary>
+    <div class="zh"><p>星狀綱要(star schema)把事實資料表放在中央，保存事件和可衡量的數值。維度資料表描述那些事件：商品、門市或日期。雪花把維度再拆成更多資料表，OBT 則把描述欄位折進一張反正規化(denormalization)的表。不同配置會改變資料重複的程度，以及查詢需要哪些聯結(join)。</p>
 </div>
     <div class="en"><p>A star schema puts a fact table in the center, with events and measurable values. Dimension tables describe those events: the product, store or date. Snowflake splits dimensions into further tables, while OBT folds their descriptive fields into one denormalized table. The layout changes how much data is repeated and which joins a query needs.</p>
 </div>
@@ -1069,7 +1069,7 @@ RETURN person.name</pre>
   <div class="zh"><ol>
 <li>說明文件模型和關聯式模型的三個差異，以及各自的適用時機。</li>
 <li>從寫入、讀取和一致性(consistency)三方面比較正規化(normalization)與反正規化(denormalization)。</li>
-<li>畫出一個星狀綱要(schema)：中央是事實資料表，周圍是維度。</li>
+<li>畫出一個星狀綱要(star schema)：中央是事實資料表，周圍是維度。</li>
 <li>描述屬性圖，以及本章 Cypher 與遞迴 SQL 的例子：4 行對 31 行。</li>
 <li>用三個清楚的句子說明事件溯源(event sourcing)、CQRS 和可重現性。</li>
 <li>依關係的形狀和存取模式選擇模型，再檢查維護成本。</li>

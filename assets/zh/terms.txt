@@ -207,3 +207,25 @@
 暫時節點|ephemeral node
 服務發現|service discovery
 記憶體屏障|memory barrier
+排序合併聯結|sort-merge join
+雜湊聯結|hash join
+物件儲存|object store|object stor
+分散式檔案系統|distributed filesystem|distributed file ?system
+資料在地性|data locality
+星狀綱要|star schema
+次要排序|secondary sort
+外部排序|external sort
+搶占|preemption|preempt
+資料流引擎|dataflow engine
+糾刪碼|erasure coding
+血緣|lineage
+工作集|working set
+人為錯誤容忍|human fault tolerance
+時光回溯|time travel
+特徵工程|feature engineering
+批次推論|batch inference
+群組排程|gang scheduling
+成本式最佳化器|cost-based optimizer
+飢餓|starvation
+資料湖倉|data lakehouse
+工作流程排程器|workflow scheduler
