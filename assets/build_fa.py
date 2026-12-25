@@ -28,7 +28,9 @@ def page_rels(out: Path):
     rels += [str(p.relative_to(out)) for p in sorted(out.glob('ch[0-9]*/solutions.html'))]
     rels += ['glossary/index.html']
     rels += [str(p.relative_to(out)) for p in sorted(out.glob('glossary/ch*/index.html'))]
-    return rels
+    # pages translated to Traditional Chinese no longer carry Persian text to mirror
+    return [r for r in rels if (out / r).exists()
+            and 'data-title-zh=' not in (out / r).read_text(encoding='utf-8')[:1000]]
 
 def pretty(rel):
     return '/' + (rel[:-len('index.html')] if rel.endswith('index.html') else rel)
@@ -184,9 +186,9 @@ if __name__ == '__main__':
         shutil.copy2(root / 'public' / rel, d)
     n = build(tmp)
     assert n == len(page_rels(tmp)), (n, len(page_rels(tmp)))
-    fa = (tmp / 'fa' / 'ch1-tradeoffs' / 'index.html').read_text()
+    fa = (tmp / 'fa' / 'ch2-nonfunctional' / 'index.html').read_text()
     assert 'lang="fa"' in fa.split('>', 2)[0] or 'lang="fa"' in fa[:400]
-    assert 'rel="canonical" href="' + BASE + '/fa/ch1-tradeoffs/"' in fa
-    assert 'href="/fa/ch1-tradeoffs/solutions.html#sol-1"' in fa
+    assert 'rel="canonical" href="' + BASE + '/fa/ch2-nonfunctional/"' in fa
+    assert 'href="/fa/ch2-nonfunctional/solutions.html#sol-1"' in fa
     assert 'href="/assets/' in fa
     print('build_fa ok;', n, 'pages')

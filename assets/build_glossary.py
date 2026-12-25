@@ -53,6 +53,11 @@ def strip_tags(s):
     return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', s)).strip()
 
 
+# Persian titles of chapters whose own page is now Chinese/English; the glossary
+# pages are still Persian/English and keep using them.
+FA_TITLES = {1: 'انتخاب‌ها و هزینه‌های معماری سیستم‌های داده'}
+
+
 def chapter_titles(chapters):
     """chapter number -> {'fa','en'} taken from the chapter's own <h1>."""
     out = {}
@@ -67,6 +72,8 @@ def chapter_titles(chapters):
                 en = re.search(r'<span class="en">(.*?)</span>', m.group(1), re.S)
                 if fa:
                     title['fa'] = strip_tags(fa.group(1))
+                elif num in FA_TITLES:
+                    title['fa'] = FA_TITLES[num]
                 if en:
                     title['en'] = strip_tags(en.group(1))
         out[num] = title

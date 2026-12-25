@@ -1,126 +1,133 @@
 <div align="center">
 
-# DDIA Study Lab
+# DDIA Study Lab（繁體中文版）
 
-### Learn *Designing Data-Intensive Applications* by playing with it.
+### 動手玩，學會 *Designing Data-Intensive Applications*。
 
-**160 interactive diagrams**, **43 hands-on labs** inside the chapters, an **offline exercise studio with 84 system-design exercises (49 chapter exercises + 35 classic problems)**, step-by-step narration and an interview pack for every chapter of DDIA (2nd ed.) — in **Persian and English**. Then use what you learned in a capstone: design an AI platform.
+[English README](README.en.md)
+
+**160 張互動圖表**、章節內的 **43 個動手實驗**、收錄 84 題系統設計練習的**離線練習工作室**（49 題章節練習 + 35 題經典題目），每一章還有逐步旁白與面試重點，涵蓋 DDIA 第 2 版全書。最後把所學用在期末專題：設計一個 AI 平台。
 
 <img src="assets/demo.gif" alt="Tracing a route through the leader-failover diagram: PATH, pick Client, pick Follower 2, and the shortest path lights up" width="80%">
 
-<sub>Leader failover (chapter 6): pick a start and an end node, and the diagram lights up the path between them.</sub>
+<sub>領導者容錯移轉（第 6 章）：選擇起點與終點節點，圖表就會點亮兩者之間的路徑。</sub>
 
-<a href="#build-understanding-before-infrastructure"><img src="assets/badges/status.svg" alt="Status: design prototype"></a> <a href="https://github.com/Hurdadd/ddia-study-lab"><img src="assets/badges/stars.svg" alt="GitHub stars"></a> <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: AGPL-3.0-only"></a> <a href="https://ddia-study-lab.vercel.app/"><img src="assets/badges/languages.svg" alt="Documentation: Persian and English"></a> <a href="https://ddia-study-lab.vercel.app/"><img src="assets/badges/website.svg" alt="Website: public"></a>
+<a href="#誠實說明提案與已實作"><img src="assets/badges/status.svg" alt="Status: design prototype"></a> <a href="https://github.com/Hurdadd/ddia-study-lab"><img src="assets/badges/stars.svg" alt="GitHub stars"></a> <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: AGPL-3.0-only"></a> <a href="https://ddia-study-lab.vercel.app/"><img src="assets/badges/languages.svg" alt="Documentation: Persian and English"></a> <a href="https://ddia-study-lab.vercel.app/"><img src="assets/badges/website.svg" alt="Website: public"></a>
 
-14 chapters · 160 interactive diagrams · 43 inline labs · 84 studio exercises (49 chapter + 35 classic) · 15 ADRs · 1 capstone
+14 章 · 160 張互動圖表 · 43 個章內實驗 · 84 題工作室練習（49 章節 + 35 經典） · 15 份 ADR · 1 個期末專題
 
-[**Explore the live site ↗**](https://ddia-study-lab.vercel.app/) &nbsp;·&nbsp; [**Enter the capstone**](https://ddia-study-lab.vercel.app/final-project/index.html#overview) &nbsp;·&nbsp; [**Start at Chapter 1**](https://ddia-study-lab.vercel.app/ch1-tradeoffs/index.html)
+原作者：**[hurdad ashouri](https://github.com/Hurdadd)** · 原專案：[Hurdadd/ddia-study-lab](https://github.com/Hurdadd/ddia-study-lab)
 
-[**Open the exercise studio ↗**](https://ddia-study-lab.vercel.app/studio/index.html) &nbsp;·&nbsp; [**Try a lab in Chapter 6**](https://ddia-study-lab.vercel.app/ch6-replication/index.html#try-replication) &nbsp;·&nbsp; [Studio docs](docs/STUDIO.md)
-
-Created, written and maintained by **[hurdad ashouri](https://github.com/Hurdadd)**
-
-⭐ If this helps you learn, [star the repo](https://github.com/Hurdadd/ddia-study-lab) and share it with someone preparing for system-design interviews.
+⭐ 如果對你有幫助，請為[原專案](https://github.com/Hurdadd/ddia-study-lab)加星，並分享給正在準備系統設計面試的人。
 
 </div>
 
-## Star count snapshot (current stargazers)
+## 翻譯進度
+
+這是 [Hurdadd/ddia-study-lab](https://github.com/Hurdadd/ddia-study-lab) 的繁體中文翻譯，目前為試譯階段。
+
+| 內容 | 狀態 |
+| :--- | :--- |
+| README、[首頁](index.html) | ✅ 繁體中文 / 英文可切換 |
+| [第 1 章](ch1-tradeoffs/index.html)正文、3 個章內實驗、術語懸浮提示 | ✅ 繁體中文 / 英文可切換 |
+| 第 1 章圖表內的文字、[習題解答](ch1-tradeoffs/solutions.html) | ⏳ 仍為英文 |
+| 第 2–14 章、名詞解釋頁、練習工作室、期末專題 | ⏳ 仍為英文／波斯文 |
+
+線上網站 [ddia-study-lab.vercel.app](https://ddia-study-lab.vercel.app/) 是原作者的英文／波斯文版。要看繁體中文版，請依照[在本機執行](#在本機執行)的步驟。
+
+## 星星數快照（原專案）
 
 <a href="https://github.com/Hurdadd/ddia-study-lab?tab=stargazers"><img src="assets/star-history.svg" width="880" alt="Star count snapshot of current stargazers"></a>
 
-The chart is rebuilt from the accounts that currently star the repository, so it is a snapshot, not an append-only history: if someone removes a star, their point disappears from the curve. The badge, the site pill and [`assets/stars.json`](assets/stars.json) carry the current count.
+這張圖依據目前仍為原專案加星的帳號重新繪製，所以是快照，不是只增不減的歷史紀錄：有人取消加星，他的點就會從曲線上消失。徽章、網站標示和 [`assets/stars.json`](assets/stars.json) 記錄的是目前數量。
 
-## Quick facts (for humans and AI agents)
+## 重點速覽（給人類與 AI agent）
 
-- **What it is:** a free, static study site for *Designing Data-Intensive Applications* (2nd ed.) plus a system-design practice studio. No backend, no account, no API key; the chapters, calculators, labs and studio run in your browser.
-- **Languages:** Persian (RTL) and English, light and dark themes.
-- **Covers:** replication, sharding, transactions, consensus, storage engines, batch and stream processing, CDC, exactly-once, schema evolution, ethics.
-- **Interactive parts:** 160 diagrams, 43 inline labs (3 per chapter, 4 in chapter 6), and an exercise studio with 84 exercises (49 chapter exercises + 35 classic problems). Run an exercise to see packets flow, bottlenecks appear and a pass/fail verdict.
-- **Glossary:** 287 technical terms get a dotted underline in the chapters; 226 of them also have a generated diagram. Hover previews a one-line definition and clicking opens the entry — a jargon-free everyday scene, an analogy, the technical account with key numbers, longer sections and the usual trap. The index lives at [`glossary/index.html`](glossary/index.html) and every chapter has its own page of entries.
-- **Entry points:** [`index.html`](index.html), `ch1-tradeoffs/` to `ch14-doing-right/`, [`glossary/index.html`](glossary/index.html), [`studio/index.html`](studio/index.html), [`final-project/index.html`](final-project/index.html).
-- **Machine-readable summary:** [`llms.txt`](llms.txt). Studio internals: [`docs/STUDIO.md`](docs/STUDIO.md).
-- **Privacy:** no account and no tracking cookies. The public deployment includes Vercel Web Analytics to count cookieless pageviews (page URL, referrer, approximate country, device/browser); it sets no cookies and does not track you across sites. Exercise answers and saved work stay in your browser; the study content makes no model or platform API calls.
-- **Run it:** `python3 -m http.server 8766 --bind 127.0.0.1`, then open `http://127.0.0.1:8766/`.
-- **License:** AGPL-3.0-only. Independent project, not affiliated with the book's authors or O'Reilly.
+- **這是什麼：**《Designing Data-Intensive Applications》第 2 版的免費靜態研讀網站，外加系統設計練習工作室。沒有後端、不需帳號、不需 API key；章節、計算器、實驗與工作室都在瀏覽器裡執行。
+- **語言：**繁體中文（首頁與第 1 章）、英文，以及波斯文（尚未翻譯的頁面，由右至左）；支援淺色與深色主題。
+- **涵蓋主題：**複寫、分片、交易、共識、儲存引擎、批次與串流處理、CDC、exactly-once、綱要演進、倫理。
+- **互動內容：**160 張圖表、43 個章內實驗（每章 3 個，第 6 章 4 個），以及收錄 84 題的練習工作室（49 題章節練習 + 35 題經典題目）。執行練習時，可以看到封包流動、瓶頸浮現，以及通過或失敗的判定。
+- **名詞解釋：**章節裡有 287 個技術術語帶虛線底線，其中 226 個附有圖表。滑鼠停留會顯示一行定義，點擊則開啟完整條目：不含術語的日常場景、比喻、附關鍵數字的技術說明、延伸段落與常見陷阱。索引在 [`glossary/index.html`](glossary/index.html)，每章也有自己的條目頁。
+- **入口：**[`index.html`](index.html)、`ch1-tradeoffs/` 到 `ch14-doing-right/`、[`glossary/index.html`](glossary/index.html)、[`studio/index.html`](studio/index.html)、[`final-project/index.html`](final-project/index.html)。
+- **機器可讀摘要：**[`llms.txt`](llms.txt)。工作室內部說明：[`docs/STUDIO.md`](docs/STUDIO.md)。
+- **隱私：**不需帳號，也沒有追蹤 cookie。原作者的公開網站使用 Vercel Web Analytics 統計不含 cookie 的頁面瀏覽（網址、來源網頁、大略國家、裝置與瀏覽器），不會跨網站追蹤。練習答案與儲存的作品都留在你的瀏覽器裡；學習內容不會呼叫任何模型或平台 API。
+- **執行方式：**`python3 -m http.server 8766 --bind 127.0.0.1`，然後開啟 `http://127.0.0.1:8766/`。
+- **授權：**AGPL-3.0-only。獨立專案，與原書作者及 O'Reilly 無關。
 
-*Keywords: DDIA, Designing Data-Intensive Applications, distributed systems, system design interview, replication, sharding, consensus, interactive labs, Persian, Farsi, فارسی, طراحی سیستم.*
+## 為什麼有這個 repo
 
-## Why this repo exists
+大多數分散式系統筆記停在定義，大多數 AI 平台 repo 則直接從基礎設施開始。這個專案把兩端接起來：
 
-Most distributed-systems notes stop at definitions. Most AI-platform repos start at infrastructure. This lab connects the two ends:
+1. **打好基礎**：《Designing Data-Intensive Applications》第 2 版的 14 章，每章都有互動圖表、三到四個章內實驗、老師式講解、面試重點與習題解答；以英文版每分鐘 150 字計算，每章約 45–105 分鐘。
+2. **練習為決策辯護**：期末專題工作坊把這些章節變成一個連貫的 AI 平台設計：需求 → 估算 → ADR → 請求流程動畫 → 復原演練 → 作品集佐證。
+3. **誠實交代範圍**：提案就標示為*提案*，實測就標示為*實測*。沒有假的基準測試，也不會暗示已有正式上線的系統。
 
-1. **Learn the foundations** — 14 chapters of *Designing Data-Intensive Applications (2nd Edition)*, each with interactive diagrams, three or four inline labs, a teacher-style walkthrough, an interview pack and worked solutions; about 45–105 minutes per chapter at 150 wpm.
-2. **Practice defending decisions** — a capstone workshop that turns those chapters into one coherent AI-platform design: requirements → estimates → ADRs → animated request flow → recovery drills → portfolio evidence.
-3. **Stay honest about scope** — everything proposed is labeled *proposed*; everything measured is labeled *measured*. No fake benchmarks, no implied production system.
+> **現在就能使用的：**教學網站、設計工作坊、計算器、架構／UML 圖，以及本機動畫導覽。平台 API、worker、資料庫、CDC、模型服務、真實評估與災難復原自動化**都尚未實作**。
 
-> **What you can use today:** the bilingual educational website, design workshop, calculators, architecture/UML diagrams and local animated walkthroughs. The platform APIs, workers, database, CDC, model serving, real evaluations and disaster-recovery automation are **not implemented yet**.
-
-## What you get
+## 你會得到什麼
 
 | | |
 | :--- | :--- |
-| 📚 **14 bilingual chapters** | Persian + English, each with an at-a-glance table, frequent interview questions, common mistakes and a 5-minute checklist; about 45–105 minutes at 150 wpm |
-| 📊 **160 interactive diagrams** | Dataflows, lifecycles, UML and decision trees — every one followed by a step-by-step narration, as if a teacher stood at the board |
-| 🔬 **43 inline labs** | Three short experiments in most chapters, four in chapter 6: pick a decision, step through events, replay the whole flow and see what survives a crash, retry or lag |
-| 🔤 **287 terms, 226 figures** | Jargon words in a chapter are dotted; hover for a one-line definition, click for the full entry — a jargon-free everyday scene, an analogy, a generated diagram where one exists, the technical account with key numbers, then the usual trap |
-| 🛠️ **Exercise studio** | Draw a design, press **Run** and watch packets flow, then get a verdict, a score, a reference and a step-by-step solution, all in your browser |
-| 🧪 **49 reviewed chapter exercises** | Leveled, prioritized, with interview briefs — the other 35 are classic system-design problems, for 84 in the studio; plus a [2026 assessment & Senior/Staff path](https://ddia-study-lab.vercel.app/exercise-audit.html) |
-| 🏗️ **Capstone: Own the Stack** | One AI platform, five capabilities, fifteen ADRs with rationale, alternatives, validation and revisit triggers |
-| 🧮 **Editable estimates** | Workload & cost arithmetic with 12 explicit assumptions and limits — change the numbers, see what breaks |
-| 🛟 **Recovery with reasons** | Failure-specific RPO/RTO targets with derivation budgets and planned drills, not slogans |
-| 🎭 **Developer POV** | A synthetic seven-scene journey through the proposed platform, including worker interruption and resume |
+| 📚 **14 個雙語章節** | 每章都有一覽表、常見面試題、常見錯誤與 5 分鐘檢查清單；以英文版每分鐘 150 字計算約 45–105 分鐘 |
+| 📊 **160 張互動圖表** | 資料流、生命週期、UML 與決策樹，每張都附逐步旁白，就像老師站在黑板前 |
+| 🔬 **43 個章內實驗** | 多數章節三個、第 6 章四個：做出決策、逐步推進事件、重播完整流程，看看當機、重試或延遲之後什麼還在 |
+| 🔤 **287 個術語、226 張圖** | 章節中的術語帶虛線底線；停留看一行定義，點擊看完整條目 |
+| 🛠️ **練習工作室** | 畫出設計、按下 **Run** 看封包流動，然後取得判定、分數、參考設計與逐步解答，全部在瀏覽器內完成 |
+| 🧪 **49 題經審查的章節練習** | 分級、排定優先順序並附面試提要；另有 35 題經典系統設計題，工作室共 84 題；還有 [2026 年評估與 Senior/Staff 路徑](exercise-audit.html) |
+| 🏗️ **期末專題：Own the Stack** | 一個 AI 平台、五種能力、十五份 ADR，附理由、替代方案、驗證方式與重新評估條件 |
+| 🧮 **可編輯的估算** | 工作負載與成本計算，附 12 項明確假設與限制；改動數字，看看什麼會先撐不住 |
+| 🛟 **有理由的復原目標** | 針對各種故障訂定 RPO/RTO 目標，附推導預算與演練計畫，而不是口號 |
+| 🎭 **開發者視角** | 以七個虛構場景走過提案中的平台，包括 worker 中斷與恢復 |
 
-## Learn by doing: labs and the exercise studio
+## 從做中學：實驗與練習工作室
 
-Every chapter has hands-on labs right after the section that explains the idea. Pick a decision (for example synchronous or asynchronous replication), advance one event at a time, or press **Play whole flow** to watch each scenario run to its outcome.
+每一章在解釋概念的段落之後，都緊接著動手實驗。做出一個決策（例如同步或非同步複寫）、一次推進一個事件，或按下**播放完整流程**，看每個情境走到結局。
 
-![A chapter lab: a write, a held replication message and a stale read](docs/media/chapter-lab.gif)
+![章節實驗：一次寫入、一則被攔住的複寫訊息，以及一次過時的讀取](docs/media/chapter-lab.gif)
 
-The **exercise studio** is a separate practice area for the 84 exercises (49 from the chapters, 35 classic problems such as a URL shortener or a chat system). Build a design on a canvas, press **Run**, and see packets flow along every edge, overloaded nodes drop requests, and a verdict card name the bottleneck. Then score it, compare with the exercise's reference design and open the step-by-step solution. The studio makes no AI or network call when it runs; saved work stays in your browser.
+**練習工作室**是獨立的練習區，收錄 84 題（49 題來自章節，35 題是短網址、聊天系統這類經典題目）。在畫布上建立設計、按下 **Run**，就能看到封包沿著每條邊流動、過載的節點丟棄請求，並由判定卡指出瓶頸。接著可以評分、和參考設計比較，再打開逐步解答。工作室執行時不會呼叫 AI 或網路，儲存的作品都留在瀏覽器裡。
 
-![Studio run: packets flow along the edges and a verdict card appears](docs/media/studio-run.gif)
+![工作室執行畫面：封包沿著邊流動，並出現判定卡](docs/media/studio-run.gif)
 
-| Part | Where | Details |
+| 部分 | 位置 | 說明 |
 | :--- | :--- | :--- |
-| Inline labs | the end of each teaching section in every chapter | [`assets/concept-labs.js`](assets/concept-labs.js), 43 deterministic models with tests |
-| Exercise studio | [`studio/index.html`](studio/index.html) | [Studio docs](docs/STUDIO.md): Run, verdict, scoring, walkthrough, deep links |
-| Chapter exercise → studio | `studio/index.html?exercise=ch8-ex4` | Opens that exercise with its reference |
+| 章內實驗 | 每章各教學段落的結尾 | [`assets/concept-labs.js`](assets/concept-labs.js)，43 個有測試的確定性模型 |
+| 練習工作室 | [`studio/index.html`](studio/index.html) | [工作室文件](docs/STUDIO.md)：執行、判定、評分、導覽、深層連結 |
+| 章節練習 → 工作室 | `studio/index.html?exercise=ch8-ex4` | 開啟該題練習與參考設計 |
 
-## The 14-chapter roadmap
+## 14 章學習地圖
 
-| # | Chapter | Core question | Diagrams |
+| # | 章節 | 核心問題 | 圖表 |
 | :--- | :--- | :--- | :---: |
-| 01 | [Trade-offs in data systems](ch1-tradeoffs/index.html) | Why do checkout, search and reporting need different tools? | 8 |
-| 02 | [Nonfunctional requirements](ch2-nonfunctional/index.html) | How do latency, failure tolerance and growth get measured? | 10 |
-| 03 | [Data models & query languages](ch3-data-models/index.html) | Tables, documents, graphs or event logs — which fits? | 11 |
-| 04 | [Storage & retrieval](ch4-storage-retrieval/index.html) | How is one order found fast and millions aggregated? | 10 |
-| 05 | [Encoding & evolution](ch5-encoding-evolution/index.html) | How do old and new app versions keep talking? | 9 |
-| 06 | [Replication](ch6-replication/index.html) | How do copies converge — and where do conflicts come from? | 10 |
-| 07 | [Sharding](ch7-sharding/index.html) | How is data split across servers without hot spots? | 10 |
-| 08 | [Transactions](ch8-transactions/index.html) | Who gets the last seat — and how is that decided fairly? | 12 |
-| 09 | [The trouble with distributed systems](ch9-distributed-trouble/index.html) | The response never arrived — did it happen or not? | 12 |
-| 10 | [Consistency & consensus](ch10-consensus/index.html) | After the leader fails, how do nodes agree on the next one? | 13 |
-| 11 | [Batch processing](ch11-batch-processing/index.html) | From raw files to a complete nightly report — reliably? | 15 |
-| 12 | [Stream processing](ch12-stream-processing/index.html) | Duplicates, late events, live counts — how to stay correct? | 13 |
-| 13 | [A philosophy of streaming systems](ch13-streaming-philosophy/index.html) | How do derived views stay rebuildable and trustworthy? | 14 |
-| 14 | [Doing the right thing](ch14-doing-right/index.html) | Bias, surveillance, consent — what is the data *for*? | 13 |
+| 01 | [資料系統架構的取捨（已翻譯）](ch1-tradeoffs/index.html) | 為什麼結帳、搜尋和報表需要不同的工具？ | 8 |
+| 02 | [非功能需求](ch2-nonfunctional/index.html) | 延遲、容錯與成長要如何衡量？ | 10 |
+| 03 | [資料模型與查詢語言](ch3-data-models/index.html) | 資料表、文件、圖或事件日誌，哪個適合？ | 11 |
+| 04 | [儲存與檢索](ch4-storage-retrieval/index.html) | 如何快速找到一筆訂單，又能彙總數百萬筆？ | 10 |
+| 05 | [編碼與演進](ch5-encoding-evolution/index.html) | 新舊版本的應用程式如何持續溝通？ | 9 |
+| 06 | [複寫](ch6-replication/index.html) | 副本如何趨於一致？衝突又從何而來？ | 10 |
+| 07 | [分片](ch7-sharding/index.html) | 如何把資料分散到多台伺服器而不產生熱點？ | 10 |
+| 08 | [交易](ch8-transactions/index.html) | 最後一個座位歸誰？如何公平決定？ | 12 |
+| 09 | [分散式系統的麻煩](ch9-distributed-trouble/index.html) | 回應一直沒來，事情到底發生了沒？ | 12 |
+| 10 | [一致性與共識](ch10-consensus/index.html) | 領導者故障後，節點如何對下一任達成共識？ | 13 |
+| 11 | [批次處理](ch11-batch-processing/index.html) | 如何可靠地從原始檔案產出完整的每晚報表？ | 15 |
+| 12 | [串流處理](ch12-stream-processing/index.html) | 重複、遲到的事件與即時計數：如何保持正確？ | 13 |
+| 13 | [串流系統的哲學](ch13-streaming-philosophy/index.html) | 衍生檢視如何保持可重建、可信賴？ | 14 |
+| 14 | [做正確的事](ch14-doing-right/index.html) | 偏見、監控、同意：資料究竟是**為了什麼**？ | 13 |
 
-Prefer the guided path? [Open the roadmap on the live site ↗](https://ddia-study-lab.vercel.app/#chapters) · [Exercise audit & study path ↗](https://ddia-study-lab.vercel.app/exercise-audit.html)
+## 期末專題六步驟
 
-## The capstone in 6 steps
-
-| Step | Explore | What you get |
+| 步驟 | 探索 | 你會得到 |
 | :--- | :--- | :--- |
-| **01 · Understand** | [Project overview](final-project/index.html#overview) | The developer, the problem, inputs/outputs and the first slice |
-| **02 · Estimate** | [Workload & cost](final-project/index.html#estimates) | Editable arithmetic, 12 assumptions and explicit limits |
-| **03 · Decide** | [Architecture decisions](final-project/index.html#decisions) | 15 ADRs with alternatives, rationale, validation and revisit triggers |
-| **04 · Follow** | [Animated request flow](final-project/index.html#architecture) | Trace a proposed request across the platform boundaries |
-| **05 · Recover** | [RPO & RTO](final-project/index.html#recovery) | Failure-specific targets, recovery budgets and planned drills |
-| **06 · Experience** | [Developer POV](final-project/index.html#outcome) | A synthetic seven-scene journey, including worker interruption and resume |
+| **01 · 理解** | [專題總覽](final-project/index.html#overview) | 開發者、問題、輸入／輸出與第一個切片 |
+| **02 · 估算** | [工作負載與成本](final-project/index.html#estimates) | 可編輯的計算、12 項假設與明確限制 |
+| **03 · 決定** | [架構決策](final-project/index.html#decisions) | 15 份 ADR，附替代方案、理由、驗證方式與重新評估條件 |
+| **04 · 追蹤** | [請求流程動畫](final-project/index.html#architecture) | 跟著一個提案中的請求穿越平台邊界 |
+| **05 · 復原** | [RPO 與 RTO](final-project/index.html#recovery) | 針對各種故障的目標、復原預算與演練計畫 |
+| **06 · 體驗** | [開發者視角](final-project/index.html#outcome) | 七個虛構場景，包括 worker 中斷與恢復 |
 
-For interview context, [browse the attributed evidence](final-project/index.html#company-evidence): one official exercise and seven candidate accounts, with limitations shown.
+面試相關背景請[瀏覽附出處的證據](final-project/index.html#company-evidence)：一份官方練習與七則求職者自述，並註明其限制。
 
-## One platform, five capabilities
+## 一個平台，五種能力
 
 ```mermaid
 flowchart LR
@@ -133,43 +140,43 @@ flowchart LR
     CTX --> INV
 ```
 
-| Capability | Proposed responsibility |
+| 能力 | 提案中的職責 |
 | :--- | :--- |
-| **Live Context** | Versioned, authorized data; retrieval freshness, CDC and deletion guards |
-| **Durable Runtime** | Persisted runs and steps, retries, ownership fencing and cancellation |
-| **AI Investigator** | Read-only incident investigation with evidence and uncertainty |
-| **Evaluation & Release** | Frozen versions, datasets, trials and evidence-led promotion |
-| **Model Gateway** | Provider adapters, budgets, deadlines, usage and a later local-serving phase |
+| **Live Context** | 有版本、有授權的資料；檢索新鮮度、CDC 與刪除防護 |
+| **Durable Runtime** | 持久保存的執行與步驟、重試、所有權隔離與取消 |
+| **AI Investigator** | 唯讀的事故調查，附證據與不確定性 |
+| **Evaluation & Release** | 凍結的版本、資料集、試驗，以及以證據為依據的升版 |
+| **Model Gateway** | 供應商轉接器、預算、期限、用量，以及後續的本地模型服務階段 |
 
-The design starts with a small end-to-end slice. A cited-answer app should later reuse the same core. Foundation-model training and a multi-GPU training scheduler are outside the first slice.
+設計從一個小型的端到端切片開始，之後附引用的問答應用應該能重用同一個核心。基礎模型訓練與多 GPU 訓練排程器不在第一個切片的範圍內。
 
-## Recovery, with a reason behind every number
+## 每個復原數字背後都有理由
 
-| Failure scenario | RPO objective | RTO objective | Claim boundary |
+| 故障情境 | RPO 目標 | RTO 目標 | 適用界線 |
 | :--- | :--- | :--- | :--- |
-| Worker crash | **0** acknowledged state lost | **2 min** | Database and disk survive |
-| Database / disk loss | **≤5 min** | **≤30 min** | Synthetic pilot ≤10GB; independent backup + WAL |
-| Whole-region loss | **≤15 min** | **≤4 h** | Cold cross-region recovery; current IAM |
-| Derived retrieval index | **0** authoritative data lost | **≤4 h** | Source intact; one-million-document scenario |
+| Worker 當機 | 已確認的狀態遺失 **0** | **2 分鐘** | 資料庫與磁碟完好 |
+| 資料庫／磁碟遺失 | **≤5 分鐘** | **≤30 分鐘** | ≤10GB 的合成試行；獨立備份 + WAL |
+| 整個地區失效 | **≤15 分鐘** | **≤4 小時** | 跨地區冷復原；使用現行 IAM |
+| 衍生檢索索引 | 權威資料遺失 **0** | **≤4 小時** | 來源完好；一百萬份文件的情境 |
 
-**Selected design objectives, not measured results or hosting SLAs.** Only the audience decision is accepted; technical ADRs remain proposed. [Read the contracts](final-project/recovery.json) · [See the drill guide](docs/RECOVERY.md)
+**這些是選定的設計目標，不是實測結果，也不是託管 SLA。**目前只有目標受眾這項決策已被採納，技術 ADR 仍屬提案。[閱讀契約](final-project/recovery.json) · [查看演練指南](docs/RECOVERY.md)
 
-## Try it locally
+## 在本機執行
 
-Python **3.10+** is enough. No API key or database is required.
+只需要 Python **3.10+**，不需 API key 或資料庫。
 
 ```sh
-git clone https://github.com/Hurdadd/ddia-study-lab.git
+git clone -b zh-hant https://github.com/avseq1234/ddia-study-lab.git
 cd ddia-study-lab
 python3 -m http.server 8766 --bind 127.0.0.1
 ```
 
-Open **[localhost:8766](http://127.0.0.1:8766/)**. Fonts load from Google Fonts with local fallbacks. Calculators and animations make no model or platform API calls. The public deployment also includes Vercel Web Analytics: cookieless pageviews only (page URL, referrer, approximate country, device/browser), no cookies, no cross-site tracking, and no exercise answers or saved work. Motion is user-controlled, with pause, stepping, keyboard support and reduced-motion behavior.
+開啟 **[localhost:8766](http://127.0.0.1:8766/)**，右上角的按鈕可以切換中文與英文。字型從 Google Fonts 載入，並有本機備用字型。計算器與動畫不會呼叫模型或平台 API。動畫由使用者控制，支援暫停、逐步播放、鍵盤操作與減少動態效果。
 
 <details>
-<summary><strong>Development & verification</strong></summary>
+<summary><strong>開發與驗證</strong></summary>
 
-Committed HTML works as-is. After editing the capstone sources:
+已提交的 HTML 可直接使用。修改期末專題的原始檔之後，請執行：
 
 ```sh
 python3 assets/build_final_project.py
@@ -185,70 +192,66 @@ python3 assets/build_site.py
 python3 assets/check_publication.py --export
 ```
 
-The content gates fail on a lost core example, a duplicated example body, a missing worked solution, a broken internal link or fragment, and glossary drift.
+只要遺失核心範例、範例內容重複、缺少習題解答、站內連結或錨點失效，或名詞解釋不同步，內容檢查就會失敗。
 
-The allowlisted `public/` export excludes credentials, local history, review captures, generator state and tool caches. Frozen diagram exports and nine export/specification hash pairs are checked by SHA-256; Archify is optional for regeneration.
+以允許清單產生的 `public/` 不含憑證、本機歷史、審查截圖、產生器狀態與工具快取。凍結的圖表匯出檔與九組匯出／規格雜湊以 SHA-256 檢查；只有重新產生圖表時才需要 Archify。
 
-For browser checks, start the local server, then use Node.js and installed Chrome:
+瀏覽器檢查需先啟動本機伺服器，並使用 Node.js 與已安裝的 Chrome：
 
 ```sh
 npm ci
 npm run test:browser
 ```
 
-Set `BASE_URL` for another origin. For Playwright Chromium, run `npx playwright install chromium` and set `PW_CHANNEL=chromium`. Screenshots stay in the ignored review directory.
+若要測試其他來源，請設定 `BASE_URL`。若使用 Playwright Chromium，請執行 `npx playwright install chromium` 並設定 `PW_CHANNEL=chromium`。截圖會留在已忽略的審查目錄中。
 
-CI is supplied at `.github/ci-templates/checks.yml` and is currently **inactive**: enabling it requires a credential with `workflow` scope. See [DEVELOPMENT](docs/DEVELOPMENT.md) for details.
+CI 設定位於 `.github/ci-templates/checks.yml`，目前**未啟用**：啟用需要具備 `workflow` 權限範圍的憑證。詳見 [DEVELOPMENT](docs/DEVELOPMENT.md)。
 
 </details>
 
 <details>
-<summary><strong>Repository map</strong></summary>
+<summary><strong>Repo 結構</strong></summary>
 
 ```text
-assets/          shared styles, scripts, generators and checks
-ch*/             fourteen bilingual chapters, diagrams and inline labs
-studio/          the offline exercise studio (assets/studio*.js, assets/studio-data.js)
-final-project/   capstone, ADRs, estimates, recovery and evidence ledgers
-docs/            development, recovery, deployment and third-party notices
-.github/         contribution templates and the inactive CI template
+assets/          共用樣式、腳本、產生器與檢查工具
+ch*/             十四個雙語章節、圖表與章內實驗
+studio/          離線練習工作室（assets/studio*.js、assets/studio-data.js）
+final-project/   期末專題、ADR、估算、復原與證據紀錄
+docs/            開發、復原、部署與第三方聲明
+.github/         貢獻範本與未啟用的 CI 範本
 ```
 
 </details>
 
-## Honesty box: proposed vs. implemented
+## 誠實說明：提案與已實作
 
-| ✅ Implemented & usable | 🔧 Proposed, not built |
+| ✅ 已實作、可使用 | 🔧 提案中、尚未建置 |
 | :--- | :--- |
-| 14 bilingual chapters, 160 diagrams, 43 labs, 49 reviewed chapter exercises, 84-exercise studio (49 + 35 classic) | Platform APIs, workers, database, CDC pipelines |
-| 15 ADRs, estimates, recovery budgets, drill guide | Model serving, real evaluations, DR automation |
-| Animated request flow & synthetic developer POV | Measured SLOs, benchmarks, production deployment |
+| 14 個雙語章節、160 張圖表、43 個實驗、49 題經審查的章節練習、84 題工作室練習（49 + 35 經典） | 平台 API、worker、資料庫、CDC 管線 |
+| 15 份 ADR、估算、復原預算、演練指南 | 模型服務、真實評估、災難復原自動化 |
+| 請求流程動畫與虛構的開發者視角 | 實測 SLO、基準測試、正式環境部署 |
 
-Numbers carry units, formulas and assumptions — or they are labeled as open. Interview evidence separates the [one official exercise](https://www.anthropic.com/engineering/AI-resistant-technical-evaluations) from candidate accounts, with scope and limits attached. Industry articles are never presented as proof of an interview.
+數字都附有單位、公式與假設，否則就標示為待定。面試證據會把[唯一一份官方練習](https://www.anthropic.com/engineering/AI-resistant-technical-evaluations)與求職者自述分開，並註明範圍與限制。業界文章絕不會被當成面試的證明。
 
-## Help shape the project
+## 參與專案
 
-| Contribute | Understand the rules | Report a problem |
+| 貢獻 | 了解規範 | 回報問題 |
 | :--- | :--- | :--- |
-| [Contributing](CONTRIBUTING.md) | [Code of conduct](CODE_OF_CONDUCT.md) | [Support](SUPPORT.md) |
-| [DCO sign-off](DCO) | [Governance](GOVERNANCE.md) | [Security policy](SECURITY.md) |
+| [貢獻指南](CONTRIBUTING.md) | [行為準則](CODE_OF_CONDUCT.md) | [支援](SUPPORT.md) |
+| [DCO 簽署](DCO) | [治理方式](GOVERNANCE.md) | [安全政策](SECURITY.md) |
 
-Keep proposals separate from implemented behavior and estimates separate from observations. Attribute company/interview claims and preserve uncertainty. Contributions require maintainer review and a `Signed-off-by` line under the DCO; there is no CLA or mandatory copyright assignment. Public contributions are welcome via issues and PRs.
+請把提案與已實作的行為分開，也把估算與觀察分開。提到公司或面試的說法時請註明出處，並保留不確定性。對原專案的貢獻需要維護者審查，並依 DCO 附上 `Signed-off-by`；不需簽 CLA，也不強制轉讓著作權。
 
-## Availability & ownership
+## 著作權與授權
 
-**Website and GitHub repository: public.** The production site opens without Vercel login. Preview/generated deployment URLs retain Standard Protection. See [deployment notes](docs/HOSTING.md) and [changelog](CHANGELOG.md).
+原創內容 © 2026 **hurdad ashouri**，以 [**GNU AGPL-3.0-only**](LICENSE) 授權；本翻譯為其修改版本，採用相同授權。散布或修改時，請保留聲明並遵守相應的原始碼分享義務。部署方式請見[部署說明](docs/HOSTING.md)，變更紀錄請見 [changelog](CHANGELOG.md)。
 
-Original work is © 2026 **hurdad ashouri**, licensed under [**GNU AGPL-3.0-only**](LICENSE). Preserve notices and comply with applicable source-sharing obligations when distributing or modifying covered work.
-
-This is an independent, unofficial study project, not affiliated with or endorsed by the authors or O'Reilly. The study refers to *Designing Data-Intensive Applications, 2nd Edition*, by Martin Kleppmann and Chris Riccomini. Book, font, diagram-component and linked-account rights remain with their owners. See [NOTICE](NOTICE) and [third-party notices](docs/THIRD_PARTY_NOTICES.md). This independent project is not affiliated with O'Reilly or the companies mentioned in the evidence register.
+這是獨立的非官方研讀專案，與原書作者、O'Reilly 或證據清單中提到的公司皆無關聯，也未獲其背書。內容參考 Martin Kleppmann 與 Chris Riccomini 所著《Designing Data-Intensive Applications》第 2 版。書籍、字型、圖表元件與連結帳號的權利均屬原權利人所有。請見 [NOTICE](NOTICE) 與[第三方聲明](docs/THIRD_PARTY_NOTICES.md)。
 
 ---
 
 <div align="center">
 
-**Learn the trade-offs. Defend the decisions. Own the stack.**
-
-[Visit the lab ↗](https://ddia-study-lab.vercel.app/)
+**理解取捨。為決策辯護。Own the stack。**
 
 </div>

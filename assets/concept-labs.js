@@ -1,7 +1,78 @@
 /* Local, deterministic teaching models. No network, backend or measured timings. */
 (function (root) {
   'use strict';
-  const B = (en, fa) => ({en, fa});
+  /* Traditional Chinese, keyed by the English text: labs used by translated
+     chapters plus the shared controls. A missing entry falls back to English. */
+  const ZH = {
+    "A report meets checkout": "當報表遇上結帳",
+    "Decide where the heavy sales report runs, start it, then place an order.": "決定繁重的銷售報表要在哪裡執行，啟動它，然後下一筆訂單。",
+    "The report scans every order. On the primary it competes with checkout for the same resources; a warehouse copy isolates it but is as old as the last ETL run.": "報表會掃描每一筆訂單。在主節點上，它會和結帳搶同一份資源；放在資料倉儲的副本上則可以隔離，但資料只新到上一次 ETL 為止。",
+    "Report location": "報表執行位置",
+    "Report job": "報表工作",
+    "Checkout": "結帳",
+    "Run on the primary database": "在主資料庫上執行",
+    "Run on a warehouse copy": "在資料倉儲副本上執行",
+    "The report will read the live OLTP tables.": "報表會讀取線上的 OLTP 資料表。",
+    "The report will read last night copy.": "報表會讀取昨晚的副本。",
+    "Start the report": "啟動報表",
+    "A full scan is running. Now a customer pays.": "全表掃描正在執行。現在有一位顧客要付款。",
+    "Place an order": "下訂單",
+    "The order waited behind the scan: analytics hurt the user-facing path.": "訂單排在掃描後面等待：分析拖累了面向使用者的路徑。",
+    "The order was unaffected; the report used another machine.": "訂單不受影響；報表用的是另一台機器。",
+    "Check how fresh the report is": "檢查報表有多新",
+    "The report saw live data, at the price shown in checkout.": "報表看到了即時資料，代價就是結帳所顯示的結果。",
+    "The report does not contain the order just placed until the next ETL load.": "在下一次 ETL 載入之前，報表不會包含剛才那筆訂單。",
+    "The order exists. Where is its event?": "訂單在這裡，它的事件呢？",
+    "Choose how to publish an order, then crash the process between commit and delivery.": "選擇訂單的發布方式，然後讓程序在提交與送達之間當機。",
+    "One database transaction can include the order and its outbox row. The relay retries and the view deduplicates by order ID.": "同一個資料庫交易可以同時包含訂單和它的 outbox 資料列。relay 會重試，檢視則依訂單 ID 去除重複。",
+    "Order store": "訂單儲存庫",
+    "Publisher / outbox": "發布者 / outbox",
+    "Search view": "搜尋檢視",
+    "Separate writes": "分開寫入",
+    "Order and event use separate writes. Commit the order next.": "訂單和事件分開寫入。接下來提交訂單。",
+    "Transactional outbox": "交易式 outbox",
+    "The order and pending event will commit atomically.": "訂單和待發布事件會以原子方式一起提交。",
+    "Commit order": "提交訂單",
+    "Order #1 is durable. Delivery has not happened.": "1 號訂單已持久保存，但事件尚未送達。",
+    "Crash publisher": "讓發布者當機",
+    "The process died in the commit/publish gap. Inspect what survived.": "程序在提交與發布之間的空檔掛掉了。看看留下了什麼。",
+    "Restart and retry relay": "重新啟動並重試 relay",
+    "The durable outbox supplied the missing event; search now contains order #1.": "持久保存的 outbox 補上了遺漏的事件；搜尋現在有 1 號訂單了。",
+    "No event was stored. Restarting alone cannot discover this missing publication.": "事件從未被保存。光靠重新啟動，無法發現這次遺漏的發布。",
+    "A call that can disappear": "可能憑空消失的呼叫",
+    "Call the same function in-process, then as a remote service, and let something fail.": "先在同一個程序內呼叫函式，再改成呼叫遠端服務，然後讓某個環節出錯。",
+    "An in-process call fails together with its caller. A network call can fail between the two machines, leaving the caller without knowing whether the work happened.": "程序內呼叫會和呼叫端一起失敗。網路呼叫則可能在兩台機器之間失敗，讓呼叫端無從得知工作到底有沒有完成。",
+    "Caller": "呼叫端",
+    "Call path": "呼叫路徑",
+    "Callee": "被呼叫端",
+    "In-process call": "程序內呼叫",
+    "Caller and callee share one process.": "呼叫端與被呼叫端在同一個程序中。",
+    "Remote call over the network": "透過網路遠端呼叫",
+    "Caller and callee run on different machines.": "呼叫端與被呼叫端在不同機器上執行。",
+    "Call charge(10)": "呼叫 charge(10)",
+    "The call succeeded.": "呼叫成功。",
+    "Break something during the call": "在呼叫途中弄壞某個環節",
+    "Caller and callee died together, so there is no doubt about the state.": "呼叫端與被呼叫端一起掛掉，所以狀態沒有疑義。",
+    "The reply was lost. The work may or may not have happened: the caller cannot tell.": "回應遺失了。工作可能做了，也可能沒做：呼叫端無法判斷。",
+    "Back one step": "退回一步",
+    "Next step": "下一步",
+    "Play steps": "逐步播放",
+    "Play whole flow": "播放完整流程",
+    "Reset": "重設",
+    "Event history": "事件紀錄",
+    "Teaching model and assumptions": "教學模型與假設",
+    "All state stays in this page. Values and ticks illustrate the stated rules; they are not infrastructure measurements.": "所有狀態都只留在這個頁面。數值與步數只用來說明上述規則，並非基礎設施的實測結果。",
+    "Continue with chapter exercises in the studio": "到練習工作室繼續做本章練習",
+    "Run complete. Step back to try another decision.": "執行完畢。退回一步，試試另一個決策。",
+    "Prepared initial state": "已準備好的初始狀態",
+    "Pause": "暫停",
+    "Current system state": "目前的系統狀態",
+    "Choose the next action": "選擇下一個動作",
+  };
+  const zhOf = en => ZH[en]
+    || (/^Step \d+$/.test(en) ? en.replace('Step ', '第 ') + ' 步' : null)
+    || en.replace(/^Scenario (\d+) of (\d+): $/, '情境 $1／$2：');
+  const B = (en, fa) => ({en, fa, zh: zhOf(en)});
   const A = (id, label, when, run) => ({id, label, when, run});
   const at = stage => s => s.stage === stage;
   const say = (s, en, fa, from, to) => { s.message = B(en, fa); s.move = [from || 0, to === undefined ? 1 : to]; };
@@ -517,7 +588,7 @@
   if(typeof module!=='undefined'&&module.exports) module.exports={models,transition};
   if(typeof document==='undefined')return;
   const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const bi = text => `<span class="en">${escape(text.en)}</span><span class="fa">${escape(text.fa)}</span>`;
+  const bi = text => `<span class="en">${escape(text.en)}</span><span class="fa">${escape(text.fa)}</span><span class="zh">${escape(text.zh)}</span>`;
   const icon = name => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${({step:'<path d="m6 5 9 7-9 7zM19 5v14"/>',back:'<path d="M9 5 2 12l7 7M2 12h14a5 5 0 0 0 0-10"/>',reset:'<path d="M3 3v6h6M3.5 9A9 9 0 1 1 3 15"/>',play:'<path d="m7 4 13 8-13 8z"/>',pause:'<path d="M8 4v16M16 4v16"/>'})[name]}</svg>`;
   function mount(el) {
     if(el.dataset.ready)return;
@@ -601,7 +672,7 @@
     // Stop timers off-screen or when the document is hidden; no autonomous background work.
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     if('IntersectionObserver'in root){new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)stop();}).observe(el);}
-    function localizeLabels(){const lang=document.documentElement.lang==='fa'?'fa':'en';el.querySelector('.lab-scene').setAttribute('aria-label',B('Current system state','وضعیت فعلی سیستم')[lang]);el.querySelector('.lab-choices').setAttribute('aria-label',B('Choose the next action','کار بعدی را انتخاب کن')[lang]);}
+    function localizeLabels(){const lang={fa:'fa','zh-Hant':'zh'}[document.documentElement.lang]||'en';el.querySelector('.lab-scene').setAttribute('aria-label',B('Current system state','وضعیت فعلی سیستم')[lang]);el.querySelector('.lab-choices').setAttribute('aria-label',B('Choose the next action','کار بعدی را انتخاب کن')[lang]);}
     localizeLabels();
     new MutationObserver(localizeLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     render(false);

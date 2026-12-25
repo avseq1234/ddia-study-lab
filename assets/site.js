@@ -3,18 +3,23 @@
 (function(){
   "use strict";
   var root = document.documentElement;
-  var LANG_KEY = "ddia-lang", THEME_KEY = "ddia-theme";
+  /* Pages translated to Traditional Chinese carry data-title-zh and offer
+     Chinese/English (Chinese first). The rest still offer English/Persian and
+     keep their own saved choice, so one kind of page never flips the other. */
+  var ZH = "zh-Hant", hasZh = root.hasAttribute("data-title-zh");
+  var LANG_KEY = hasZh ? "ddia-lang-zh" : "ddia-lang", THEME_KEY = "ddia-theme";
 
   function titleFor(lang){
+    if(lang === ZH) return root.getAttribute("data-title-zh");
     return lang === "en" ? root.getAttribute("data-title-en") : root.getAttribute("data-title-fa");
   }
   function applyLang(lang){
     root.setAttribute("lang", lang);
-    root.setAttribute("dir", lang === "en" ? "ltr" : "rtl");
+    root.setAttribute("dir", lang === "fa" ? "rtl" : "ltr");
     var t = titleFor(lang);
     if(t) document.title = t;
     document.querySelectorAll("[data-theme-toggle]").forEach(function(btn){
-      btn.setAttribute("aria-label", lang === "en" ? "Toggle dark mode" : "تغییر حالت روشن و تیره");
+      btn.setAttribute("aria-label", lang === ZH ? "切換深色模式" : lang === "en" ? "Toggle dark mode" : "تغییر حالت روشن و تیره");
     });
     try{ localStorage.setItem(LANG_KEY, lang); }catch(e){}
   }
@@ -38,7 +43,8 @@
     var onFa = path === "/fa" || path === "/fa/" || path.indexOf("/fa/") === 0;
     var mirrored = root.hasAttribute("data-fa-mirror");
     var lang;
-    if (onFa) lang = "fa";
+    if (hasZh) lang = savedLang === "en" ? "en" : ZH;
+    else if (onFa) lang = "fa";
     else if (mirrored) lang = "en";
     else lang = savedLang === "fa" ? "fa" : savedLang === "en" ? "en" :
       (root.getAttribute("data-default-lang") === "fa" || browserFa ? "fa" : "en");
@@ -46,14 +52,14 @@
     applyTheme(savedTheme === "dark" ? "dark" : "light");
     document.querySelectorAll("[data-lang-toggle]").forEach(function(btn){
       btn.addEventListener("click", function(){
-        if (mirrored || onFa) {
+        if (!hasZh && (mirrored || onFa)) {
           var target;
           if (onFa) target = path.replace(/^\/fa(?=\/|$)/, "") || "/";
           else target = path === "/" ? "/fa/" : "/fa" + path;
           location.href = target + (location.search || "") + (location.hash || "");
           return;
         }
-        applyLang(root.getAttribute("lang") === "en" ? "fa" : "en");
+        applyLang(root.getAttribute("lang") === "en" ? (hasZh ? ZH : "fa") : "en");
       });
     });
     document.querySelectorAll("[data-theme-toggle]").forEach(function(btn){
@@ -113,7 +119,7 @@
     btn.className = "toc-toggle";
     btn.setAttribute("aria-controls", toc.id);
     btn.setAttribute("aria-expanded", "false");
-    btn.innerHTML = '<span class="fa">فهرست مطالب این فصل</span><span class="en">Chapter contents</span><span class="toc-chevron" aria-hidden="true">▾</span>';
+    btn.innerHTML = '<span class="fa">فهرست مطالب این فصل</span><span class="en">Chapter contents</span><span class="zh">本章目錄</span><span class="toc-chevron" aria-hidden="true">▾</span>';
     toc.parentNode.insertBefore(btn, toc);
     var mq = window.matchMedia("(max-width: 980px)");
     function sync(){

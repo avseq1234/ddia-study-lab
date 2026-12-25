@@ -54,7 +54,7 @@ class Examples(HTMLParser):
         if tag == 'a' and attrs.get('href', '').startswith('#example-'):
             self.links.append(attrs['href'][1:])
         if 'concept-example' in classes:
-            assert any('fa' in a.get('class', '').split() for _, a in self.stack), 'example outside Persian content'
+            assert any({'fa', 'zh'} & set(a.get('class', '').split()) for _, a in self.stack), 'example outside Persian or Chinese content'
             if 'review-example' in classes:
                 self.review += 1
             else:
@@ -79,7 +79,7 @@ class Examples(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == 'summary':
-            if re.match(r'^\s*[۰-۹]+\.', self.summary):
+            if re.match(r'^\s*[۰-۹0-9]+\.', self.summary):
                 self.questions += 1
             self.in_summary = False
         for i in range(len(self.stack) - 1, -1, -1):

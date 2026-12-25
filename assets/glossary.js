@@ -13,7 +13,7 @@
   var terms = G.terms;
   var order = G.order || Object.keys(terms);
 
-  function lang() { return docEl.getAttribute("lang") === "fa" ? "fa" : "en"; }
+  function lang() { var l = docEl.getAttribute("lang"); return l === "fa" ? "fa" : l === "zh-Hant" ? "zh" : "en"; }
   function pick(obj, field) { return obj[field + "_" + lang()] || obj[field + "_en"] || ""; }
 
   /* ---- where the glossary lives, resolved from this script's own URL ---- */
@@ -54,12 +54,31 @@
   });
   if (!entries.length) return;
 
+  /* Chinese terms: \b never matches between two CJK characters, so these go into
+     the pattern without word boundaries. */
+  var zhAliases = [];
+  /* Without word boundaries a term can match across two words: 每個資料, 資料流出. */
+  var ZH_NOT_BEFORE = { "個資": "(?!料)", "資料流": "(?!出|入|量)" };
+  var ZH = window.DDIA_GLOSSARY_ZH || {};
+  Object.keys(ZH).forEach(function (id) {
+    var t = terms[id];
+    if (!t) return;
+    var name = ZH[id][0], own = t.term;
+    t.term_zh = name.toLowerCase() === String(own).toLowerCase() ? name : name + "（" + (t.term_en || t.term) + "）";
+    t.one_liner_zh = ZH[id][1];
+    if (aliasToId[name.toLowerCase()]) return;
+    aliasToId[name.toLowerCase()] = id;
+    zhAliases.push(name);
+  });
+  zhAliases.sort(function (a, b) { return b.length - a.length; });
+
   /* longest alias first so "consistent hashing" beats "hashing" */
   entries.sort(function (a, b) { return b.alias.length - a.alias.length; });
   function esc(s) { return s.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&"); }
   var rx;
   try {
-    rx = new RegExp("\\b(" + entries.map(function (e) { return esc(e.alias); }).join("|") + ")\\b", "gi");
+    rx = new RegExp("\\b(" + entries.map(function (e) { return esc(e.alias); }).join("|") + ")\\b" +
+      (zhAliases.length ? "|(" + zhAliases.map(function (z) { return esc(z) + (ZH_NOT_BEFORE[z] || ""); }).join("|") + ")" : ""), "gi");
   } catch (e) { return; }
 
   /* Which language a text node belongs to. The site renders both languages in the
@@ -71,6 +90,7 @@
       if (typeof c === "string" && c) {
         if (/(^| )fa( |$)/.test(c)) return "fa";
         if (/(^| )en( |$)/.test(c)) return "en";
+        if (/(^| )zh( |$)/.test(c)) return "zh";
       }
       if (el === stopAt) break;
     }
@@ -128,13 +148,13 @@
 
       while ((node = walker.nextNode())) {
         var value = node.nodeValue;
-        if (!value || value.length < 3) continue;
+        if (!value || value.length < 2) continue;
         if (skipped(node, scope)) continue;
         var tag = langOf(node, scope);
         rx.lastIndex = 0;
         var found = [];
         while ((m = rx.exec(value))) {
-          var id = aliasToId[m[1].toLowerCase()];
+          var id = aliasToId[m[0].toLowerCase()];
           if (!id) continue;
           var key = tag + "|" + id;
           if (inScope[key] || (used[key] || 0) >= MAX_PER_TERM) continue;
@@ -197,7 +217,7 @@
     var more = document.createElement("p");
     more.className = "more";
     more.innerHTML = '<i aria-hidden="true">&rarr;</i>' +
-      (fa ? "<span>مثال روزمره، نمودار و توضیح فنی</span>" : "<span>Everyday example, diagram and technical detail</span>");
+      (lang() === "zh" ? "<span>日常例子、圖表與技術細節（英文）</span>" : fa ? "<span>مثال روزمره، نمودار و توضیح فنی</span>" : "<span>Everyday example, diagram and technical detail</span>");
 
     p.appendChild(label);
     if (body.textContent) p.appendChild(body);
