@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-hue="mint" data-title-fa="DDIA فصل ۳: مدل‌های داده و زبان‌های کوئری" data-title-en="DDIA Chapter 3: Data Models and Query Languages">
+<html lang="zh-Hant" dir="ltr" data-hue="mint" data-title-zh="DDIA 第 3 章：資料模型與查詢語言" data-title-en="DDIA Chapter 3: Data Models and Query Languages">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DDIA Chapter 3: Data Models and Query Languages</title>
+<title>DDIA 第 3 章：資料模型與查詢語言</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/ddia.css">
 <link rel="stylesheet" href="../assets/exercise-audit.css">
 <link rel="stylesheet" href="../assets/concept-labs.css">
@@ -15,14 +15,14 @@
 <body>
 
 <header class="topbar">
-  <a class="wordmark" href="../index.html">DDIA<em>·</em><span class="fa">مطالعه</span><span class="en">STUDY</span></a>
+  <a class="wordmark" href="../index.html">DDIA<em>·</em><span class="zh">研讀</span><span class="en">STUDY</span></a>
   <nav class="topnav">
-    <a href="../index.html"><span class="fa">نقشه راه</span><span class="en">Roadmap</span></a>
-    <a href="index.html" aria-current="page"><span class="fa">فصل ۳</span><span class="en">Chapter 3</span></a>
-    <a href="../ch4-storage-retrieval/index.html"><span class="fa">فصل بعد</span><span class="en">Next chapter</span></a>
-    <a href="../glossary/index.html"><span class="fa">واژه‌نامه</span><span class="en">Glossary</span></a>
+    <a href="../index.html"><span class="zh">學習地圖</span><span class="en">Roadmap</span></a>
+    <a href="index.html" aria-current="page"><span class="zh">第 3 章</span><span class="en">Chapter 3</span></a>
+    <a href="../ch4-storage-retrieval/index.html"><span class="zh">下一章</span><span class="en">Next chapter</span></a>
+    <a href="../glossary/index.html"><span class="zh">名詞解釋</span><span class="en">Glossary</span></a>
   </nav>
-  <button class="langbtn" data-lang-toggle><span class="fa">EN</span><span class="en">فارسی</span></button>
+  <button class="langbtn" data-lang-toggle><span class="zh">EN</span><span class="en">中文</span></button>
   <button class="iconbtn" data-theme-toggle aria-label="theme">
     <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -31,117 +31,111 @@
 
 <section class="doc-hero">
   <div class="blobs" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
-  <p class="crumb"><a href="../index.html"><span class="fa">نقشه راه</span><span class="en">Roadmap</span></a>/ <span class="fa">فصل ۳</span><span class="en">Chapter 3</span></p>
-  <h1 class="reveal"><span class="fa">مدل‌های داده و زبان‌های کوئری</span><span class="en">Data models and query languages</span></h1>
+  <p class="crumb"><a href="../index.html"><span class="zh">學習地圖</span><span class="en">Roadmap</span></a>/ <span class="zh">第 3 章</span><span class="en">Chapter 3</span></p>
+  <h1 class="reveal"><span class="zh">資料模型與查詢語言</span><span class="en">Data models and query languages</span></h1>
   <p class="lede reveal">
-    <span class="fa">داستان این فصل اینه رفیق: هر لایه یه بخشی از جزئیات لایهٔ زیری رو قایم می‌کنه. مدل داده زبون حرف زدن دربارهٔ مسئله‌ست؛ شکل رو دیسک الزاماً همون شکلی نیست که تو برنامه می‌بینی.</span>
+    <span class="zh">履歷應該放在資料表，還是放在一份文件裡？當你需要沿著關係查找，或重播歷史時，會有什麼改變？本章會用完整範例、圖表導讀和面試問題比較這些選擇。先從應用程式需要問什麼開始。</span>
     <span class="en">Should a resume live in tables or one document? What changes when you need to follow relationships or replay history? You'll compare those choices with worked examples, diagram walkthroughs and interview questions. Start with what the application needs to ask.</span>
   </p>
   <div class="meta-row reveal">
-    <span><b><span class="fa">۱۱</span><span class="en">11</span></b> <span class="fa">۱۱ نمودار + روایت گام‌به‌گام</span><span class="en">11 diagrams with step-by-step narration</span></span><span class="dot">·</span>
-    <span><span class="fa">محور: relational · document · graph · events</span><span class="en">Theme: relational · document · graph · events</span></span><span class="dot">·</span>
-    <span><span class="fa">زمان مطالعه: حدود ۵۰ دقیقه</span><span class="en">Reading time: ~50 min</span></span>
+    <span><b><span class="zh">11</span><span class="en">11</span></b> <span class="zh">11 張附逐步旁白的圖表</span><span class="en">11 diagrams with step-by-step narration</span></span><span class="dot">·</span>
+    <span><span class="zh">主題：關聯式 · 文件 · 圖 · 事件</span><span class="en">Theme: relational · document · graph · events</span></span><span class="dot">·</span>
+    <span><span class="zh">閱讀時間：約 50 分鐘</span><span class="en">Reading time: ~50 min</span></span>
   </div>
 </section>
 
 <div class="doc-wrap">
 <nav class="toc">
-<a class="fa" href="#chapter-examples">مثال‌های فنی این فصل</a>
+<a class="zh" href="#chapter-examples">本章技術範例</a>
 
-  <h3><span class="fa">فهرست موضوع‌ها</span><span class="en">Contents</span></h3>
-  <a href="#s0"><span class="fa">۰. داده‌ها لایه‌لایه‌اند</span><span class="en">0. Data comes in layers</span></a>
-  <a href="#s1"><span class="fa">۱. رابطه‌ای در برابر سندی</span><span class="en">1. Relational vs document</span></a>
-  <a class="lvl2" href="#s1-1"><span class="fa">۱.۱. ناهماهنگی شیء-رابطه‌ای</span><span class="en">1.1. Object-relational mismatch</span></a>
-  <a class="lvl2" href="#s1-2"><span class="fa">۱.۲. نرمال‌سازی در برابر نرمال‌زدایی</span><span class="en">1.2. Normalization vs denormalization</span></a>
-  <a class="lvl2" href="#s1-3"><span class="fa">۱.۳. اسکیمای تحلیلی: Star و Snowflake</span><span class="en">1.3. Analytic schemas: star and snowflake</span></a>
-  <a class="lvl2" href="#s1-4"><span class="fa">۱.۴. نمودار ۱ + روایت مدرس</span><span class="en">1.4. Diagram 1 + narration</span></a>
-  <a class="lvl2" href="#s1-5"><span class="fa">۱.۵. نمودار ER: اسکیمای رابطه‌ای رزومه</span><span class="en">1.5. ER diagram: resume relational schema</span></a>
-  <a class="lvl2" href="#s1-6"><span class="fa">۱.۶. نمودار کلاس/ER: یک رزومه، سه شکل</span><span class="en">1.6. Class/ER diagram: one resume, three shapes</span></a>
-  <a href="#s2"><span class="fa">۲. مدل‌های گرافی</span><span class="en">2. Graph models</span></a>
-  <a class="lvl2" href="#s2-1"><span class="fa">۲.۱. نمودار ۲ + روایت مدرس</span><span class="en">2.1. Diagram 2 + narration</span></a>
-  <a class="lvl2" href="#s2-3"><span class="fa">۲.۲. نمودار ساختاری: ساختار داخلی گراف</span><span class="en">2.2. Structural diagram: graph internals</span></a>
-  <a class="lvl2" href="#s2-2"><span class="fa">۲.۳. Cypher، SPARQL، Datalog، GraphQL</span><span class="en">2.3. Cypher, SPARQL, Datalog, GraphQL</span></a>
-  <a href="#s3"><span class="fa">۳. Event Sourcing و CQRS</span><span class="en">3. Event sourcing and CQRS</span></a>
-  <a class="lvl2" href="#s3-1"><span class="fa">۳.۱. نمودار ۳ + روایت مدرس</span><span class="en">3.1. Diagram 3 + narration</span></a>
-  <a class="lvl2" href="#s3-2"><span class="fa">۳.۲. نمودار وضعیت: چرخهٔ عمر رزرو</span><span class="en">3.2. State diagram: booking lifecycle</span></a>
-  <a href="#s4"><span class="fa">۴. DataFrame، ماتریس و آرایه</span><span class="en">4. DataFrames, matrices and arrays</span></a>
-  <a href="#s5"><span class="fa">۵. کدام مدل را انتخاب کنیم؟</span><span class="en">5. Which model to choose?</span></a>
-  <a class="lvl2" href="#s5-1"><span class="fa">۵.۱. نمودار ۴ + روایت مدرس</span><span class="en">5.1. Diagram 4 + narration</span></a>
-  <a href="#s6"><span class="fa">۶. بستهٔ مصاحبه</span><span class="en">6. Interview pack</span></a>
-  <a class="lvl2" href="#s6-1"><span class="fa">۶.۱. همه‌چیز در یک نگاه</span><span class="en">6.1. Everything at a glance</span></a>
-  <a class="lvl2" href="#s6-2"><span class="fa">۶.۲. سوالات پرتکرار</span><span class="en">6.2. Frequent questions</span></a>
-  <a class="lvl2" href="#s6-3"><span class="fa">۶.۳. اشتباهات رایج</span><span class="en">6.3. Common mistakes</span></a>
-  <a class="lvl2" href="#s6-4"><span class="fa">۶.۴. چک‌لیست ۵ دقیقه‌ای</span><span class="en">6.4. Five-minute checklist</span></a>
-  <a href="#s7"><span class="fa">۷. تمرین‌های عملی</span><span class="en">7. Hands-on exercises</span></a>
+  <h3><span class="zh">目錄</span><span class="en">Contents</span></h3>
+  <a href="#s0"><span class="zh">0. 資料是分層的</span><span class="en">0. Data comes in layers</span></a>
+  <a href="#s1"><span class="zh">1. 關聯式與文件模型</span><span class="en">1. Relational vs document</span></a>
+  <a class="lvl2" href="#s1-1"><span class="zh">1.1. 物件與關聯的不匹配</span><span class="en">1.1. Object-relational mismatch</span></a>
+  <a class="lvl2" href="#s1-2"><span class="zh">1.2. 正規化與反正規化</span><span class="en">1.2. Normalization vs denormalization</span></a>
+  <a class="lvl2" href="#s1-3"><span class="zh">1.3. 分析用綱要：星狀與雪花</span><span class="en">1.3. Analytic schemas: star and snowflake</span></a>
+  <a class="lvl2" href="#s1-4"><span class="zh">1.4. 圖 1 + 旁白</span><span class="en">1.4. Diagram 1 + narration</span></a>
+  <a class="lvl2" href="#s1-5"><span class="zh">1.5. ER 圖：履歷的關聯式綱要</span><span class="en">1.5. ER diagram: resume relational schema</span></a>
+  <a class="lvl2" href="#s1-6"><span class="zh">1.6. 類別／ER 圖：一份履歷，三種形狀</span><span class="en">1.6. Class/ER diagram: one resume, three shapes</span></a>
+  <a href="#s2"><span class="zh">2. 圖模型</span><span class="en">2. Graph models</span></a>
+  <a class="lvl2" href="#s2-1"><span class="zh">2.1. 圖 2 + 旁白</span><span class="en">2.1. Diagram 2 + narration</span></a>
+  <a class="lvl2" href="#s2-3"><span class="zh">2.2. 結構圖：圖模型的內部</span><span class="en">2.2. Structural diagram: graph internals</span></a>
+  <a class="lvl2" href="#s2-2"><span class="zh">2.3. Cypher、SPARQL、Datalog、GraphQL</span><span class="en">2.3. Cypher, SPARQL, Datalog, GraphQL</span></a>
+  <a href="#s3"><span class="zh">3. 事件溯源與 CQRS</span><span class="en">3. Event sourcing and CQRS</span></a>
+  <a class="lvl2" href="#s3-1"><span class="zh">3.1. 圖 3 + 旁白</span><span class="en">3.1. Diagram 3 + narration</span></a>
+  <a class="lvl2" href="#s3-2"><span class="zh">3.2. 狀態圖：預訂的生命週期</span><span class="en">3.2. State diagram: booking lifecycle</span></a>
+  <a href="#s4"><span class="zh">4. DataFrame、矩陣與陣列</span><span class="en">4. DataFrames, matrices and arrays</span></a>
+  <a href="#s5"><span class="zh">5. 該選哪種模型？</span><span class="en">5. Which model to choose?</span></a>
+  <a class="lvl2" href="#s5-1"><span class="zh">5.1. 圖 4 + 旁白</span><span class="en">5.1. Diagram 4 + narration</span></a>
+  <a href="#s6"><span class="zh">6. 面試重點</span><span class="en">6. Interview pack</span></a>
+  <a class="lvl2" href="#s6-1"><span class="zh">6.1. 重點一覽</span><span class="en">6.1. Everything at a glance</span></a>
+  <a class="lvl2" href="#s6-2"><span class="zh">6.2. 常見問題</span><span class="en">6.2. Frequent questions</span></a>
+  <a class="lvl2" href="#s6-3"><span class="zh">6.3. 常見錯誤</span><span class="en">6.3. Common mistakes</span></a>
+  <a class="lvl2" href="#s6-4"><span class="zh">6.4. 五分鐘檢查清單</span><span class="en">6.4. Five-minute checklist</span></a>
+  <a href="#s7"><span class="zh">7. 動手練習</span><span class="en">7. Hands-on exercises</span></a>
 
 
 
 <!-- concept-lab-toc:start -->
-<a href="#try-models"><span class="en">Try it: Rename once, or update every copy?</span><span class="fa">امتحان کن: یک تغییر نام یا اصلاح همهٔ کپی‌ها؟</span></a>
+<a href="#try-models"><span class="en">Try it: Rename once, or update every copy?</span><span class="zh">動手試：改名一次，還是更新每份副本？</span></a>
 <!-- concept-lab-toc:end -->
 
 <!-- concept-lab-toc:start -->
-<a href="#try-eventlog"><span class="en">Try it: Fix a wrong fee after the fact</span><span class="fa">امتحان کن: اصلاح کارمزد اشتباه بعد از وقوع</span></a>
+<a href="#try-eventlog"><span class="en">Try it: Fix a wrong fee after the fact</span><span class="zh">動手試：事後修正錯誤的費用</span></a>
 <!-- concept-lab-toc:end -->
 
 <!-- concept-lab-toc:start -->
-<a href="#try-hops"><span class="en">Try it: Friends of friends of friends</span><span class="fa">امتحان کن: دوستِ دوستِ دوست</span></a>
+<a href="#try-hops"><span class="en">Try it: Friends of friends of friends</span><span class="zh">動手試：朋友的朋友的朋友</span></a>
 <!-- concept-lab-toc:end -->
 </nav>
 
 <main class="doc">
 <!-- ============ SECTION 0 ============ -->
 <section id="s0">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۰</span><span class="en">0</span></span> <span class="fa">داده‌ها لایه‌لایه‌اند</span><span class="en">Data comes in layers</span></h2>
-<aside class="callout fa example-index" id="chapter-examples" aria-label="مثال‌های فنی فصل ۳">
-<div class="tag">مثال‌های فنی فصل ۳</div>
-<p>هر مثال رو مثل یه قصهٔ سه‌تیکه بخون: اول صحنه، بعد قدم‌به‌قدم، آخرش هم نتیجه و چراش. عددها فرضین، مال کلاسن؛ اسم ابزار هم فقط اونجایی اومده که خود اون ابزار موضوع بحثه.</p>
-<details><summary>فهرستِ مثال‌ها؛ رفتن مستقیم به هر موضوع</summary><ul>
-<li><a href="#example-ch3-0">یک رزومه در چهار لایه</a></li>
-<li><a href="#example-ch3-1">انتخاب مدل با سؤال شروع می‌شود</a></li>
-<li><a href="#example-ch3-2">SQL نتیجه را می‌خواهد، نه حلقه را</a></li>
-<li><a href="#example-ch3-3">دو نمایش یک سابقهٔ شغلی</a></li>
-<li><a href="#example-ch3-4">N+1 در صفحهٔ رزومه‌ها</a></li>
-<li><a href="#example-ch3-5">Embedding تا کجا مناسب است؟</a></li>
-<li><a href="#example-ch3-6">نشانیِ فعلی و نشانیِ تاریخی</a></li>
-<li><a href="#example-ch3-7">کلید خارجی و جدول واسط</a></li>
-<li><a href="#example-ch3-8">Fact و dimension روی یک فروش</a></li>
-<li><a href="#example-ch3-9">اعتبارسنجی در نوشتن یا خواندن</a></li>
-<li><a href="#example-ch3-10">پیمایشِ دو رابطه</a></li>
-<li><a href="#example-ch3-11">ویژگی روی گره یا یال</a></li>
-<li><a href="#example-ch3-12">همان مسیر با زبان گراف</a></li>
-<li><a href="#example-ch3-13">رویداد و نمای خواندن</a></li>
-<li><a href="#example-ch3-14">بازسازی یک گزارش تازه</a></li>
-<li><a href="#example-ch3-15">Replay نباید پیامک تاریخی بفرستد</a></li>
-<li><a href="#example-ch3-16">جدول در برابر آرایه</a></li>
-<li><a href="#example-ch3-17">مدل تابع الگوی دسترسی است</a></li>
+  <h2 class="reveal"><span class="secnum"><span class="zh">0</span><span class="en">0</span></span> <span class="zh">資料是分層的</span><span class="en">Data comes in layers</span></h2>
+<aside class="callout zh example-index" id="chapter-examples" aria-label="第 3 章技術範例">
+<div class="tag">第 3 章技術範例</div>
+<p>每個範例都可以當成三段式的小故事來讀：先看場景，再一步步推進，最後是結果與原因。數字都是教學用的假設；只有在討論某個工具本身時，才會提到工具名稱。</p>
+<details><summary>範例列表；直接跳到各主題</summary><ul>
+<li><a href="#example-ch3-0">一份履歷，四個層次</a></li>
+<li><a href="#example-ch3-1">選擇模型，從問題開始</a></li>
+<li><a href="#example-ch3-2">SQL 描述的是結果</a></li>
+<li><a href="#example-ch3-3">一份工作，兩種表示法</a></li>
+<li><a href="#example-ch3-4">履歷列表的 N+1</a></li>
+<li><a href="#example-ch3-5">內嵌在哪裡開始幫不上忙</a></li>
+<li><a href="#example-ch3-6">目前地址，還是歷史地址？</a></li>
+<li><a href="#example-ch3-7">外鍵與聯結資料表</a></li>
+<li><a href="#example-ch3-8">一筆銷售的事實與維度</a></li>
+<li><a href="#example-ch3-9">寫入時驗證，還是讀取時驗證</a></li>
+<li><a href="#example-ch3-10">沿著兩段關係走</a></li>
+<li><a href="#example-ch3-11">屬於關係本身的屬性</a></li>
+<li><a href="#example-ch3-12">把路徑描述成模式</a></li>
+<li><a href="#example-ch3-13">一個事件與它的讀取檢視</a></li>
+<li><a href="#example-ch3-14">重建一份新報表</a></li>
+<li><a href="#example-ch3-15">重播而不重送舊訊息</a></li>
+<li><a href="#example-ch3-16">一張表與一個陣列</a></li>
+<li><a href="#example-ch3-17">好幾個問題，可能需要好幾個檢視</a></li>
 </ul></details>
 </aside>
 
 
-<div class="fa"><p>داستان این فصل اینه رفیق: هر لایه یه بخشی از جزئیات لایهٔ زیری رو قایم می‌کنه. مدل داده زبون حرف زدن دربارهٔ مسئله‌ست؛ شکل رو دیسک الزاماً همون شکلی نیست که تو برنامه می‌بینی.</p><div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-0">
-<p class="example-title"><b>مثال فنی: یک رزومه در چهار لایه</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن کاربر سابقهٔ «مهندس در شرکت ۷» رو توی فرم می‌بینه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا برنامه اون رو شیء می‌کنه؛ جدول <code dir="ltr">jobs(person_id, company_id)</code> رابطه رو نگه می‌داره؛ موتور دیتابیس اون رو توی صفحه‌های دیسک می‌نویسه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس هر لایه مدل خودش رو داره. تغییر مدل نمایشی الزاماً یعنی تغییر همون‌جور توی چیدمان دیسک؟ نه!</p>
-</div></div>
+
 
 
   <div class="callout">
-    <div class="tag"><span class="fa">ایدهٔ کلیدی فصل</span><span class="en">Chapter thesis</span></div>
-    <div class="fa">
-    <p>
-      مدل‌های داده شاید مهم‌ترین تیکهٔ نرم‌افزار باشن، چون فقط شکل کد زدن رو تعیین نمی‌کنن؛
-      <b>شکل فکر کردنمون دربارهٔ مسئله</b> رو هم تعیین می‌کنن. هر برنامه‌ای از چند تا لایهٔ مدل داده ساخته شده:
-    </p>
-    <ol>
-      <li>لایهٔ برنامه: دنیای واقعی (آدم‌ها، شرکت‌ها، پول، سنسورها) رو با شیءها و APIهای خودت مدل می‌کنی.</li>
-      <li>لایهٔ ذخیره‌سازی: همون ساختارها رو با یه مدل عمومی می‌گی: JSON/XML، جدول رابطه‌ای، یا گره و یال گراف. <b>موضوع این فصل همینه.</b></li>
-      <li>لایهٔ موتور ذخیره‌سازی: اون مدل چطور می‌شه بایت رو دیسک/حافظه/شبکه (فصل ۴).</li>
-      <li>لایهٔ سخت‌افزار: بایت‌ها چطور با جریان برق و نور و مغناطیس نشون داده می‌شن.</li>
-    </ol>
-    <p>هر لایه پیچیدگی لایهٔ زیری رو پشت یه مدل تمیز قایم می‌کنه و همین باعث می‌شه تیم‌های مختلف بتونن با هم کار کنن.</p>
-    </div>
+    <div class="tag"><span class="zh">本章主旨</span><span class="en">Chapter thesis</span></div>
+    <div class="zh"><p>履歷在應用程式碼裡看起來是一個物件；在磁碟上，它可能分散在好幾張資料表和許多分頁。每一層都有自己的模型，所以改變螢幕上看到的東西，不一定會改變位元組的儲存方式。</p><p>資料模型不只影響你怎麼寫程式碼，也決定了<b>你如何思考問題</b>。應用程式會用到好幾層：</p><ol>
+<li><b>應用層：</b>透過物件和 API 表示人、組織、金錢和感測器。</li>
+<li><b>儲存層：</b>把這些結構表達成 JSON/XML、關聯式資料表，或圖的節點和邊。<b>這就是本章的主題。</b></li>
+<li><b>儲存引擎層：</b>把模型轉成磁碟、記憶體和網路上的位元組。第 4 章會討論這一層。</li>
+<li><b>硬體層：</b>用電流、光和磁性來表示位元組。</li>
+</ol><p>每一層都會隱藏下層的部分細節。團隊可以使用清楚的介面，而不必處理整個堆疊的每個細節。</p><p>這裡的例子是以日常工程工作為基礎的教學情境，不代表任何特定公司的架構；數字也只是為了讓概念更容易理解而選的。</p>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-0">
+<p class="example-title"><b>範例：一份履歷，四個層次</b></p>
+<p data-example-part="setup"><b>情境：</b>使用者在表單上看到「7 號公司的工程師」。</p>
+<p data-example-part="steps"><b>逐步說明：</b>應用程式把它表示成物件。資料表 <code dir="ltr">jobs(person_id, company_id)</code> 儲存這段關係，儲存引擎再把它寫進磁碟分頁。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>每一層都有自己的模型。改變螢幕上的呈現方式，不代表磁碟配置也要跟著改。</p>
+</div></div>
     <div class="en"><p>A resume looks like one object in application code. On disk, it might occupy several tables and many pages. Each layer has its own model, so changing what you see on the screen doesn't necessarily change how bytes are stored.</p><p>Data models shape <b>how you think about the problem</b>, as well as how you write the code. An application uses several layers:</p><ol>
 <li><b>App layer:</b> represent people, organizations, money and sensors through objects and APIs.</li>
 <li><b>Storage layer:</b> express those structures as JSON/XML, relational tables, or graph nodes and edges. <b>This is the subject of this chapter.</b></li>
@@ -158,23 +152,22 @@
 
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">لایه‌های داده — هر لایه زیرین را پنهان می‌کند</span><span class="en">Data layers — each layer hides the one below</span></b>
-      <a class="open" href="diagrams/data-layers.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">資料的層次：每一層都隱藏下面那一層</span><span class="en">Data layers — each layer hides the one below</span></b>
+      <a class="open" href="diagrams/data-layers.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/data-layers.html" title="Four layers of data" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-<p>چهار تا میله رو از بالا بخون: <span class="ltr">L1 App objects</span> (آدم‌ها و سفارش‌ها تو کد)، <span class="ltr">L2 Storage model</span> (JSON، جدول یا گراف — موضوع همین فصل)، <span class="ltr">L3 Storage engine</span> (بایت رو دیسک و حافظه — فصل ۴)، و <span class="ltr">L4 Hardware</span> (برق، نور، مغناطیس). سه تا برچسب سمت راست (<span class="ltr">abstracts / encodes / embodies</span>) می‌گن هر لایه با زیری چیکار می‌کنه: قایمش می‌کنه، کدش می‌کنه، جسمش می‌ده — همین سه تا فعل کل فصله.</p>
-<p>مدل داده مشخص می‌کنه اطلاعات رو با چه شکلی نگه داری و چه رابطه‌هایی رو راحت‌تر ببینی. جدول و سند و گراف و رویداد، چهار تا نگاه متفاوتن؛ انتخاب از رو سؤال‌های برنامه شروع می‌شه — سؤال اول، مدل بعد.</p><div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-1">
-<p class="example-title"><b>مثال فنی: انتخاب مدل با سؤال شروع می‌شود</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن داده شامل افراد، شرکت‌ها و سابقهٔ کاره.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا نمایش کل رزومه یه خوندن تودرتو می‌خواد؛ جست‌وجوی «همکار دوست من» پیمایش چند رابطه می‌خواد.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس یه سند برای اولی طبیعی‌تر و یه گراف برای دومی مناسب‌تره. شکل پرسش بخشی از انتخاب مدله — اول بپرس چی می‌خوای بپرسی.</p>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>由上往下讀四條橫條：<span class="ltr">L1 App objects</span> 是程式碼中的人和訂單。<span class="ltr">L2 Storage model</span> 把它們表達成 JSON、資料表或圖，也就是本章的主題。<span class="ltr">L3 Storage engine</span> 把模型轉成磁碟和記憶體中的位元組，第 4 章會學到。<span class="ltr">L4 Hardware</span> 用電流、光和磁性表示這些位元組。</p><p>右邊的三個標籤 <span class="ltr">abstracts / encodes / embodies</span> 說明了各層的連結：抽象隱藏下層細節、引擎對儲存模型編碼、硬體以實體方式表示位元組。應用程式物件和磁碟配置不必是同一個形狀。</p>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-1">
+<p class="example-title"><b>範例：選擇模型，從問題開始</b></p>
+<p data-example-part="setup"><b>情境：</b>資料包含人、公司和工作經歷。</p>
+<p data-example-part="steps"><b>逐步說明：</b>呈現一份完整履歷是巢狀讀取；尋找「同事的朋友」則要走過多段關係。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>文件適合第一種讀取，圖適合第二種。問題的形狀也是選擇模型的一部分，所以要先問清楚。</p>
 </div>
-<p>مثال‌های این فصل قصه‌های کلاسین از کارهای روزمره‌ست، نه افشای معماری یه شرکت خاص. عددها رو برای فهم انتخاب کردیم.</p></div>
+</div>
     <div class="en">
 <p>Read the four bars from top to bottom: <span class="ltr">L1 App objects</span> holds people and orders in code. <span class="ltr">L2 Storage model</span> expresses them as JSON, tables or a graph, which is this chapter's subject. <span class="ltr">L3 Storage engine</span> turns that model into bytes on disk and in memory; you'll study it in Chapter 4. <span class="ltr">L4 Hardware</span> represents those bytes through current, light and magnetism.</p><p>The three labels on the right, <span class="ltr">abstracts / encodes / embodies</span>, name the connections: abstractions hide lower-level details, the engine encodes the storage model, and hardware physically represents the bytes. The application object and the disk layout don't need to have the same shape.</p>
 <div class="callout" data-en-example="example-ch3-1">
@@ -186,22 +179,20 @@
 </div>
   </div>
 
-  <h3><span class="fa">زبان کوئری اعلانی (Declarative) در برابر دستوری (Imperative)</span><span class="en">Declarative vs imperative query languages</span></h3>
-<div class="fa">
-<p>زبون اعلانی می‌گه چی می‌خوای؛ زبون دستوری قدم‌به‌قدم رسیدن رو مشخص می‌کنه. تو SQL معمولاً انتخاب روش اجرا رو می‌سپری به موتور دیتابیس — بسپر بهش، بلده.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-2">
-<p class="example-title"><b>مثال فنی: SQL نتیجه را می‌خواهد، نه حلقه را</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن هدف مشتری‌هایین که بیش از سه تا سفارش دارن.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا <code dir="ltr">GROUP BY customer_id HAVING COUNT(*) &gt; 3</code> شرط نتیجه رو می‌گه؛ optimizer می‌تونه نوع اسکن و تجمیع رو انتخاب کنه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس توی حلقهٔ دستوری ترتیب اجرا رو خودت تعیین می‌کنی؛ اعلانی بودن آزادی انتخاب طرح اجرا رو می‌ده به موتور — بگو چی می‌خوای، نه چطور.</p>
-</div>
-</div>
+  <h3><span class="zh">宣告式與命令式查詢語言</span><span class="en">Declarative vs imperative query languages</span></h3>
 
-  <div class="fa"><ul>
-    <li><b>اعلانی</b> (مثل SQL و Cypher و SPARQL و Datalog): می‌گی <b>چی</b> می‌خوای — چه الگویی، چه شرطی، چه مرتب‌سازی و جمعی — ولی نمی‌گی «چطور».</li>
-    <li><b>دستوری</b> (مثل Python و Java): باید الگوریتم و ترتیب کار رو خودت بنویسی — همه‌ش با توئه.</li>
-    <li>سود بزرگ اعلانی: جزئیات موتور کوئری قایم می‌مونه، پس بهینه‌ساز دیتابیس می‌تونه ایندکس و الگوریتم join رو عوض کنه — حتی کوئری رو موازی کنه — بدون اینکه یه خط از کد تو عوض بشه. مفته!</li>
-  </ul></div>
+
+  <div class="zh"><ul>
+<li><b>宣告式(declarative)</b>語言，包括 SQL、Cypher、SPARQL 和 Datalog，描述的是你想要<b>什麼</b>結果：模式、篩選條件、排序或計算。執行步驟則交給引擎。</li>
+<li><b>命令式(imperative)</b>程式碼，例如 Python 或 Java，則寫明演算法和步驟順序。</li>
+<li>這樣分開後，查詢最佳化器就有空間選擇索引(index)、更換聯結(join)演算法或平行執行，而不必改寫查詢。你描述結果，引擎選擇計畫。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-2">
+<p class="example-title"><b>範例：SQL 描述的是結果</b></p>
+<p data-example-part="setup"><b>情境：</b>你需要找出訂單超過三筆的顧客。</p>
+<p data-example-part="steps"><b>逐步說明：</b>條件 <code dir="ltr">GROUP BY customer_id HAVING COUNT(*) &gt; 3</code> 說明哪些群組符合資格。最佳化器可以決定如何掃描資料和計算數量。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>命令式迴圈指定了步驟，宣告式查詢則把執行計畫交給引擎。請把結果描述清楚。</p>
+</div></div>
   <div class="en"><ul>
 <li><b>Declarative</b> languages, including SQL, Cypher, SPARQL and Datalog, describe <b>what</b> result you want: a pattern, filter, sort order or calculation. You leave the execution steps to the engine.</li>
 <li><b>Imperative</b> code, such as Python or Java, spells out the algorithm and the order of the steps.</li>
@@ -217,17 +208,15 @@
 
 <!-- ============ SECTION 1 ============ -->
 <section id="s1">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۱</span><span class="en">1</span></span> <span class="fa">مدل رابطه‌ای در برابر مدل سندی</span><span class="en">Relational vs document model</span></h2>
+  <h2 class="reveal"><span class="secnum"><span class="zh">1</span><span class="en">1</span></span> <span class="zh">關聯式與文件模型</span><span class="en">Relational vs document model</span></h2>
 
-  <div class="fa">
-<p>تو مدل رابطه‌ای داده تو جدول‌ها و رابطهٔ بینشون نگه داشته می‌شه. تو مدل سندی اطلاعات مرتبط می‌تونه بره تو یه سند تودرتو — یه جا، یه تیکه.</p>
+  <div class="zh"><p>1970 年，Codd 提出把資料組織成<b>關聯(relation)</b>，在 SQL 中以資料表表示，列本身沒有固定順序。關聯式資料庫在 1980 年代中期已被廣泛使用，包括商業應用和分析。</p><p>網狀、階層式、物件和 XML 資料庫提供了其他模型；關聯式系統也納入了 XML、JSON 和圖的功能。2010 年代，<span class="ltr">NoSQL</span> 讓人注意到文件、彈性綱要(schema)和向外擴展，<span class="ltr">NewSQL</span> 則在保有關聯式保證的同時追求規模。這些做法為相關資料的表示方式提供了不同選擇。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-3">
-<p class="example-title"><b>مثال فنی: دو نمایش یک سابقهٔ شغلی</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن مریم با <code dir="ltr">person_id=17</code> توی شرکت <code dir="ltr">7</code> کار کرده.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا رابطه‌ای: یه ردیف توی <code dir="ltr">people</code> و یه ردیف توی <code dir="ltr">jobs</code> با کلید خارجی؛ سندی: آرایهٔ <code dir="ltr">jobs</code> داخل سند مریم.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس سند خوندن یه‌جای رزومه رو ساده می‌کنه؛ گزارش همهٔ کارمندهای شرکت ممکنه ایندکس و پردازش متفاوتی بخواد — هر مدل یه جا می‌درخشه.</p>
-</div>
-</div>
+<p class="example-title"><b>範例：一份工作，兩種表示法</b></p>
+<p data-example-part="setup"><b>情境：</b><code dir="ltr">person_id=17</code> 的 Maryam 曾在公司 <code dir="ltr">7</code> 工作。</p>
+<p data-example-part="steps"><b>逐步說明：</b>在關聯式模型中，<code dir="ltr">people</code> 存一列，<code dir="ltr">jobs</code> 存一列，以外鍵相連。在文件中，則把 <code dir="ltr">jobs</code> 陣列內嵌在 Maryam 的紀錄裡。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>文件讓讀取整份履歷變得簡單。要列出某公司的所有員工，則可能需要不同的索引(index)或查詢。兩種存取模式都要比較。</p>
+</div></div>
   <div class="en"><p>In 1970, Codd proposed organizing data into <b>relations</b>, represented as tables in SQL, with no inherent row order. Relational databases became widely used by the mid-1980s, including in business applications and analytics.</p><p>Network, hierarchical, object and XML databases offered other models. Relational systems also incorporated features for XML, JSON and graphs. In the 2010s, <span class="ltr">NoSQL</span> drew attention to documents, flexible schemas and scaling out, while <span class="ltr">NewSQL</span> pursued scale alongside relational guarantees. These approaches give you different options for representing related data.</p>
 <div class="callout" data-en-example="example-ch3-3">
 <p class="example-title"><b>Example: One job, two representations</b></p>
@@ -236,25 +225,22 @@
 <p><b>What this tells you:</b> The document makes reading the whole resume straightforward. Reporting on every employee of a company may need a different index or query. Compare both access patterns.</p>
 </div></div>
 
-  <h3 id="s1-1"><span class="fa">ناهماهنگی شیء-رابطه‌ای (Impedance Mismatch) و ORM</span><span class="en">Object-relational impedance mismatch and ORMs</span></h3>
-  <div class="fa">
-<p>ORM یه واسطه‌ست که شیءهای برنامه رو تبدیل می‌کنه به جدول و ردیف. کد زدن رو آسون‌تر می‌کنه، ولی فرق شکل شیء و جدول رو پاک نمی‌کنه — اختلاف سر جاشه.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-4">
-<p class="example-title"><b>مثال فنی: N+1 در صفحهٔ رزومه‌ها</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن ORM اول ۱۰۰ تا متقاضی رو با یه SQL می‌خونه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا دسترسی lazy به <code dir="ltr">person.jobs</code> برای هر متقاضی یه SQL جدا می‌زنه: مجموعاً ۱۰۱ تا کوئری! preload می‌تونه رابطه‌ها رو دسته‌ای بخونه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس کد کوتاه لزوماً مسیر کم‌هزینه نیست. تعداد query و دادهٔ برگردونده‌شده رو باید دید — ORM راحته، ولی مجانی نیست.</p>
-</div>
-</div>
+  <h3 id="s1-1"><span class="zh">物件關聯阻抗不匹配與 ORM</span><span class="en">Object-relational impedance mismatch and ORMs</span></h3>
+  <div class="zh"><p>應用程式碼常使用巢狀物件，關聯式資料庫則把列存放在互相連結的資料表中。在這兩種形狀之間轉換，就是<b>物件關聯阻抗不匹配(object-relational impedance mismatch)</b>，這個詞借自電子學。</p><p><span class="ltr">ORM</span>（例如 Hibernate 或 ActiveRecord）會處理大部分的轉換，省下樣板程式碼，但兩種模型的差異仍然重要：</p></div>
   <div class="en"><p>Application code often works with nested objects. A relational database stores rows linked across tables. Translating between those shapes is the <b>object-relational impedance mismatch</b>, a term borrowed from electronics.</p><p>An <span class="ltr">ORM</span>, such as Hibernate or ActiveRecord, handles much of that translation. It saves boilerplate, but the difference between the models still matters:</p></div>
-  <div class="fa"><ul>
-    <li>پیچیده‌ان و نمی‌تونن فرق دو تا مدل رو کامل قایم کنن.</li>
-    <li>فقط به درد OLTP می‌خورن؛ مهندس داده هنوز با نمایش رابطه‌ای زیری کار داره، پس طراحی اسکیما مهم می‌مونه.</li>
-    <li>تو سیستم‌های جورواجور (موتور جست‌وجو، گراف، NoSQL) معمولاً پشتیبانی ندارن.</li>
-    <li>اسکیمایی که تولید می‌کنن هم ممکنه حال کاربر مستقیم داده رو بگیره هم کند باشه — دو سر باخت.</li>
-    <li>راحت کوئری کند می‌سازن؛ مثال معروف: درد <b>N+1</b> — یه کوئری برای N تا نظر، بعد N تا کوئری جدا برای نویسندهٔ هر نظر،
-      در حالی که یه JOIN همون کار رو یه‌جا می‌کرد. کلاسیک!</li>
-  </ul></div>
+  <div class="zh"><ul>
+<li>ORM 會增加複雜度，也無法隱藏物件和資料表之間的所有差異。</li>
+<li>它們著重在 OLTP 應用程式碼。資料工程師和分析師仍會使用底層的關聯式表示，所以綱要(schema)設計很重要。</li>
+<li>支援範圍不一定包括搜尋引擎、圖資料庫和其他 NoSQL 系統。</li>
+<li>自動產生的綱要(schema)，對直接查詢資料的人可能很不順手，產生的查詢也可能很慢。</li>
+<li>留意 <b>N+1 問題</b>：一次查詢載入 N 則留言，接著再用 N 次查詢取得各自的作者。使用 JOIN 或預先載入(eager loading)可以一起取回相關資料。就算應用程式碼看起來很短，也要計算資料庫的來回次數。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-4">
+<p class="example-title"><b>範例：履歷列表的 N+1</b></p>
+<p data-example-part="setup"><b>情境：</b>ORM 用一次 SQL 查詢載入 100 位應徵者。</p>
+<p data-example-part="steps"><b>逐步說明：</b>延遲存取每位應徵者的 <code dir="ltr">person.jobs</code>，都會再執行一次查詢：總共 101 次。預先載入則可以分批取回相關紀錄。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>簡短的應用程式碼，不保證資料庫路徑便宜。請計算查詢次數和回傳的資料量。</p>
+</div></div>
   <div class="en"><ul>
 <li>ORMs add complexity and can't hide every difference between objects and tables.</li>
 <li>Their focus is OLTP application code. Data engineers and analysts still use the underlying relational representation, so schema design matters.</li>
@@ -269,21 +255,13 @@
 <p><b>What this tells you:</b> Short application code doesn't guarantee a cheap database path. Count queries and the data they return.</p>
 </div></div>
 
-  <h3><span class="fa">مدل سندی: رزومه به‌صورت یک درخت</span><span class="en">The document model: a resume as a tree</span></h3>
-  <div class="fa">
-<p>یه سند به درد داده‌ای می‌خوره که یه‌جا و تودرتو خونده می‌شه. این سادگی وقتی کم می‌شه که تیکه‌های سند بین خیلی‌ها مشترک باشه — اشتراک، دشمن سادگیه.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-5">
-<p class="example-title"><b>مثال فنی: Embedding تا کجا مناسب است؟</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن رزومه دو تا سابقهٔ شغلی داره و هر دو توی آرایهٔ <code dir="ltr">jobs</code> ذخیره‌ان.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا خوندن سند همهٔ رزومه رو میاره؛ اگه نام شرکت توی ۱۰ هزار رزومه کپی شده باشه، تغییر نام یعنی اصلاح همون ۱۰ هزار نسخه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس بخش‌های مال یه رزومه برای embedding خوبن؛ هویت مشترک شرکت معمولاً مرجع مستقل می‌خواد — کپی ارزونه، اصلاحش گرونه.</p>
-</div>
-</div>
+  <h3><span class="zh">文件模型：把履歷看成一棵樹</span><span class="en">The document model: a resume as a tree</span></h3>
+  <div class="zh"><p>以履歷為例：一個姓名、幾份工作、幾段學歷和幾種聯絡方式。這是一個經常整份讀取的巢狀結構。你可以把它拆到多張相關的資料表，也可以整份放在一個文件裡。</p></div>
   <div class="en"><p>Take a resume: one name, several jobs, several education entries and several contact details. That's a nested structure you often read as a whole. You can split it across related tables or keep it together in a document.</p></div>
-  <div class="fa"><ul>
-    <li><b>Shredding (تکه‌تکه کردن):</b> هر تیکه تو یه جدول جدا با کلید خارجی به جدول <code>users</code> — پخش و پلا.</li>
-    <li><b>Embedding (توکار کردن):</b> همه تو یه سند JSON — یه درخت یک‌به‌چند که دقیقاً همون شکل شیء تو کده.</li>
-  </ul></div>
+  <div class="zh"><ul>
+<li><b>拆解(shredding)：</b>每個部分放在自己的資料表，以外鍵指向 <code>users</code>。</li>
+<li><b>內嵌(embedding)：</b>把各部分放在一份 JSON 文件裡。這種一對多的巢狀樹，與應用程式的物件結構很接近。</li>
+</ul></div>
   <div class="en"><ul>
 <li><b>Shredding:</b> put each part in its own table, with foreign keys pointing to <code>users</code>.</li>
 <li><b>Embedding:</b> put the parts inside one JSON document. The nested one-to-many tree stays close to the application's object structure.</li>
@@ -301,11 +279,13 @@
   ],
   "contact_info": {"website": "https://barackobama.com"}
 }</pre>
-  <div class="fa"><p>
-    برگ برندهٔ سند: <b>locality</b> — هرچی برای نشون دادن یه پروفایل لازمه یه‌جاست و یه خوندن کافیه؛
-    تو مدل رابطه‌ای یا باید چند تا کوئری بزنی یا یه join چندطرفهٔ درهم‌وبرهم — هر دو حال‌گیری.
-    ولی اگه آیتم‌های مرتبط واقعاً «زیاد» باشن (مثلاً هزاران نظر زیر یه پست)، توکار کردن تو سند حال‌به‌هم‌زن می‌شه.
-  </p></div>
+  <div class="zh"><p>文件具有<b>區域性(locality)</b>：個人資料頁需要的欄位放在一起，一次讀取就能取得。若使用分開的關聯式資料表，就要透過多次查詢或多方聯結(join)組出這棵樹。</p><p>請檢查巢狀集合會長到多大。履歷裡放幾份工作很自然；一則貼文底下有數千則留言，內嵌就不方便得多。讀取一棵有界的樹，和管理一個不斷成長的集合，是兩回事。</p>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-5">
+<p class="example-title"><b>範例：內嵌在哪裡開始幫不上忙</b></p>
+<p data-example-part="setup"><b>情境：</b>一份履歷有兩份工作，都存在 <code dir="ltr">jobs</code> 陣列裡。</p>
+<p data-example-part="steps"><b>逐步說明：</b>讀取這份文件就能取得整份履歷。但如果某公司名稱被複製到 10,000 份履歷，公司改名就要更新 10,000 份副本。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>由一份履歷獨有的部分適合內嵌；共用的公司身分則常常值得獨立出來引用。選擇時要把更新成本算進去。</p>
+</div></div>
   <div class="en"><p>A document offers <b>locality</b>: the fields needed for a profile page sit together, so you can fetch them in one read. With separate relational tables, you'll assemble that tree through several queries or a multi-way join.</p><p>Check how large the nested collections can get. A few jobs fit naturally inside a resume. Thousands of comments under a post make embedding much less convenient. Reading one bounded tree and managing an ever-growing collection are different jobs.</p>
 <div class="callout" data-en-example="example-ch3-5">
 <p class="example-title"><b>Example: Where embedding stops helping</b></p>
@@ -316,32 +296,29 @@
 
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">مقایسه — تکه‌تکه کردن در برابر توکار کردن</span><span class="en">Comparison — shredding vs embedding</span></b>
-      <a class="open" href="diagrams/shredding-embedding.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">比較：拆解與內嵌</span><span class="en">Comparison — shredding vs embedding</span></b>
+      <a class="open" href="diagrams/shredding-embedding.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/shredding-embedding.html" title="Shredding versus embedding" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-<p>دو تا کارت رو بغل هم بخون. چپ (<span class="ltr">Shredding</span>): سه تا جدول کوچیک <span class="ltr">users</span> و <span class="ltr">positions</span> و <span class="ltr">education</span> که با کلید خارجی به هم گره خوردن؛ خوندن یعنی هر بار <span class="ltr">JOIN</span>، نوشتن یعنی هر بار یه ردیف. راست (<span class="ltr">Embedding</span>): یه سند JSON که همه‌چی توشه؛ خوندن یعنی یه جست‌وجو، نوشتن یعنی بازنویسی و کپی. جملهٔ پایین قانون انتخابه: درخت یک‌به‌چند رو توکار کن، تار چند‌به‌چند رو ارجاع بده — اینو قاب کن.</p></div>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>比較兩張卡片。左邊的 <span class="ltr">Shredding</span> 把履歷分散到 <span class="ltr">users</span>、<span class="ltr">positions</span> 和 <span class="ltr">education</span>，以外鍵相連。讀取時由 <span class="ltr">JOIN</span> 把各部分組合起來，個別的列可以單獨更新。</p><p>右邊的 <span class="ltr">Embedding</span> 把整棵樹放在一份 JSON 文件中，一次查找就能取回。更新在該文件內完成；至於複製到其他文件的共用資訊，則需要另外的更新流程。小型且專屬的集合適合內嵌；同一個實體被廣泛共用時，請使用引用。</p></div>
     <div class="en">
 <p>Compare the two cards. On the left, <span class="ltr">Shredding</span> spreads the resume across <span class="ltr">users</span>, <span class="ltr">positions</span> and <span class="ltr">education</span>, linked by foreign keys. A <span class="ltr">JOIN</span> brings the parts together at read time; an individual row can be updated separately.</p><p>On the right, <span class="ltr">Embedding</span> keeps the tree in one JSON document. A single lookup retrieves it. Updates work within that document, while any shared information copied into other documents needs its own update process. Embed a small owned collection; use references when the same entity is shared widely.</p></div>
   </div>
 
-  <h3 id="s1-2"><span class="fa">نرمال‌سازی در برابر نرمال‌زدایی</span><span class="en">Normalization vs denormalization</span></h3>
+  <h3 id="s1-2"><span class="zh">正規化(normalization)與反正規化</span><span class="en">Normalization vs denormalization</span></h3>
   <div class="callout">
-    <div class="tag"><span class="fa">ایدهٔ کلیدی</span><span class="en">Key idea</span></div>
-    <div class="fa">
-<p>نرمال‌سازی یعنی اطلاعات مشترک رو یه‌جا نگه داری و با شناسه بهش ارجاع بدی. نرمال‌زدایی یعنی برای آسون‌تر شدن خوندن، بخشی از داده رو تکرار کنی — کپی عمدی.</p>
+    <div class="tag"><span class="zh">核心概念</span><span class="en">Key idea</span></div>
+    <div class="zh"><p>存 <code>region_id</code>，而不是在每位使用者的紀錄中重複寫「Washington, DC」，這就是<b>正規化(normalization)</b>：把地區名稱放在一個權威的位置，用 ID 引用。可讀的名稱改變時，識別碼可以保持不變。</p><p><b>反正規化(denormalization)</b>則把這些可讀資訊複製到其他紀錄，讓讀取更簡單。如果這些副本要顯示目前的名稱，改名就必須更新每一份。先決定每份副本代表什麼，再決定如何更新。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-6">
-<p class="example-title"><b>مثال فنی: نشانیِ فعلی و نشانیِ تاریخی</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن نشانی فعلی مشتری توی جدول <code dir="ltr">customers</code> ـه؛ سفارش ۴۲ به نشانی زمان خرید نیاز داره.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا سفارش یه snapshot از نشانی ارسال نگه می‌داره؛ تغییر نشانی فعلی، سفارش تحویل‌شدهٔ قدیمی رو بازنویسی نمی‌کنه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس این تکرار داده عمدیه. هر کپی معنای زمانی جدا داره و نباید بی‌فکر با مرجع فعلی همگام بشه — تاریخ رو دستکاری نکن.</p>
-</div>
-</div>
+<p class="example-title"><b>範例：目前地址，還是歷史地址？</b></p>
+<p data-example-part="setup"><b>情境：</b>顧客目前的地址在 <code dir="ltr">customers</code>。訂單 42 需要的是下單當時使用的送貨地址。</p>
+<p data-example-part="steps"><b>逐步說明：</b>訂單保存了那個地址的快照(snapshot)。更改顧客目前的地址，不會改寫已送達舊訂單上的地址。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>這份副本是刻意保留的歷史資料，意義和目前地址不同，所以讓它保持同步反而會竄改歷史。</p>
+</div></div>
     <div class="en"><p>Store <code>region_id</code> instead of repeating “Washington, DC” in every user record. That's <b>normalization</b>: keep the region's name in one authoritative place and refer to it by ID. The identifier can stay stable when the readable name changes.</p><p><b>Denormalization</b> copies that readable information into other records to simplify reads. If those copies are meant to show the current name, a rename has to reach every copy. Decide what each copy means before deciding how to update it.</p>
 <div class="callout" data-en-example="example-ch3-6">
 <p class="example-title"><b>Example: Current address or historical address?</b></p>
@@ -350,15 +327,13 @@
 <p><b>What this tells you:</b> This copy is intentional historical data. It has a different meaning from the current address, so keeping it synchronized would change the history.</p>
 </div></div>
   </div>
-  <div class="fa"><table>
-    <thead><tr><th></th><th>نرمال‌شده (ID + join)</th><th>دنرمال‌شده (کپی متن)</th></tr></thead>
-    <tbody>
-      <tr><td>نوشتن</td><td>ارزون‌تر: فقط یه نسخه</td><td>گرون‌تر: چند تا نسخه برای به‌روز کردن</td></tr>
-      <tr><td>خواندن</td><td>کندتر: join می‌خواد</td><td>تندتر: join کمتر</td></tr>
-      <tr><td>سازگاری</td><td>خودکار، با تراکنش اتمی — خیالت راحت</td><td>اگه فرآیند وسط کار بمیره، ناسازگاری خطرت می‌کنه</td></tr>
-      <tr><td>نمونه</td><td>OLTP (هر دو تند بمونن)</td><td>سیستم تحلیلی (به‌روزش دسته‌ای)</td></tr>
-    </tbody>
-  </table></div>
+  <div class="zh"><table>
+<thead><tr><th></th><th>正規化（ID + 聯結(join)）</th><th>反正規化（複製的文字）</th></tr></thead><tbody>
+<tr><td>寫入</td><td>較便宜：更新一份</td><td>工作較多：更新多份副本</td></tr>
+<tr><td>讀取</td><td>需要聯結(join)或查找</td><td>預先準備好的查詢需要較少聯結</td></tr>
+<tr><td>一致性</td><td>由原子交易(transaction)更新權威紀錄</td><td>更新中途停下來，副本之間可能不一致</td></tr>
+<tr><td>例子</td><td>讀寫都要有效率的 OLTP</td><td>批次更新的分析</td></tr>
+</tbody></table></div>
   <div class="en"><table>
 <thead><tr><th></th><th>Normalized (ID + join)</th><th>Denormalized (copied text)</th></tr></thead><tbody>
 <tr><td>Writes</td><td>Cheaper: update one copy</td><td>More work: update multiple copies</td></tr>
@@ -367,14 +342,13 @@
 <tr><td>Example</td><td>OLTP with efficient reads and writes</td><td>Analytics with batch refreshes</td></tr>
 </tbody></table></div>
   <div class="callout">
-    <div class="tag"><span class="fa">نکته‌های ظریف</span><span class="en">Subtleties</span></div>
-    <div class="fa"><ul>
-      <li>نرمال‌زدایی رو مثل <b>دادهٔ مشتق‌شده</b> ببین (همون فصل ۱): یعنی باید یه فرآیند بسازی که کپی‌های اضافه رو به‌روز کنه — بی‌لوله قبول نیست.</li>
-      <li>درس شبکهٔ اجتماعی (فصل ۲): تایم‌لاین آمادهٔ X فقط <b>ID</b> پست و فرستنده رو نگه می‌داره، نه متن و تعداد لایک رو —
-        چون اونا تند عوض می‌شن. موقع خوندن این IDها رو «آبرسانی» می‌کنن (<span class="ltr">hydrating IDs</span>) که عملاً یه join تو کد برنامه‌ست.</li>
-      <li>نتیجهٔ مهم: «join موقع خوندن» ذاتاً ترمز مقیاس نیست؛ آبرسانی IDها قشنگ موازی می‌شه — نترس.</li>
-      <li>تصمیم نرمال‌زدایی همیشه بدیهی نیست: بعضی‌ها رو دنرمال کن، بعضی‌ها رو نرمال نگه دار؛ بستگی داره چی هر چند وقت عوض می‌شه و خوندن/نوشتن چقدر می‌ارزه.</li>
-    </ul></div>
+    <div class="tag"><span class="zh">細節</span><span class="en">Subtleties</span></div>
+    <div class="zh"><ul>
+<li>把反正規化(denormalization)的副本當成第 1 章所說的<b>衍生資料(derived data)</b>。如果副本代表目前的來源資料，就要有流程讓它保持最新。</li>
+<li>在第 2 章的社群網路例子中，預先準備的 X 時間軸保存貼文和發文者的 <b>ID</b>。文字和按讚數會變，所以在讀取時另外取得。解析這些引用，也就是<span class="ltr">ID 補水(hydrating IDs)</span>，是在應用程式碼中執行的聯結(join)。</li>
+<li>讀取時的聯結(join)不一定會妨礙擴展。獨立的 ID 查找可以平行執行，不過仍有成本。</li>
+<li>你可以複製某些欄位，其他則保持正規化(normalization)。請比較每個欄位的變動頻率，以及讀取它和更新其副本的成本。</li>
+</ul></div>
     <div class="en"><ul>
 <li>Treat denormalized copies as <b>derived data</b>, as in Chapter 1. If a copy represents current source data, give it a process that keeps it up to date.</li>
 <li>In the Chapter 2 social-network example, the prepared X timeline holds post and sender <b>IDs</b>. Text and like counts change, so they're fetched separately at read time. Resolving those references, or <span class="ltr">hydrating IDs</span>, is a join performed in application code.</li>
@@ -383,26 +357,22 @@
 </ul></div>
   </div>
 
-  <h3><span class="fa">یک‌به‌چند، چند‌به‌یک و چند‌به‌چند</span><span class="en">One-to-many, many-to-one and many-to-many</span></h3>
-<div class="fa">
-<p>نوع رابطه مشخص می‌کنه چند تا رکورد به چند تا رکورد دیگه وصل می‌شن. بهتره با نیاز واقعی بشناسیش، نه فقط با شکل نمودار — نمودار نقشه‌ست، نه خاک.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-7">
-<p class="example-title"><b>مثال فنی: کلید خارجی و جدول واسط</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن مشتری <code dir="ltr">17</code> دو تا سفارش <code dir="ltr">42</code> و <code dir="ltr">43</code> داره؛ هر سفارش چند تا کالا داره.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا <code dir="ltr">orders.customer_id</code> رابطهٔ چندبه‌یک رو می‌سازه؛ <code dir="ltr">order_items(order_id, product_id, qty)</code> سفارش و کالا رو چندبه‌چند می‌کنه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس هر قلم می‌تونه <code dir="ltr">qty</code> مخصوص همون رابطه داشته باشه؛ گذاشتنش فقط روی مشتری یا کالا معنای درستی نداره — qty مال رابطه‌ست، نه طرفین.</p>
-</div>
-</div>
+  <h3><span class="zh">一對多、多對一與多對多</span><span class="en">One-to-many, many-to-one and many-to-many</span></h3>
 
-  <div class="fa"><ul>
-    <li><b>یک‌به‌چند (one-to-few):</b> رزومه چند تا شغل داره — درخت مناسب مدل سندی، جفتشون مثل هم.</li>
-    <li><b>چند‌به‌یک:</b> خیلی‌ها تو یه منطقه زندگی می‌کنن → منطقه رو با ID ارجاع بده.</li>
-    <li><b>چند‌به‌چند:</b> یک نفر در چند سازمان کار کرده و هر سازمان چند نفر دارد → در رابطه‌ای با <b>جدول انجمنی</b> (join table)؛
-      در مدل سندی یا ارجاع به سند دیگر یا نگه‌داشتن ID در هر دو طرف (که خودش دنرمال‌شده و ناسازگاری‌ساز است).</li>
-    <li>راه‌حل تمیز: رابطه رو یه‌جا نگه دار و با <b>ایندکس ثانویه</b> رو هر دو ستون، جست‌وجو هر دو طرف رو تند کن.</li>
-    <li>محدودیت سند: نمی‌تونی به یه آیتم توکار مستقیم ارجاع بدی (باید بگی «آیتم دوم لیست positions کاربر ۲۵۱»)؛
-      و برای لیست‌هایی که کاربر جابه‌جاشون می‌کنه (مثل to-do)، آرایهٔ JSON خیلی طبیعی‌تر از شعبده‌های رابطه‌ایه.</li>
-  </ul></div>
+
+  <div class="zh"><p>關係類型描述的是多少筆紀錄連到多少筆其他紀錄。從實際的實體開始想：</p><ul>
+<li><b>一對少：</b>一份履歷只有幾份工作。文件可以把這棵樹放在一起。</li>
+<li><b>多對一：</b>許多人屬於同一個地區。以 ID 引用該地區。</li>
+<li><b>多對多：</b>一個人待過好幾個組織，每個組織也僱用過許多人。在關聯式模型中，由<b>關聯資料表(association table)</b>（也稱聯結(join)資料表）保存這些連結。文件也可以引用其他文件；但如果兩邊都存 ID 清單，就會產生需要協調的副本。</li>
+<li>每段關係只存一次，並在每個引用欄位加上<b>次級索引(secondary index)</b>，以支援雙向查找。</li>
+<li>如果文件外的東西必須引用內嵌項目，該項目就需要識別的方法。清單重新排序後，「使用者 251 職位清單中的第二項」就不可靠了。JSON 陣列本身帶有順序，這對使用者會重新排列的待辦清單很有用。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-7">
+<p class="example-title"><b>範例：外鍵與聯結(join)資料表</b></p>
+<p data-example-part="setup"><b>情境：</b>顧客 <code dir="ltr">17</code> 有訂單 <code dir="ltr">42</code> 和 <code dir="ltr">43</code>，每筆訂單包含好幾項商品。</p>
+<p data-example-part="steps"><b>逐步說明：</b>欄位 <code dir="ltr">orders.customer_id</code> 表示多筆訂單屬於一位顧客。資料表 <code dir="ltr">order_items(order_id, product_id, qty)</code> 以多對多關係連結訂單和商品。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>每個訂單項目都有自己的 <code dir="ltr">qty</code>。這個數量屬於特定的「訂單—商品」關係，而不是單獨屬於顧客或商品。</p>
+</div></div>
   <div class="en"><p>Relationship types describe how many records connect to how many others. Start with the actual entities:</p><ul>
 <li><b>One-to-few:</b> a resume has a handful of jobs. A document can keep that tree together.</li>
 <li><b>Many-to-one:</b> many people share one region. Refer to the region by ID.</li>
@@ -416,46 +386,30 @@
 <p><b>Walk through it:</b> The field <code dir="ltr">orders.customer_id</code> represents many orders belonging to one customer. The table <code dir="ltr">order_items(order_id, product_id, qty)</code> links orders and products in a many-to-many relationship.</p>
 <p><b>What this tells you:</b> Each order item has its own <code dir="ltr">qty</code>. That quantity belongs to the particular order-product relationship, rather than to the customer or product alone.</p>
 </div></div>
-  <h3 id="s1-5"><span class="fa">نمودار ER — اسکیمای رابطه‌ای رزومه</span><span class="en">ER diagram — the resume's relational schema</span></h3>
+  <h3 id="s1-5"><span class="zh">ER 圖：履歷的關聯式綱要</span><span class="en">ER diagram — the resume's relational schema</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار ER — موجودیت‌ها، کلیدهای خارجی و جدولِ انجمنی</span><span class="en">ER diagram — entities, foreign keys and the association table</span></b>
-      <a class="open" href="diagrams/resume-schema.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">ER 圖：實體、外鍵與關聯資料表</span><span class="en">ER diagram — entities, foreign keys and the association table</span></b>
+      <a class="open" href="diagrams/resume-schema.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/resume-schema.html" title="Resume ER schema" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-
-    <p>
-      این نمودار ER همون رزومهٔ نمودار قبلی رو تو مدل رابطه‌ای نشون می‌ده. از جعبهٔ وسط سمت چپ شروع کن:
-      <span class="ltr">«users»</span> با زیرنویسِ «PK user_id, name, FK region_id». سه تا فلش «1..N» ازش میاد بیرون: به <span class="ltr">«positions»</span> بالا، <span class="ltr">«education»</span> وسط و <span class="ltr">«contact_info»</span> پایین. یعنی هر کاربر تو هرکدوم چند تا ردیف داره — همون درخت یک‌به‌چند که تو JSON توکار می‌شد.
-    </p>
-    <p>
-      حالا فلش چین‌چین «N..1» رو از users دنبال کن که می‌رسه به <span class="ltr">«regions»</span> می‌رود (برچسبِ «normalized»):
-      خیلی‌ها تو یه منطقه‌ان، ولی اسم منطقه فقط یه‌جا ذخیره می‌شه. به‌جای متن تکراری ID می‌ذاریم و موقع نمایش یه lookup یا join اضافه می‌دیم.
-    </p>
-    <p>
-      سمت راست، <span class="ltr">«positions»</span> با فلش «N..1» به <span class="ltr">«organizations»</span> وصله
-      (برچسب «entity»، زیرنویس «PK org_id, name, logo_url»). این همون تصمیم نرمال‌سازیه: اگه لوگوی سازمان عوض بشه، فقط یه ردیف عوض می‌شه. و اگه دقیق‌تر نگاه کنی، بین users و organizations عملاً رابطهٔ <b>چند‌به‌چند</b> داریم که همون جدول positions می‌سازدش: هر ردیف positions یه user_id رو گره می‌زنه به یه org_id.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>從中間偏左的 <span class="ltr">“users”</span> 開始，標示為 “PK user_id, name, FK region_id”。它的三支 “1..N” 箭頭通往 <span class="ltr">“positions”</span>、<span class="ltr">“education”</span> 和 <span class="ltr">“contact_info”</span>。一位使用者在每張表中都可以有多列。這就是 JSON 文件可以內嵌的那棵樹。</p><p>沿著虛線的 “N..1” 箭頭走到標記為 “normalized” 的 <span class="ltr">“regions”</span>。許多使用者共用一個地區，而地區名稱只存一次。要顯示名稱，就多一次查找或聯結(join)。</p><p>右邊的 <span class="ltr">“positions”</span> 透過 “N..1” 指向 <span class="ltr">“organizations”</span>，標示為 “entity” 和 “PK org_id, name, logo_url”。更換組織的標誌只要更新一列。positions 資料表也以<b>多對多</b>關係連結使用者和組織：每一列把一個 user_id 和一個 org_id 關聯起來。</p></div>
     <div class="en">
 <p>Begin with <span class="ltr">“users”</span> near the middle left, labelled “PK user_id, name, FK region_id”. Its three “1..N” arrows lead to <span class="ltr">“positions”</span>, <span class="ltr">“education”</span> and <span class="ltr">“contact_info”</span>. A user can own several rows in each table. This is the tree a JSON document could embed.</p><p>Follow the dashed “N..1” arrow to <span class="ltr">“regions”</span>, tagged “normalized”. Many users share a region, while its name is stored once. Displaying that name adds a lookup or join.</p><p>On the right, <span class="ltr">“positions”</span> points through “N..1” to <span class="ltr">“organizations”</span>, labelled “entity” and “PK org_id, name, logo_url”. Changing an organization's logo updates one row. The positions table also links users and organizations in a <b>many-to-many</b> relationship: each row associates a user_id with an org_id.</p></div>
   </div>
 
-  <h3 id="s1-3"><span class="fa">اسکیمای تحلیلی: Star، Snowflake و OBT</span><span class="en">Analytic schemas: star, snowflake and OBT</span></h3>
-  <div class="fa">
-<p>تو مدل تحلیلی، جدول واقعیت رویدادها و مقدارها رو نگه می‌داره و جدول‌های بُعد ویژگی‌های توصیفی رو. اینکه این اطلاعات رو چقدر جدا کنی یا بچسبونی، شکل اسکیما رو تعیین می‌کنه — سلیقه‌ست، ولی سلیقهٔ مهم.</p>
+  <h3 id="s1-3"><span class="zh">分析用綱要(schema)：星狀、雪花與 OBT</span><span class="en">Analytic schemas: star, snowflake and OBT</span></h3>
+  <div class="zh"><p>製作銷售報表時，從你要計算的事件開始。在<b>星狀綱要(star schema)</b>中，中央的<b>事實資料表(fact table)</b>（例如 <code>fact_sales</code>）每列儲存一個購買事件。欄位保存價格、成本等量值，以及指向<b>維度資料表(dimension table)</b>的引用。</p><p>維度描述誰、什麼、哪裡和何時：<code>dim_product</code> 保存 SKU、品牌和類別；<code>dim_store</code> 描述門市；<code>dim_date</code> 可以標示日期和假日。要依商品類別統計假日銷售，就把事實和這些維度聯結(join)。環繞在事實資料表周圍的表，讓整個配置呈現星形。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-8">
-<p class="example-title"><b>مثال فنی: Fact و dimension روی یک فروش</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن قلم فروش شامل <code dir="ltr">product_id=7, store_id=3, amount=200</code> ـه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا جدول fact مبلغ و کلیدها رو داره؛ dimension محصول نام و دسته‌بندی رو می‌ده؛ join برای جمع فروش به تفکیک دسته اجرا می‌شه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس توی OBT نام دسته توی ردیف‌های فروش تکرار می‌شه؛ خوندن ساده‌تر می‌شه ولی تغییر و معنای تاریخچه باید مدیریت بشه — راحتی حالا، بدهی بعداً.</p>
-</div>
-</div>
+<p class="example-title"><b>範例：一筆銷售的事實與維度</b></p>
+<p data-example-part="setup"><b>情境：</b>一筆銷售項目包含 <code dir="ltr">product_id=7, store_id=3, amount=200</code>。</p>
+<p data-example-part="steps"><b>逐步說明：</b>事實資料表保存金額和引用鍵，商品維度提供名稱和類別。把兩者聯結(join)，就能依類別加總銷售額。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>OBT 會在銷售列中重複類別。這能簡化讀取，但你仍要決定更新和歷史意義該如何處理。</p>
+</div></div>
   <div class="en"><p>For a sales report, start with the event you want to count. In a <b>star schema</b>, a central <b>fact table</b>, such as <code>fact_sales</code>, stores one purchase event per row. Columns hold measures such as price and cost, plus references to <b>dimension tables</b>.</p><p>The dimensions describe the who, what, where and when: <code>dim_product</code> holds SKU, brand and category; <code>dim_store</code> describes the store; <code>dim_date</code> can identify dates and holidays. To report holiday sales by product category, join the facts to those dimensions. The tables around the fact table give the layout its star shape.</p>
 <div class="callout" data-en-example="example-ch3-8">
 <p class="example-title"><b>Example: Facts and dimensions for one sale</b></p>
@@ -463,12 +417,12 @@
 <p><b>Walk through it:</b> The fact table holds the amount and reference keys. A product dimension supplies its name and category. Join them to total sales by category.</p>
 <p><b>What this tells you:</b> An OBT repeats the category in sales rows. That can simplify reading, but you still need to decide how updates and historical meanings work.</p>
 </div></div>
-  <div class="fa"><ul>
-    <li><b>Snowflake:</b> بعدها می‌شکنن به زیربعد (برند و دسته جدول جدا) — نرمال‌تر، ولی تحلیلگر با star راحت‌تره.</li>
-    <li><b>OBT (One Big Table):</b> جدول‌های بعد کلاً حذف و اطلاعاتشون تا می‌شه تو ستون‌های دنرمال — جای بیشتر، گاهی کوئری تندتر.</li>
-    <li>دادهٔ تاریخی اغلب از به‌روزرسانی‌های مکرر وضعیت فعلی OLTP دوری می‌کنه؛ ولی هنوز باید مشخص کنی هر فیلد «مقدار در لحظه» است یا «مقدار فعلی» — مثال فروش نشون می‌ده چرا این کپی‌ها رفتار متفاوت می‌خوان.</li>
-    <li>جدول واقعیت می‌تونه پتابایتی بشه؛ چون هر رویداد رو جدا نگه می‌دارن، بعداً دستت برای تحلیل بازتره.</li>
-  </ul></div>
+  <div class="zh"><ul>
+<li><b>雪花(snowflake)：</b>把維度再拆成相關的子維度，例如品牌和類別各自一張表。這樣更正規化(normalization)；星狀則讓分析師的聯結(join)更簡單。</li>
+<li><b>OBT（One Big Table，一張大表）：</b>把維度資訊折進單一資料表的反正規化(denormalization)欄位。它占用更多空間，但能讓某些查詢更簡單或更快。</li>
+<li>歷史事件資料通常不像 OLTP 那樣需要反覆更新目前狀態。但仍要決定某個欄位代表「當時的值」還是「目前的值」。銷售的例子說明了為什麼這些副本需要不同的處理。</li>
+<li>事實資料表可能成長到 PB 等級。保留個別事件，比只保留彙總為未來的分析留下更多可能。</li>
+</ul></div>
   <div class="en"><ul>
 <li><b>Snowflake:</b> split dimensions into related sub-dimensions, such as separate brand and category tables. This is more normalized; a star keeps the analyst's joins simpler.</li>
 <li><b>OBT (One Big Table):</b> fold dimension information into denormalized columns on one table. It uses more space and can simplify or speed up some queries.</li>
@@ -476,24 +430,21 @@
 <li>A fact table can grow to petabytes. Keeping individual events leaves more options for future analysis than retaining only an aggregate.</li>
 </ul></div>
 
-  <h3 id="s1-4"><span class="fa">Schema-on-Read در برابر Schema-on-Write + نمودار ۱</span><span class="en">Schema-on-read vs schema-on-write + Diagram 1</span></h3>
-<div class="fa">
-<p>تو schema-on-write، داده قبل ذخیره با ساختار موردانتظار چک می‌شه. تو schema-on-read، بخش بیشتری از تفسیر و بررسی ساختار موقع خوندن انجام می‌شه؛ دادهٔ سندی هم الزاماً بی‌ساختار نیست — بی‌قانون نیست، دیرقانونه.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-9">
-<p class="example-title"><b>مثال فنی: اعتبارسنجی در نوشتن یا خواندن</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن منبعی <code dir="ltr">age=&quot;unknown&quot;</code> می‌فرسته، ولی گزارش میانگین سن عدد می‌خواد.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا schema-on-write می‌تونه رکورد نامعتبر رو همون ورود رد کنه؛ schema-on-read فایل خام رو می‌پذیره و موقع تحلیل خطا یا مقدار نامعلوم رو مدیریت می‌کنه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس نبود schema موقع ذخیره، نیاز به تفسیر و اعتبارسنجی رو حذف نمی‌کنه؛ فقط جاش عوض می‌شه — صورت‌حساب همیشه میاد، فقط دیرتر.</p>
-</div>
-</div>
+  <h3 id="s1-4"><span class="zh">讀取時綱要(schema)與寫入時綱要 + 圖 1</span><span class="en">Schema-on-read vs schema-on-write + Diagram 1</span></h3>
 
-  <div class="fa"><ul>
-    <li><b>schema-on-write</b> (رابطه‌ای سنتی): اسکیما صریحه و دیتابیس موقع نوشتن تضمین می‌کنه داده مطابق اون باشه — مثل type checking ایستا، سخت‌گیر.</li>
-    <li><b>schema-on-read</b> (سند): هیچ اسکیمایی اجرا نمی‌شه و ساختار فقط موقع خوندن تفسیر می‌شه — مثل type checking پویا، راحت. واژهٔ «schemaless» گول‌زننده‌ست چون کد خواننده همیشه یه ساختاری رو فرض می‌کنه.</li>
-    <li>موقع تغییر قالب (مثلاً نصف کردن نام کامل به نام و نام خانوادگی): تو سند، کد برنامه باید با سندهای قدیمی بسازه؛
-      تو رابطه‌ای، مهاجرت (<span class="ltr">ALTER TABLE</span> + <span class="ltr">UPDATE</span>) که رو جدول بزرگ کنده — قهوه‌ت رو بخور.</li>
-    <li>schema-on-read وقتی به درد می‌خوره که ساختار داده ناهمگون باشه یا سیستم‌های بیرونی تعیینش کنن.</li>
-  </ul></div>
+
+  <div class="zh"><ul>
+<li><b>寫入時綱要(schema-on-write)：</b>傳統的關聯式做法，明確宣告綱要，並在寫入時檢查資料。可以把它比作靜態型別檢查。</li>
+<li><b>讀取時綱要(schema-on-read)：</b>讀取者在使用資料時才解讀儲存的結構，類似動態型別檢查。文件資料可能採用這種方式。「無綱要(schemaless)」這個說法會誤導人：讀取者仍然期待某種形狀。</li>
+<li>假設全名要拆成名和姓。文件的讀取者可能要同時處理新舊兩種格式。關聯式遷移可以使用 <span class="ltr">ALTER TABLE</span> 和 <span class="ltr">UPDATE</span>；更改一張大表可能要花不少工夫。</li>
+<li>當輸入的結構混雜，或格式由外部系統決定時，讀取時綱要(schema)很有用。它把解讀和驗證的工作移到讀取端，但工作仍然得做。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-9">
+<p class="example-title"><b>範例：寫入時驗證，還是讀取時驗證</b></p>
+<p data-example-part="setup"><b>情境：</b>來源送來 <code dir="ltr">age=&quot;unknown&quot;</code>，但平均年齡報表需要數字。</p>
+<p data-example-part="steps"><b>逐步說明：</b>寫入時綱要(schema)可以在無效紀錄抵達時拒絕它；讀取時綱要則可以保留原始輸入，在分析時處理錯誤或未知值。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>略過儲存時的綱要(schema)檢查，並不會免除解讀或驗證；那份工作由讀取者承擔。</p>
+</div></div>
   <div class="en"><ul>
 <li><b>Schema-on-write:</b> the traditional relational approach states the schema explicitly and checks data when it's written. Think of the comparison with static type checking.</li>
 <li><b>Schema-on-read:</b> readers interpret the stored structure when they use it, similar to dynamic type checking. Document data may be handled this way. “Schemaless” is misleading: the reader still expects a shape.</li>
@@ -509,99 +460,43 @@
 
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار ۱ · Architecture — یک رزومه، دو مدل داده</span><span class="en">Diagram 1 · Architecture — one resume, two data models</span></b>
-      <a class="open" href="diagrams/resume-models.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">圖 1 · 架構圖：一份履歷，兩種資料模型</span><span class="en">Diagram 1 · Architecture — one resume, two data models</span></b>
+      <a class="open" href="diagrams/resume-models.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/resume-models.html" title="One resume, two data models" loading="lazy"></iframe>
   </div>
 
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار ۱</span><span class="en">Teacher narration of Diagram 1</span></div>
-    <div class="fa">
-
-
-    <p>
-      بزن بریم این نمودار رو با هم قدم‌به‌قدم بخونیم. اول چشمت می‌افته به نیمهٔ بالای شکل:
-      جعبهٔ <span class="ltr">«Profile Page (SQL)»</span> با توضیح «fetch full resume». از بغل راست همین جعبه سه تا فلش اومده بیرون.
-    </p>
-    <p>
-      فلش اول، پررنگ، با برچسب <span class="ltr">«query + join»</span> می‌رسه به جدول <span class="ltr">users</span>؛
-      دو تا فلش بعدی هر دو یه برچسب دارن <span class="ltr">«join on user_id»</span> و می‌رن به جدول‌های <span class="ltr">positions</span> و <span class="ltr">education</span>. یعنی برای ساختن یه صفحهٔ رزومه باید سه تا جدول رو بغل هم بیاری.
-    </p>
-    <p>
-      حالا فلش چین‌چین <span class="ltr">«resolve ID»</span> رو دنبال کن: از جدول <span class="ltr">users</span> به جدول <span class="ltr">regions</span> می‌ره که برچسب کنارش <span class="ltr">normalized</span> ـه. این همون نرمال‌سازیه: مقدار <code>region_id</code> که برای آدم بی‌معنیه، این‌جا تبدیل می‌شه به اسم قابل خوندن.
-    </p>
-    <p>
-      برو نیمهٔ پایین شکل. این‌جا جعبهٔ <span class="ltr">«Profile Page (JSON)»</span> فقط یه فلش پررنگ داره: <span class="ltr">«single read»</span> که مستقیم می‌رسه به <span class="ltr">«Profile Document»</span>؛ سندی که زیرنویسش <span class="ltr">«positions + education inside»</span> ـه و برچسبش <span class="ltr">«one read»</span>. تنها فلش چین‌چین این نیمه <span class="ltr">«by region_id»</span> ـه که می‌ره به <span class="ltr">regions collection</span>.
-    </p>
-    <p>
-      درس شکل تو همین تضاده: بالا چند تا کوئری و join برای بازسازی یه درخت، پایین یه خوندن — ولی بهای پایین، تکرار داده و درد به‌روز کردن کپی‌هاست.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">圖 1 的老師旁白</span><span class="en">Teacher narration of Diagram 1</span></div>
+    <div class="zh">
+<p>先看上半部：<span class="ltr">“Profile Page (SQL)”</span> 需要 “fetch full resume”。三支箭頭把它連到各個儲存的部分。</p><p>粗線的 <span class="ltr">“query + join”</span> 箭頭到達 <span class="ltr">users</span>。接下來兩支標示為 <span class="ltr">“join on user_id”</span>，到達 <span class="ltr">positions</span> 和 <span class="ltr">education</span>。組合履歷要結合這三張資料表的資訊。</p><p>虛線的 <span class="ltr">“resolve ID”</span> 箭頭從 <span class="ltr">users</span> 通往標記為 <span class="ltr">normalized</span> 的 <span class="ltr">regions</span>。它把 <code>region_id</code> 解析成可讀的地區名稱。有了這個引用，就不必把名稱複製到每一列使用者。</p><p>下半部的 <span class="ltr">“Profile Page (JSON)”</span> 走 <span class="ltr">“single read”</span> 路徑到 <span class="ltr">“Profile Document”</span>。它的標籤 <span class="ltr">“positions + education inside”</span> 和 <span class="ltr">“one read”</span> 說明了巢狀部分為什麼能一起取得。虛線的 <span class="ltr">“by region_id”</span> 箭頭仍指向共用地區所在的 <span class="ltr">regions collection</span>。</p><p>比較兩邊的工作：SQL 的樹要靠聯結(join)組出來，JSON 的樹則已經放在一起。兩種設計都可以保留正規化(normalization)的引用。如果選擇複製共用欄位，就要把保持副本最新的成本算進去。</p></div>
     <div class="en">
 <p>Look at the top half first: <span class="ltr">“Profile Page (SQL)”</span> needs to “fetch full resume”. Three arrows connect it to the stored parts.</p><p>The bold <span class="ltr">“query + join”</span> arrow reaches <span class="ltr">users</span>. The next two, labelled <span class="ltr">“join on user_id”</span>, reach <span class="ltr">positions</span> and <span class="ltr">education</span>. Building the resume combines information from those three tables.</p><p>The dashed <span class="ltr">“resolve ID”</span> arrow goes from <span class="ltr">users</span> to <span class="ltr">regions</span>, tagged <span class="ltr">normalized</span>. This resolves <code>region_id</code> into a readable region name. The reference saves you from copying the name into every user row.</p><p>In the lower half, <span class="ltr">“Profile Page (JSON)”</span> takes a <span class="ltr">“single read”</span> path to <span class="ltr">“Profile Document”</span>. Its labels, <span class="ltr">“positions + education inside”</span> and <span class="ltr">“one read”</span>, show why the nested parts arrive together. The dashed <span class="ltr">“by region_id”</span> arrow still points to the <span class="ltr">regions collection</span> for the shared region.</p><p>Compare the work: joins assemble the SQL tree, while the JSON tree is already grouped. References can remain normalized in either design. If you choose to duplicate shared fields, include the cost of keeping those copies current.</p></div>
   </div>
 
-  <h3 id="s1-6"><span class="fa">نمودار کلاس/ER — یک رزومه، سه شکل</span><span class="en">Class/ER diagram — one resume, three shapes</span></h3>
-  <div class="fa"><p>
-    تا اینجا هر مدل رو جدا دیدیم. حالا هر سه رو با زبون نمودار کلاس/ER بغل هم بذار تا فرق <b>شکل داده</b> یه‌جا معلوم بشه: تو مدل رابطه‌ای با «موجودیت + کلید خارجی + کاردینالیتی» طرفی، تو مدل سندی با «یه درخت تودرتو»، و تو مدل گرافی با «گره + یال خاصیت‌دار». تو گراف، همون رزومه یعنی شخص و شرکت و شهر به‌عنوان گره و اشتغال به‌عنوان یالی با ویژگی <span class="ltr">since</span>. همون اطلاعات، سه شکل — و هر شکل یه دسته کوئری رو ارزون می‌کنه. انتخاب با توئه.
-  </p></div>
+  <h3 id="s1-6"><span class="zh">類別／ER 圖：一份履歷，三種形狀</span><span class="en">Class/ER diagram — one resume, three shapes</span></h3>
+  <div class="zh"><p>把三種模型並排，比較<b>資料的形狀</b>。關聯式儲存使用實體、外鍵和基數；文件使用巢狀的樹；圖使用節點和可以帶有屬性的關係。以這份履歷來說，人、公司和城市成為節點，受僱關係成為帶有 <span class="ltr">since</span> 的邊。事實可以相同，但不同的問題會變得更容易表達和回答。</p></div>
   <div class="en"><p>Put the three models side by side and compare the <b>shape of the data</b>. Relational storage uses entities, foreign keys and cardinalities. A document uses a nested tree. A graph uses nodes and relationships that can hold properties; for this resume, person, company and city become nodes, and employment becomes an edge carrying <span class="ltr">since</span>. The facts can be the same while different questions become easier to express and answer.</p></div>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار کلاس/ER — یک رزومه، سه شکل: Relational · Document · Graph</span><span class="en">Class/ER diagram — one resume, three shapes: Relational · Document · Graph</span></b>
-      <a class="open" href="diagrams/three-data-models-uml.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">類別／ER 圖：一份履歷，三種形狀：關聯式 · 文件 · 圖</span><span class="en">Class/ER diagram — one resume, three shapes: Relational · Document · Graph</span></b>
+      <a class="open" href="diagrams/three-data-models-uml.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/three-data-models-uml.html" title="One resume, three data models, class and ER notation" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-
-    <p>
-      شکل سه تا پنل داره و اسم هر پنل بالاشه. تو پنل چپ — <span class="ltr">«A · Relational: tables + foreign keys»</span> —
-      دو تا جعبهٔ کلاس‌مانند می‌بینی. جعبهٔ بالا <span class="ltr">«person»</span> ـه با سه تا ویژگی:
-      <span class="ltr">«person_id      PK»</span>، <span class="ltr">«first_name»</span> و <span class="ltr">«last_name»</span>.
-      جعبهٔ پایین <span class="ltr">«job»</span> ـه با <span class="ltr">«job_id         PK»</span>،
-      <span class="ltr">«person_id      FK»</span>، <span class="ltr">«title»</span> و <span class="ltr">«start_date»</span>.
-      بین این دو، یه خط عمودی با لوزی ترکیب سرش می‌بینی و دو تا برچسب کاردینالیتی:
-      <span class="ltr">«1»</span> بغل person و <span class="ltr">«0..*»</span> بغل job — یعنی هر شخص صفر یا چند تا شغل داره و هر شغل مال یه شخصه؛
-      برچسب <span class="ltr">«person_id»</span> رو خط، همون کلید خارجیه.
-    </p>
-    <p>
-      پنل وسط — <span class="ltr">«B · Document: one self-contained tree»</span> — یه جعبهٔ گنده داره:
-      <span class="ltr">«resume  (one JSON document)»</span> با ویژگی‌های <span class="ltr">«_id»</span>،
-      <span class="ltr">«name»</span> و بعد آرایه‌های تودرتو: <span class="ltr">«jobs: [ { title, start_date }, … ]»</span>،
-      <span class="ltr">«education: [ ... ]»</span> و <span class="ltr">«skills: [ ... ]»</span>.
-      زیرش، جعبهٔ کوچیک <span class="ltr">«job (embedded, not a table)»</span> با ویژگی‌های
-      <span class="ltr">«title»</span> و <span class="ltr">«start_date»</span> نشسته و لوزی ترکیب با برچسب <span class="ltr">«1»</span> و <span class="ltr">«0..* embedded»</span> اون رو به سند وصل می‌کنه. یعنی این‌جا job جدول جدا نیست؛ تو همون سند جا گرفته و خوندن رزومه فقط یه خوندنه.
-    </p>
-    <p>
-      پنل راست — <span class="ltr">«C · Graph: nodes and relationships are first-class»</span> — سه تا جعبهٔ گره داری:
-      <span class="ltr">«(:Person)»</span> با ویژگی‌های <span class="ltr">«name»</span> و <span class="ltr">«born»</span>،
-      <span class="ltr">«(:Company)»</span> با <span class="ltr">«name»</span> و <span class="ltr">«industry»</span>،
-      و <span class="ltr">«(:City)»</span> با <span class="ltr">«name»</span> و <span class="ltr">«country»</span>.
-      سه تا فلش سبز بینشونه: از Person به Company با برچسب <span class="ltr">«[:WORKS_AT {since}]»</span>،
-      از Person به City با <span class="ltr">«[:LIVES_IN]»</span> و از Company به City با <span class="ltr">«[:LOCATED_IN]»</span>.
-      دقت کن برچسب اول یه ویژگی هم داره: <span class="ltr">«{since}»</span> — یال خودش می‌تونه داده داشته باشه، چیزی که تو کلید خارجی ساده جاش نیست.
-    </p>
-    <p>
-      حالا زیر هر پنل سه خط توضیح کوتاه رو بخون. پنل A: «هر ردیف یه چیزه؛ ارجاع‌ها باید معتبر بمونن» و «نشون دادن رزومه یعنی JOIN موقع خوندن». پنل B: «همهٔ فیلدهای یه کاربر بغل همن — بدون join» ولی «denormalization یعنی تکرار داده چند جا». پنل C: «رابطه‌ها دادهٔ خودشون رو دارن» و «خرج کوئری به گشتن بستگی داره، نه به schema». و خط پایین کل شکل نتیجه می‌گیره: همون اطلاعات، سه شکل — مدل تعیین می‌کنه کدوم دسترسی ارزونه و کدوم تراکنش یا تکرار داده می‌خواد.
-    </p>
-    <p>
-      درس شکل: «ناهماهنگی شیء-رابطه‌ای» دقیقاً همین شکاف بین جعبه‌های پنل A و شیء تو کد برنامه‌ست. مدل سندی با جا دادن کل درخت تو یه سند حلش می‌کنه — ولی بهاش رو موقع به‌روز کردن داده‌های تکراری می‌دی. مدل گرافی هم وقتی می‌بره که سؤال تو اساساً دربارهٔ «کی به چی وصله» باشه؛ انتخاب رو با همون سؤال تنظیم کن.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>從左邊的 <span class="ltr">“A · Relational: tables + foreign keys”</span> 開始。<span class="ltr">“person”</span> 方塊列出 <span class="ltr">“person_id PK”</span>、<span class="ltr">“first_name”</span> 和 <span class="ltr">“last_name”</span>。<span class="ltr">“job”</span> 方塊列出 <span class="ltr">“job_id PK”</span>、<span class="ltr">“person_id FK”</span>、<span class="ltr">“title”</span> 和 <span class="ltr">“start_date”</span>。兩者之間帶有組合菱形的線，在 person 端標示 <span class="ltr">“1”</span>，在 job 端標示 <span class="ltr">“0..*”</span>。一個人可以有零份或多份工作，每份工作屬於一個人。<span class="ltr">“person_id”</span> 標籤指出外鍵。</p><p>中間的 <span class="ltr">“B · Document: one self-contained tree”</span> 包含 <span class="ltr">“resume (one JSON document)”</span>。它的欄位是 <span class="ltr">“_id”</span>、<span class="ltr">“name”</span>、<span class="ltr">“jobs: [ { title, start_date }, … ]”</span>、<span class="ltr">“education: [ ... ]”</span> 和 <span class="ltr">“skills: [ ... ]”</span>。下方的 <span class="ltr">“job (embedded, not a table)”</span> 有 <span class="ltr">“title”</span> 和 <span class="ltr">“start_date”</span>。組合菱形以及標籤 <span class="ltr">“1”</span> 和 <span class="ltr">“0..* embedded”</span> 表示這些工作就在履歷文件裡。這次讀取不需要聯結(join)另一張 job 資料表。</p><p>右邊的 <span class="ltr">“C · Graph: nodes and relationships are first-class”</span> 有三種節點：<span class="ltr">“(:Person)”</span> 帶有 <span class="ltr">“name”</span> 和 <span class="ltr">“born”</span>，<span class="ltr">“(:Company)”</span> 帶有 <span class="ltr">“name”</span> 和 <span class="ltr">“industry”</span>，<span class="ltr">“(:City)”</span> 帶有 <span class="ltr">“name”</span> 和 <span class="ltr">“country”</span>。它們的箭頭是 <span class="ltr">“[:WORKS_AT {since}]”</span>、<span class="ltr">“[:LIVES_IN]”</span> 和 <span class="ltr">“[:LOCATED_IN]”</span>。留意 <span class="ltr">“{since}”</span>：受僱關係本身保存了開始日期。單純的外鍵無法保存這個屬性，但關聯式的關聯列可以。</p><p>面板下方的註記比較了成本。關聯式的列使用引用和讀取時的 JOIN；文件把一位使用者的樹放在一起，但複製的共用欄位需要更新；圖讓關係和走訪變得明確，查詢成本取決於走過的路徑和資料。</p><p>物件與關聯的不匹配，就是分開的列和應用程式巢狀物件之間的落差。文件把那棵樹放在一起。當問題是「誰和什麼相連」時，圖就是自然的選擇。請依照你真正要執行的問題來選。</p></div>
     <div class="en">
 <p>Start with <span class="ltr">“A · Relational: tables + foreign keys”</span> on the left. The <span class="ltr">“person”</span> box lists <span class="ltr">“person_id      PK”</span>, <span class="ltr">“first_name”</span> and <span class="ltr">“last_name”</span>. The <span class="ltr">“job”</span> box lists <span class="ltr">“job_id         PK”</span>, <span class="ltr">“person_id      FK”</span>, <span class="ltr">“title”</span> and <span class="ltr">“start_date”</span>. Between them, a line with a composition diamond has <span class="ltr">“1”</span> by person and <span class="ltr">“0..*”</span> by job. One person can have zero or more jobs, and each job belongs to one person. The <span class="ltr">“person_id”</span> label identifies the foreign key.</p><p>In the middle, <span class="ltr">“B · Document: one self-contained tree”</span> contains <span class="ltr">“resume  (one JSON document)”</span>. Its fields are <span class="ltr">“_id”</span>, <span class="ltr">“name”</span>, <span class="ltr">“jobs: [ { title, start_date }, … ]”</span>, <span class="ltr">“education: [ ... ]”</span> and <span class="ltr">“skills: [ ... ]”</span>. Below it, <span class="ltr">“job (embedded, not a table)”</span> has <span class="ltr">“title”</span> and <span class="ltr">“start_date”</span>. The composition diamond and labels <span class="ltr">“1”</span> and <span class="ltr">“0..* embedded”</span> show that these jobs live inside the resume document. There's no separate job table to join for this read.</p><p>On the right, <span class="ltr">“C · Graph: nodes and relationships are first-class”</span> has three node types: <span class="ltr">“(:Person)”</span> with <span class="ltr">“name”</span> and <span class="ltr">“born”</span>, <span class="ltr">“(:Company)”</span> with <span class="ltr">“name”</span> and <span class="ltr">“industry”</span>, and <span class="ltr">“(:City)”</span> with <span class="ltr">“name”</span> and <span class="ltr">“country”</span>. Their arrows are <span class="ltr">“[:WORKS_AT {since}]”</span>, <span class="ltr">“[:LIVES_IN]”</span> and <span class="ltr">“[:LOCATED_IN]”</span>. Notice <span class="ltr">“{since}”</span>: the employment relationship itself holds its start date. A plain foreign key doesn't hold that property; a relational association row can.</p><p>The notes under the panels compare the costs. Relational rows use references and read-time JOINs. The document groups one user's tree, while duplicated shared fields need updates. The graph makes relationships and traversals explicit; the paths and data visited affect query cost.</p><p>The object-relational mismatch is the gap between separate rows and the application's nested object. A document brings that tree together. A graph is a natural option when the question asks who connects to what. Choose around the question you'll actually run.</p></div>
   </div>
 </section>
 <!-- concept-lab:start -->
 <section class="concept-lab" id="try-models" data-lab="models" data-chapter="3">
-<h3><span class="en">Rename once, or update every copy?</span><span class="fa">یک تغییر نام یا اصلاح همهٔ کپی‌ها؟</span></h3>
-<p><span class="en">Try the concept here: choose an action, inspect the state, then advance one event at a time.</span><span class="fa">همین‌جا مفهوم را امتحان کن؛ یک کار انتخاب کن، وضعیت را ببین و رویدادها را قدم‌به‌قدم جلو ببر.</span></p>
-<noscript><p><span class="en">Enable JavaScript to run this local experiment.</span><span class="fa">برای اجرای این آزمایش محلی جاوااسکریپت را فعال کن.</span></p></noscript>
+<h3><span class="en">Rename once, or update every copy?</span><span class="zh">改名一次，還是更新每份副本？</span></h3>
+<p><span class="en">Try the concept here: choose an action, inspect the state, then advance one event at a time.</span><span class="zh">在這裡動手試試：選一個動作、觀察狀態，再逐一推進事件。</span></p>
+<noscript><p><span class="en">Enable JavaScript to run this local experiment.</span><span class="zh">請啟用 JavaScript 以執行這個本機實驗。</span></p></noscript>
 </section>
 <!-- concept-lab:end -->
 
@@ -609,19 +504,17 @@
 
 <!-- ============ SECTION 2 ============ -->
 <section id="s2">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۲</span><span class="en">2</span></span> <span class="fa">مدل‌های گرافی</span><span class="en">Graph models</span></h2>
+  <h2 class="reveal"><span class="secnum"><span class="zh">2</span><span class="en">2</span></span> <span class="zh">圖模型</span><span class="en">Graph models</span></h2>
 
   <div class="callout">
-    <div class="tag"><span class="fa">ایدهٔ کلیدی</span><span class="en">Key idea</span></div>
-    <div class="fa">
-<p>مدل گرافی داده رو تبدیل می‌کنه به گره‌ها و رابطه‌ها. وقتی سؤال اصلی دربارهٔ مسیره و چند تا قدم، این شکل حرف زدن طبیعی‌تره — گراف زبون مسیره.</p>
+    <div class="tag"><span class="zh">核心概念</span><span class="en">Key idea</span></div>
+    <div class="zh"><p>假設你要找出某人的朋友，再找出這些朋友任職的公司。這個問題會跨越好幾步關係。<b>圖</b>以<b>頂點(vertex)</b>和<b>邊(edge)</b>直接表達這件事。</p><p>文件天生適合樹狀結構。圖則適合更豐富的多對多連結，包括朋友網路、網頁之間的連結和道路網。最短路徑查詢和 PageRank 都是圖計算的例子；簡單的查找不會只因為兩筆紀錄相關，就需要圖資料庫。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-10">
-<p class="example-title"><b>مثال فنی: پیمایشِ دو رابطه</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن مریم به علی با رابطهٔ <code dir="ltr">KNOWS</code> وصله و علی توی شرکت <code dir="ltr">C7</code> کار می‌کنه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا پرسش «دوست‌های مریم توی کدوم شرکتن؟» اول یال دوستی و بعد یال اشتغال رو طی می‌کنه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس وقتی عمق و نوع رابطه‌ها متغیره، مدل گراف این مسیر رو مستقیم بیان می‌کنه؛ برای یه lookup ساده لزوماً لازم نیست — توپ رو با تانک نزن.</p>
-</div>
-</div>
+<p class="example-title"><b>範例：沿著兩段關係走</b></p>
+<p data-example-part="setup"><b>情境：</b>Maryam 透過 <code dir="ltr">KNOWS</code> 連到 Ali，Ali 在公司 <code dir="ltr">C7</code> 工作。</p>
+<p data-example-part="steps"><b>逐步說明：</b>要問「Maryam 的朋友在哪些公司工作？」，就先沿著朋友的邊走，再沿著受僱的邊走。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>深度和關係類型不固定的路徑，圖可以直接表達。單一的簡單查找則不一定需要圖資料庫。</p>
+</div></div>
     <div class="en"><p>Suppose you need to find a person's friends, then the companies those friends work for. The question follows relationships across several steps. A <b>graph</b> expresses that directly through <b>vertices</b> and <b>edges</b>.</p><p>Documents work naturally for trees. Graphs fit richer many-to-many connections, including friendship networks, links between web pages and road networks. Shortest-path queries and PageRank are examples of graph computations; a simple lookup doesn't need a graph database just because two records are related.</p>
 <div class="callout" data-en-example="example-ch3-10">
 <p class="example-title"><b>Example: Following two relationships</b></p>
@@ -631,23 +524,21 @@
 </div></div>
   </div>
 
-  <h3><span class="fa">Property Graph در برابر Triple Store</span><span class="en">Property graphs vs triple stores</span></h3>
-<div class="fa">
-<p>تو property graph گره و یال می‌تونن ویژگی داشته باشن. تو triple store اطلاعات با سه‌تایی موضوع و رابطه و مقدار گفته می‌شه — جملهٔ سه‌کلمه‌ای.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-11">
-<p class="example-title"><b>مثال فنی: ویژگی روی گره یا یال</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن گره‌های <code dir="ltr">Person:17</code> و <code dir="ltr">Company:7</code> رو داری و شروع همکاری سال <code dir="ltr">2020</code> ـه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا توی property graph، یال <code dir="ltr">WORKS_AT</code> ویژگی <code dir="ltr">since=2020</code> داره؛ توی triple store رابطه‌ها به subject و predicate و object بیان می‌شن و مشخصات رابطه مدل‌سازی اضافه می‌خواد.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس زمان شروع مال رابطه‌ست، نه مال همهٔ شغل‌های شخص یا همهٔ کارمندهای شرکت — صفت رو به صاحبش بچسبون.</p>
-</div>
-</div>
+  <h3><span class="zh">屬性圖與三元組儲存</span><span class="en">Property graphs vs triple stores</span></h3>
 
-  <div class="fa"><ul>
-    <li><b>Property graph</b> (Neo4j و Memgraph و KùzuDB): هر گره = شناسهٔ یکتا + برچسب (نوع شیء) + یه مشت ویژگی + یال‌های ورودی/خروجی. هر یال = شناسه + گره شروع + گره پایان + برچسب رابطه + ویژگی‌ها. عملاً همون دو تا جدول رابطه‌ای (vertices و edges) با ایندکس هر دو طرف — آشنا اومد؟</li>
-    <li>هیچ اسکیمایی جلو وصل شدن گره‌ها رو نمی‌گیره؛ با برچسب‌های مختلف می‌تونی چند جور اطلاعات رو تو یه گراف نگه داری (مثل گراف فیسبوک یا knowledge graph موتورهای جست‌وجو) — مهمونی مختلط.</li>
-    <li><b>Triple store</b> (Datomic و AllegroGraph و Blazegraph): همه‌چی سه‌تایی <span class="ltr">(subject, predicate, object)</span> — مثلاً <span class="ltr">(lucy, bornIn, idaho)</span> یا <span class="ltr">(lucy, birthYear, 1989)</span>. مدل <span class="ltr">RDF</span> و فرمت‌هایی مثل Turtle از همین‌جا اومدن.</li>
-    <li>محدودیت: یه یال فقط دو تا گره رو به هم وصل می‌کنه؛ رابطهٔ سه‌نفره رو باید با یه گره اضافه یا hypergraph مدل کنی — یال دستش کوتاهه.</li>
-  </ul></div>
+
+  <div class="zh"><ul>
+<li><b>屬性圖(property graph)</b>（Neo4j、Memgraph、KùzuDB）：頂點有唯一的 ID、標籤、屬性，以及進出的邊。邊有 ID、尾端、頭端、標籤和屬性。你可以用頂點表和邊表來表示這個模型，並在兩端建立索引(index)。</li>
+<li>標籤讓一張圖可以容納多種實體和關係，例如社群網路或搜尋引擎的知識圖譜。這個模型可以連結不同種類的實體，不必讓每個節點都有相同欄位。</li>
+<li><b>三元組儲存(triple store)</b>（Datomic、AllegroGraph、Blazegraph）：以 <span class="ltr">（主詞, 謂詞, 受詞）</span>三元組表示事實，例如 <span class="ltr">(lucy, bornIn, idaho)</span> 和 <span class="ltr">(lucy, birthYear, 1989)</span>。<span class="ltr">RDF</span> 採用這個模型，並有 Turtle 等格式。</li>
+<li>一般的邊連接兩個頂點。如果關係涉及三個以上的參與者(participant)，就引入另一個頂點，或考慮超圖(hypergraph)模型。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-11">
+<p class="example-title"><b>範例：屬於關係本身的屬性</b></p>
+<p data-example-part="setup"><b>情境：</b>節點是 <code dir="ltr">Person:17</code> 和 <code dir="ltr">Company:7</code>，受僱從 <code dir="ltr">2020</code> 開始。</p>
+<p data-example-part="steps"><b>逐步說明：</b>在屬性圖中，<code dir="ltr">WORKS_AT</code> 邊帶有 <code dir="ltr">since=2020</code>。三元組儲存以主詞、謂詞和受詞表達事實；要描述關係本身，則需要額外建模。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>開始日期屬於這段受僱關係，而不是這個人所有工作或這家公司所有員工共有的屬性。</p>
+</div></div>
   <div class="en"><ul>
 <li><b>Property graph</b> (Neo4j, Memgraph, KùzuDB): a vertex has a unique ID, label, properties, and incoming and outgoing edges. An edge has an ID, tail, head, label and properties. You can represent this model with vertices and edges tables, indexed at both ends.</li>
 <li>Labels let one graph hold several kinds of entities and relationships, as in a social network or a search engine's knowledge graph. The model can connect unlike entities without giving every node the same fields.</li>
@@ -661,98 +552,59 @@
 <p><b>What this tells you:</b> The start date belongs to this employment relationship. It isn't a property shared by all the person's jobs or all the company's employees.</p>
 </div></div>
 
-  <h3 id="s2-1"><span class="fa">نمودار ۲ + روایت مدرس</span><span class="en">Diagram 2 + narration</span></h3>
+  <h3 id="s2-1"><span class="zh">圖 2 + 旁白</span><span class="en">Diagram 2 + narration</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار ۲ · Architecture — مدل گرافی: افراد و مکان‌ها</span><span class="en">Diagram 2 · Architecture — graph model: people and places</span></b>
-      <a class="open" href="diagrams/graph-model.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">圖 2 · 架構圖：圖模型，人與地點</span><span class="en">Diagram 2 · Architecture — graph model: people and places</span></b>
+      <a class="open" href="diagrams/graph-model.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/graph-model.html" title="Graph data model" loading="lazy"></iframe>
   </div>
 
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار ۲</span><span class="en">Teacher narration of Diagram 2</span></div>
-    <div class="fa">
-
-
-    <p>
-      این شکل رو مثل یه نقشهٔ ساده بخون. سمت چپ سه تا جعبه یه زنجیرهٔ جغرافیایی ساختن: پایین <span class="ltr">«Idaho»</span> وایساده، بالاش <span class="ltr">«United States»</span> و بالاتر <span class="ltr">«North America»</span>. دو تا فلش عمودی با برچسب <code>WITHIN</code> این زنجیره رو به هم دوختن: آیداهو «تو» آمریکاست و آمریکا «تو» آمریکای شمالی.
-    </p>
-    <p>
-      حالا جعبهٔ <span class="ltr">«Lucy»</span> رو پیدا کن که زیرنویسش <span class="ltr">Person</span> ـه. ازش دو تا فلش پررنگ میاد بیرون: یکی با برچسب <code>BORN_IN</code> به آیداهو می‌ره، یکی با برچسب <code>LIVES_IN</code> به <span class="ltr">«London»</span> که وسط شکل نشسته.
-    </p>
-    <p>
-      سمت راست همون الگو تکرار شده: <span class="ltr">«Saint-Lo»</span> با <code>WITHIN</code> به <span class="ltr">«France»</span>، و فرانسه با <code>WITHIN</code> به <span class="ltr">«Europe»</span>. زیرشون <span class="ltr">«Alain»</span> رو می‌بینی که هم <code>BORN_IN</code> به سن-لو داره و هم <code>LIVES_IN</code> به لندن. و یه فلش افقی با برچسب <code>MARRIED_TO</code> این دو نفر رو به هم وصل می‌کنه — عاشقانه تو گراف.
-    </p>
-    <p>
-      حالا سؤال کتاب رو روی همین شکل اجرا کنیم: «کیا تو آمریکا به دنیا اومدن و حالا تو اروپا زندگی می‌کنن». یه گره person رو بردار، با <code>BORN_IN</code> برو به زادگاهش، بعد با زنجیرهٔ <code>WITHIN*0..</code> (صفر یا چند تا پرش «تو») برو بالا تا جعبهٔ United States؛ همون person باید با <code>LIVES_IN</code> برسه به جایی که با <code>WITHIN*0..</code> می‌رسه به Europe. Lucy دقیقاً همین الگو رو پر می‌کنه — متهم پیدا شد.
-    </p>
-    <p>
-      و نکتهٔ طلایی مصاحبه: همین الگوی چهارخطی رو تو SQL باید با <code>WITH RECURSIVE</code> و حدود ۳۱ خط بنویسی — چون تعداد joinها تو گراف از پیش معلوم نیست. ۴ خط در برابر ۳۱ خط — اینو بگو، مصاحبه‌گر لبخند می‌زنه.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">圖 2 的老師旁白</span><span class="en">Teacher narration of Diagram 2</span></div>
+    <div class="zh">
+<p>先讀左邊的地理鏈：<span class="ltr">“Idaho”</span>、<span class="ltr">“United States”</span>、<span class="ltr">“North America”</span>。兩支 <code>WITHIN</code> 箭頭表示 Idaho 位於美國境內，美國位於北美洲。</p><p>找到標示為 <span class="ltr">Person</span> 的 <span class="ltr">“Lucy”</span>。<code>BORN_IN</code> 箭頭通往 Idaho，<code>LIVES_IN</code> 箭頭通往中間的 <span class="ltr">“London”</span>。</p><p>右邊的 <span class="ltr">“Saint-Lo”</span> <code>WITHIN</code> <span class="ltr">“France”</span>，France 又 <code>WITHIN</code> <span class="ltr">“Europe”</span>。下方的 <span class="ltr">“Alain”</span> 有一條 <code>BORN_IN</code> 連到 Saint-Lo，一條 <code>LIVES_IN</code> 連到 London。<code>MARRIED_TO</code> 箭頭連接這兩個人。</p><p>試試這個問題：「誰在美國出生，現在住在歐洲？」從一個人沿著 <code>BORN_IN</code> 走到出生地，再沿著 <code>WITHIN*0..</code>（零次或多次 within）走向美國。從同一個人出發，沿著 <code>LIVES_IN</code> 走，再沿著 <code>WITHIN*0..</code> 走向歐洲。Lucy 同時符合兩條路徑。</p><p>本章把四行的圖模式和大約 31 行的 <code>WITH RECURSIVE</code> SQL 相比。這比較的是這個特定例子的表達方式，不是效能測試。該說明的重點是深度不固定的路徑。</p></div>
     <div class="en">
 <p>Read the geographical chain on the left: <span class="ltr">“Idaho”</span>, then <span class="ltr">“United States”</span>, then <span class="ltr">“North America”</span>. Two <code>WITHIN</code> arrows say that Idaho is within the United States, which is within North America.</p><p>Find <span class="ltr">“Lucy”</span>, labelled <span class="ltr">Person</span>. A <code>BORN_IN</code> arrow reaches Idaho; a <code>LIVES_IN</code> arrow reaches <span class="ltr">“London”</span> in the middle.</p><p>On the right, <span class="ltr">“Saint-Lo”</span> is <code>WITHIN</code> <span class="ltr">“France”</span>, and France is <code>WITHIN</code> <span class="ltr">“Europe”</span>. Below, <span class="ltr">“Alain”</span> has a <code>BORN_IN</code> link to Saint-Lo and a <code>LIVES_IN</code> link to London. A <code>MARRIED_TO</code> arrow connects the two people.</p><p>Try the question “Who was born in the United States and now lives in Europe?” Follow <code>BORN_IN</code> from a person to their birthplace, then <code>WITHIN*0..</code>, meaning zero or more within-steps, toward the United States. From that same person, follow <code>LIVES_IN</code>, then <code>WITHIN*0..</code>, toward Europe. Lucy matches both paths.</p><p>The chapter compares a four-line graph pattern with about 31 lines of <code>WITH RECURSIVE</code> SQL. That's a comparison of how this particular example is expressed, rather than a benchmark. Variable-depth paths are the part to explain.</p></div>
   </div>
 
-  <h3 id="s2-3"><span class="fa">نمودار ساختاری — ساختار داخلی مدل گراف</span><span class="en">Structural diagram — graph model internals</span></h3>
+  <h3 id="s2-3"><span class="zh">結構圖：圖模型的內部</span><span class="en">Structural diagram — graph model internals</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار ساختاری (کلاس‌مانند) — رأس، یال و ایندکس‌ها</span><span class="en">Structural (class-like) diagram — vertices, edges and indexes</span></b>
-      <a class="open" href="diagrams/graph-internals.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">結構圖（類似類別圖）：頂點、邊與索引</span><span class="en">Structural (class-like) diagram — vertices, edges and indexes</span></b>
+      <a class="open" href="diagrams/graph-internals.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/graph-internals.html" title="Property graph internals" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-
-    <p>
-      این نمودار برخلاف قبلی‌ها «جریان» نشون نمی‌ده؛ <b>ساختار</b> نشون می‌ده —
-      دقیقاً مثل نمودار کلاس تو UML. سمت چپ دو تا «کلاس» داری: <span class="ltr">«Vertex»</span>
-      با فیلدهای «id, label, properties» و برچسب «entity»، و پایین‌تر <span class="ltr">«Edge»</span>
-      با فیلدهای «id, tail, head, label, props» و برچسب «relationship» — شناسنامهٔ هر کدوم.
-      فلش چین‌چین «tail + head» از Edge به Vertex می‌گه هر یال به دو تا رأس اشاره می‌کنه — هر یال دو سر داره.
-    </p>
-    <p>
-      حالا سمت راست ببین همین دو «کلاس» چطور تو یه دیتابیس رابطه‌ای پیاده می‌شن:
-      فلش پررنگ «maps to» از Vertex می‌ره به <span class="ltr">«vertices table»</span>
-      («PK vertex_id, label, jsonb») و از Edge به <span class="ltr">«edges table»</span>
-      («PK edge_id, FK tail, FK head»). فلش چین‌چین «FK references» بین دو جدول همون کلیدهای خارجیه — آشنا اومد؟
-    </p>
-    <p>
-      و آخرین جعبه، <span class="ltr">«Indexes»</span> با برچسب «both directions»: ایندکس رو tail_vertex
-      برای یال‌های خروجی و رو head_vertex برای یال‌های ورودی. بدون این دو تا ایندکس، هر قدم زدن تو گراف
-      باید کل جدول edges رو بگرده؛ باهاشون قدم زدن تو گراف تند می‌مونه — ایندکس، کفش دوئه.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>這張圖呈現的是結構，不是動作的順序。左邊的 <span class="ltr">“Vertex”</span> 有 “id, label, properties”，標記為 “entity”。<span class="ltr">“Edge”</span> 有 “id, tail, head, label, props”，標記為 “relationship”。虛線的 “tail + head” 箭頭表示每條邊都引用它的兩個端點頂點。</p><p>“maps to” 箭頭通往右邊的關聯式表示：<span class="ltr">“vertices table”</span> 有 “PK vertex_id, label, jsonb”，<span class="ltr">“edges table”</span> 有 “PK edge_id, FK tail, FK head”。虛線的 “FK references” 把這些端點引用連到頂點。</p><p><span class="ltr">“Indexes”</span> 方塊標記為 “both directions”。為 tail_vertex 建索引以查出去的邊，為 head_vertex 建索引以查進來的邊。沒有合適的索引時，要找出一個頂點的邊可能得掃描整張邊表。圖可以存在資料表裡，但要有效率地走訪，仍需要合適的存取路徑。</p></div>
     <div class="en">
 <p>This diagram shows a structure, rather than a sequence of actions. On the left, <span class="ltr">“Vertex”</span> has “id, label, properties” and the tag “entity”. <span class="ltr">“Edge”</span> has “id, tail, head, label, props” and the tag “relationship”. The dashed “tail + head” arrow says that each edge references its two endpoint vertices.</p><p>The “maps to” arrows lead to the relational representation on the right: <span class="ltr">“vertices table”</span>, with “PK vertex_id, label, jsonb”, and <span class="ltr">“edges table”</span>, with “PK edge_id, FK tail, FK head”. The dashed “FK references” line connects those endpoint references to the vertices.</p><p>The <span class="ltr">“Indexes”</span> box is tagged “both directions”. Index tail_vertex for outgoing edges and head_vertex for incoming ones. Without a suitable index, finding edges for one vertex may require scanning the edges table. You can store the graph in tables; efficient traversal still needs a suitable access path.</p></div>
   </div>
 
-  <h3 id="s2-2"><span class="fa">زبان‌های کوئری گراف</span><span class="en">Graph query languages</span></h3>
-<div class="fa">
-<p>زبون کوئری گراف الگوی رابطه‌ای که دنبالشیم رو توصیف می‌کنه. بعضی زبون‌ها الگو رو اعلام می‌کنن و بعضی مسیر رفتن رو قدم‌به‌قدم می‌سازن — دو تا سبک.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-12">
-<p class="example-title"><b>مثال فنی: همان مسیر با زبان گراف</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن گراف شامل مریم، دوست‌هاش و شرکت‌هاشونه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا Cypher می‌تونه الگویی مثل <code dir="ltr">(p)-[:KNOWS]-&gt;(f)-[:WORKS_AT]-&gt;(c)</code> رو match کنه و نام شرکت رو برگردونه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس موتور نحوهٔ پیمایش رو انتخاب می‌کنه؛ SPARQL روی الگوی triple و Datalog با قواعد رابطه‌ای همون نوع مسئله رو صورت‌بندی می‌کنن — بگو چی می‌خوای، موتور راهش رو پیدا می‌کنه.</p>
-</div>
-</div>
+  <h3 id="s2-2"><span class="zh">圖查詢語言</span><span class="en">Graph query languages</span></h3>
+
 
   <pre>// Cypher (Neo4j / openCypher): the pattern from Diagram 2
 MATCH (person) -[:BORN_IN]-&gt; () -[:WITHIN*0..]-&gt; (:Location {name:'United States'}),
       (person) -[:LIVES_IN]-&gt; () -[:WITHIN*0..]-&gt; (:Location {name:'Europe'})
 RETURN person.name</pre>
-  <div class="fa"><ul>
-    <li><b>Cypher:</b> تطبیق الگو با فلش‌ها؛ از Neo4j اومد و حالا استاندارد بازه (openCypher). اسمش از یارو تو فیلم ماتریکسه، نه رمزنگاری — اشتباه نگیر!</li>
-    <li><b>SPARQL:</b> مال triple storeهای RDF؛ الگوش تقریباً همون Cypher ـه (<span class="ltr">?person :bornIn / :within* / :name "United States"</span>) و چون RDF بین صفت و یال فرق نمی‌ذاره، همون سینتکس برای صفت‌ها هم جواب می‌ده.</li>
-    <li><b>Datalog:</b> قدیمی‌تر و ریشه‌دار تو پژوهش‌های دههٔ ۸۰؛ به‌جای SELECT <b>قاعده</b> تعریف می‌کنی و جدول مجازی می‌سازی (مثل view)، و قاعده‌ها می‌تونن بازگشتی باشن → پیمایش گراف. پدربزرگ خردمند.</li>
-    <li><b>GraphQL:</b> با بقیه فرق داره — مال OLTP و رابط کاربریه؛ کلاینت شکل دقیق JSON جواب رو با یه اسکیمای اعلام‌شده انتخاب می‌کنه. بازگشت و شرط دلبخواهی دیتابیس رو نداره چون زبانش بر اساس فیلدها و resolverهای همون API طراحی شده، نه به این خاطر که ورودی نامطمئنه. این محدودیت کوئری ارزان رو تضمین نمی‌کنه؛ کوئری‌های گران و DoS هنوز ممکنن، پس رفتار resolver و سقف درخواست رو باید مدیریت کنی. رو هر دیتابیسی پیاده می‌شه.</li>
-    <li><b>GQL:</b> استاندارد ISO سال ۲۰۲۴ رو دوش Cypher — امید به یه‌دست شدن بیشتر. ببینیم چی می‌شه.</li>
-  </ul></div>
+  <div class="zh"><ul>
+<li><b>Cypher：</b>用箭頭描述圖的模式。它源自 Neo4j，並發展出 openCypher。名稱來自《駭客任務》的角色，而不是密碼學。</li>
+<li><b>SPARQL：</b>查詢 RDF 三元組。路徑可以寫成 <span class="ltr">?person :bornIn / :within* / :name "United States"</span>。屬性和關係使用同樣的三元組表示法。</li>
+<li><b>Datalog：</b>源自 1980 年代的研究，透過邏輯<b>規則</b>定義結果。規則建立類似檢視的虛擬關聯，並且可以遞迴來表達圖的走訪。</li>
+<li><b>GraphQL：</b>一種 API 查詢語言，常用於以 OLTP 為後端的使用者介面。用戶端透過宣告好的綱要(schema)選擇 JSON 回應的欄位。查詢只能依循 API 的欄位和 resolver，所以這個語言不會開放任意的資料庫遞迴或條件；這是設計特性，不是安全保證。這些限制無法防止昂貴的請求或 DoS，而後端資料庫可以使用任何模型。</li>
+<li><b>GQL：</b>2024 年的 ISO 圖查詢語言標準，以 Cypher 的概念為基礎，目標是成為圖查詢的共同語言。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-12">
+<p class="example-title"><b>範例：把路徑描述成模式</b></p>
+<p data-example-part="setup"><b>情境：</b>一張圖保存了 Maryam、她的朋友，以及他們任職的公司。</p>
+<p data-example-part="steps"><b>逐步說明：</b>Cypher 可以比對 <code dir="ltr">(p)-[:KNOWS]-&gt;(f)-[:WORKS_AT]-&gt;(c)</code> 這樣的模式，並回傳公司名稱。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>引擎決定如何執行走訪。SPARQL 用三元組模式、Datalog 用關聯規則來表達這類問題。</p>
+</div></div>
   <div class="en"><ul>
 <li><b>Cypher:</b> describe graph patterns using arrows. It originated with Neo4j and led to openCypher. The name refers to the Matrix character, rather than cryptography.</li>
 <li><b>SPARQL:</b> query RDF triples. A path can look like <span class="ltr">?person :bornIn / :within* / :name "United States"</span>. Attributes and relationships use the same triple-based representation.</li>
@@ -769,36 +621,34 @@ RETURN person.name</pre>
 </section>
 <!-- concept-lab:start -->
 <section class="concept-lab" id="try-hops" data-lab="hops" data-chapter="3">
-<h3><span class="en">Friends of friends of friends</span><span class="fa">دوستِ دوستِ دوست</span></h3>
-<p><span class="en">Try the concept here: choose an action, inspect the state, then advance one event at a time.</span><span class="fa">همین‌جا مفهوم را امتحان کن؛ یک کار انتخاب کن، وضعیت را ببین و رویدادها را قدم‌به‌قدم جلو ببر.</span></p>
-<noscript><p><span class="en">Enable JavaScript to run this local experiment.</span><span class="fa">برای اجرای این آزمایش محلی جاوااسکریپت را فعال کن.</span></p></noscript>
+<h3><span class="en">Friends of friends of friends</span><span class="zh">朋友的朋友的朋友</span></h3>
+<p><span class="en">Try the concept here: choose an action, inspect the state, then advance one event at a time.</span><span class="zh">在這裡動手試試：選一個動作、觀察狀態，再逐一推進事件。</span></p>
+<noscript><p><span class="en">Enable JavaScript to run this local experiment.</span><span class="zh">請啟用 JavaScript 以執行這個本機實驗。</span></p></noscript>
 </section>
 <!-- concept-lab:end -->
 
 
 <!-- ============ SECTION 3 ============ -->
 <section id="s3">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۳</span><span class="en">3</span></span> <span class="fa">Event Sourcing و CQRS</span><span class="en">Event sourcing and CQRS</span></h2>
+  <h2 class="reveal"><span class="secnum"><span class="zh">3</span><span class="en">3</span></span> <span class="zh">事件溯源(event sourcing)與 CQRS</span><span class="en">Event sourcing and CQRS</span></h2>
 
   <div class="callout">
-    <div class="tag"><span class="fa">ایدهٔ کلیدی</span><span class="en">Key idea</span></div>
-    <div class="fa">
-<p>تو Event Sourcing تغییرها رو به شکل رویداد نگه می‌داریم و وضعیت فعلی رو از روشون می‌سازیم. CQRS یعنی مدل ثبت تغییر و مدل جواب به خوندن می‌تونن جدا باشن؛ این دو تا مفهوم یکی نیستن — پسرعموئن، نه دوقلو.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-13">
-<p class="example-title"><b>مثال فنی: رویداد و نمای خواندن</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن برای سفارش ۴۲ رویدادهای <code dir="ltr">OrderPlaced</code> و بعد <code dir="ltr">OrderCancelled</code> با شمارهٔ ترتیب ثبت می‌شن.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا projector اون‌ها رو به‌ترتیب اعمال می‌کنه و ردیف خوندنی <code dir="ltr">status=cancelled</code> می‌سازه؛ command مسیر اعتبارسنجی و ثبت رویداد رو داره.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس Event Sourcing تاریخچه رو مرجع می‌گیره؛ CQRS مسیر ثبت فرمان و نمایش نتیجه رو جدا می‌کنه و الزاماً نیازمند هم نیستن — دو تا ایدهٔ جدا که خوب با هم می‌شینن.</p>
-</div>
-</div>
+    <div class="tag"><span class="zh">核心概念</span><span class="en">Key idea</span></div>
+    <div class="zh"><p>預訂歷史和客服儀表板，需要同一批資料的不同形狀。你可以用適合<b>寫入</b>的形式儲存變更，再<b>衍生</b>出適合那些讀取的檢視。</p><p><b>只能附加的事件日誌</b>記錄發生過的事。事件溯源(event sourcing)以這份歷史作為建立狀態的來源。CQRS 則把處理命令和處理查詢的模型分開。兩者是不同的概念，但可以搭配使用。</p></div>
     <div class="en"><p>A booking history and a support dashboard ask for different shapes of the same data. You can store changes in a form suited to <b>writing</b>, then <b>derive</b> views suited to those reads.</p><p>An <b>append-only event log</b> records what happened. Event sourcing uses that history as the source from which state is built. CQRS separates the models used for commands and queries. They're separate ideas that can work together.</p></div>
   </div>
 
-  <div class="fa"><ul>
-    <li><b>Event Sourcing:</b> هر تغییر وضعیت اول به شکل رویداد می‌ره تو لاگ؛ رویدادها تغییرناپذیرن و فقط اضافه می‌شن. رویدادها رو به زمان گذشته اسم بذار (<span class="ltr">seats were booked</span>) چون گزارش چیزی‌ان که افتاده — گذشته‌ست، نه آرزو.</li>
-    <li><b>CQRS:</b> جدا کردن کار فرمان از کار کوئری — نماهای فقط‌خوندنی (projection / read model / materialized view) می‌تونن مستقیم با همون مسیر نوشتن به‌روز بشن و لازم نیست از لاگ ساخته بشن؛ تو این فصل چون نوشتن از لاگ می‌گذره، نماها از همون لاگ مشتق می‌شن.</li>
-    <li><b>Command → اعتبارسنجی → fact:</b> درخواست کاربر اول باید معتبر بشه (مثلاً صندلی خالی باشه)؛ بعد رویدادش می‌شینه تو لاگ. پس لاگ فقط رویداد معتبر داره و مصرف‌کنندهٔ نما حق رد کردن رویداد رو نداره — لاگ دروغ نمی‌گه.</li>
-  </ul></div>
+  <div class="zh"><ul>
+<li><b>事件溯源(event sourcing)：</b>把每個被接受的狀態變更，以不可變事件記錄到只能附加的日誌。請用過去式命名，例如 <span class="ltr">seats were booked</span>，因為事件描述的是已經發生的事。</li>
+<li><b>CQRS：</b>把命令模型和查詢模型分開。投影或具體化檢視(materialized view)等讀取模型，可以由寫入端直接更新，不一定要從日誌建立。在本章的設計中，因為寫入都經過事件日誌，所以檢視是從日誌衍生的。CQRS 並不要求使用事件溯源(event sourcing)。</li>
+<li><b>命令 → 驗證 → 事實：</b>先檢查請求，包括是否還有座位。被接受的請求會產生事件。檢視的消費者(consumer)只套用已記錄的事實，不會事後再決定原本的命令該不該被接受。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-13">
+<p class="example-title"><b>範例：一個事件與它的讀取檢視</b></p>
+<p data-example-part="setup"><b>情境：</b>訂單 42 依序記錄了 <code dir="ltr">OrderPlaced</code> 和 <code dir="ltr">OrderCancelled</code>，並帶有序號。</p>
+<p data-example-part="steps"><b>逐步說明：</b>投影器依序套用事件，建立一列可讀的 <code dir="ltr">status=cancelled</code>。命令則走另一條路徑，經過驗證和事件記錄。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>事件溯源(event sourcing)讓歷史成為權威；CQRS 把命令模型和查詢模型分開。兩者在這裡搭配運作，但誰也不必依賴誰。</p>
+</div></div>
   <div class="en"><ul>
 <li><b>Event sourcing:</b> record each accepted state change as an immutable event in the append-only log. Use past-tense names, such as <span class="ltr">seats were booked</span>, because an event describes something that happened.</li>
 <li><b>CQRS:</b> separate the command and query models. Read models such as projections or materialized views can be updated directly by the write side; they don't have to be built from a log. In this chapter's design, because writes go through the event log, the views are derived from it instead. CQRS doesn't require event sourcing.</li>
@@ -811,62 +661,41 @@ RETURN person.name</pre>
 <p><b>What this tells you:</b> Event sourcing makes history authoritative. CQRS separates the command and query models. They work together here, but neither idea requires the other.</p>
 </div></div>
 
-  <h3 id="s3-1"><span class="fa">نمودار ۳ + روایت مدرس</span><span class="en">Diagram 3 + narration</span></h3>
+  <h3 id="s3-1"><span class="zh">圖 3 + 旁白</span><span class="en">Diagram 3 + narration</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار ۳ · Dataflow — اول لاگ رویداد، بعد نماهای مشتق‌شده</span><span class="en">Diagram 3 · Dataflow — event log first, derived views after</span></b>
-      <a class="open" href="diagrams/event-sourcing.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">圖 3 · 資料流：先有事件日誌，再有衍生檢視</span><span class="en">Diagram 3 · Dataflow — event log first, derived views after</span></b>
+      <a class="open" href="diagrams/event-sourcing.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/event-sourcing.html" title="Event sourcing and CQRS" loading="lazy"></iframe>
   </div>
 
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار ۳</span><span class="en">Teacher narration of Diagram 3</span></div>
-    <div class="fa">
-
-
-    <p>
-      جریان این شکل از چپ به راسته و ستون‌های بالاش اسم مرحله‌ها رو گذاشتن:
-      <span class="ltr">Commands ← Validate ← Event Log ← Materialized Views ← Reads</span>.
-    </p>
-    <p>
-      تو ردیف میانی، جعبهٔ <span class="ltr">«Client App»</span> با زیرنویس «book, cancel» شروع می‌کنه. فلش پررنگ <span class="ltr">«command»</span> می‌رسه به <span class="ltr">«Command Handler»</span>؛ جعبه‌ای که زیرنویسش همه‌چی رو می‌گه: «validate, then emit» — اول اعتبارسنجی، بعد صدور رویداد. اول بپرس، بعد بنویس.
-    </p>
-    <p>
-      فلش پررنگ بعدی، <span class="ltr">«append event»</span>، می‌رسه به قلب سیستم: جعبهٔ <span class="ltr">«Event Log»</span> با برچسب <span class="ltr">«source of truth»</span> و زیرنویس «append-only, immutable». یعنی هیچ‌چی عوض نمی‌شه؛ فقط نوشته می‌شه — فقط اضافه، هیچ کم.
-    </p>
-    <p>
-      حالا از راست این جعبه سه تا فلش چین‌چین میاد بیرون که هرکدوم یه projection ـن:
-      <span class="ltr">«booking view»</span> می‌ره بالا به <span class="ltr">«Booking View»</span>،
-      <span class="ltr">«chart data»</span> می‌ره راست به <span class="ltr">«Dashboard Charts»</span>،
-      و <span class="ltr">«badge files»</span> می‌ره پایین به <span class="ltr">«Badge Files»</span>. هر سه برچسب <span class="ltr">projection</span> دارن؛ یعنی از رو لاگ قابل بازسازین — لاگ باشه، همه هستن.
-    </p>
-    <p>
-      تو آخرین ستون، هر نما به مصرف‌کنندهٔ خودش وصله: فلش‌های «query view» به
-      <span class="ltr">«Support UI»</span> و <span class="ltr">«Organizer View»</span>، و «render badges» به <span class="ltr">«Badge Printer»</span>. یه نکته رو خوب نگاه کن: <b>هیچ فلشی از راست به چپ برنمی‌گرده</b>؛ تغییر فقط با اضافه کردن رویداد تازه اتفاق می‌افته، و اگه رویدادی اشتباه بود، یه رویداد اصلاحی تازه می‌نویسی — گذشته رو دست نزن، آینده رو بنویس.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">圖 3 的老師旁白</span><span class="en">Teacher narration of Diagram 3</span></div>
+    <div class="zh">
+<p>由左到右依序走過各階段：<span class="ltr">Commands → Validate → Event Log → Materialized Views → Reads</span>。</p><p><span class="ltr">“Client App”</span> 送出 <span class="ltr">“command”</span> 給 <span class="ltr">“Command Handler”</span>，標示為 “validate, then emit”。預訂和取消在這個時間點還只是請求。處理程式會先檢查每項變更是否允許，再記錄下來。</p><p><span class="ltr">“append event”</span> 箭頭到達標記為 <span class="ltr">“source of truth”</span>、標示為 “append-only, immutable” 的 <span class="ltr">“Event Log”</span>。被接受的事件會加入歷史。要更正已記錄的錯誤，就附加一個更正事件。</p><p>三支虛線箭頭建立讀取模型：<span class="ltr">“booking view”</span> 通往 <span class="ltr">“Booking View”</span>，<span class="ltr">“chart data”</span> 通往 <span class="ltr">“Dashboard Charts”</span>，<span class="ltr">“badge files”</span> 通往 <span class="ltr">“Badge Files”</span>。每一個都有 <span class="ltr">projection</span> 標記。只要有事件和合適的處理邏輯，這些檢視都可以從日誌重建。</p><p>這些檢視透過 “query view” 和 “render badges” 路徑，提供給 <span class="ltr">“Support UI”</span>、<span class="ltr">“Organizer View”</span> 和 <span class="ltr">“Badge Printer”</span>。這個流程中沒有任何箭頭從檢視去修改日誌。變更都要經過命令驗證並產生新事件。</p></div>
     <div class="en">
 <p>Follow the stages from left to right: <span class="ltr">Commands → Validate → Event Log → Materialized Views → Reads</span>.</p><p>The <span class="ltr">“Client App”</span> sends a <span class="ltr">“command”</span> to the <span class="ltr">“Command Handler”</span>, labelled “validate, then emit”. Booking and canceling are requests at this point. The handler checks whether each change is allowed before recording it.</p><p>The <span class="ltr">“append event”</span> arrow reaches the <span class="ltr">“Event Log”</span>, tagged <span class="ltr">“source of truth”</span> and labelled “append-only, immutable”. Accepted events are added to the history. To correct a recorded mistake, append a corrective event.</p><p>Three dashed arrows build read models: <span class="ltr">“booking view”</span> reaches <span class="ltr">“Booking View”</span>, <span class="ltr">“chart data”</span> reaches <span class="ltr">“Dashboard Charts”</span>, and <span class="ltr">“badge files”</span> reaches <span class="ltr">“Badge Files”</span>. Each has the <span class="ltr">projection</span> tag. These views can be rebuilt from the log, given the events and appropriate processing logic.</p><p>The views serve <span class="ltr">“Support UI”</span>, <span class="ltr">“Organizer View”</span> and <span class="ltr">“Badge Printer”</span> through the “query view” and “render badges” paths. No arrow in this flow edits the log from a view. Changes go through command validation and produce new events.</p></div>
   </div>
 
   <div class="grid2">
     <div class="cardmini">
-      <h4><span class="fa">مزیت‌ها</span><span class="en">Advantages</span></h4>
-<div class="fa"><p>رویدادها امکان دنبال کردن تغییر و ساختن نماهای تازه رو می‌دن، اگه تاریخچه و قواعد بازپخش کافی و معتبر باشن.</p><div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-14">
-<p class="example-title"><b>مثال فنی: بازسازی یک گزارش تازه</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن تاریخچهٔ سفارش شامل زمان ثبت، پرداخت و ارساله.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا projector جدید فاصلهٔ پرداخت تا ارسال رو حساب می‌کنه؛ رویدادهای قدیمی بدون تغییر منبع دوباره پردازش می‌شن.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس می‌تونی نمای تازه بسازی، به‌شرط حفظ داده و معنای رویدادها؛ snapshot وضعیت نهایی به‌تنهایی این فاصله‌ها رو نمی‌ده — تاریخچه گنجه.</p>
-</div></div>
+      <h4><span class="zh">優點</span><span class="en">Advantages</span></h4>
 
-      <div class="fa"><ul>
-        <li>رویداد نیت رو می‌گه: «رزرو لغو شد» بهتره از «ستون active ردیف ۴۰۰۱ false شد» — آدم‌فهم در برابر ماشین‌فهم.</li>
-        <li>نماها قابل بازتولیدن: پاک کن و همون رویدادها رو با همون ترتیب و کد دوباره پخش کن — مثل روز اول.</li>
-        <li>هر تعداد نمای بهینه که دلت خواست، حتی فقط تو حافظه؛ نمای جدید از رو لاگ قدیمی هم ساخته می‌شه — لاگ گنجه.</li>
-        <li>کارهای بی‌برگشت کمتر می‌شه؛ لاگ همزمان حسابرسی (audit) هم هست — دو تا پرنده با یه سنگ.</li>
-        <li>نوشتن ترتیبی throughput بالا می‌ده و جهش رویداد رو به backlog تبدیل می‌کنه؛ ولی صف ظرفیت مصرف‌کننده رو نمی‌سازه. ظرفیت مصرف‌کننده‌ها رو جدا چک کن، چون backlog هم زمان می‌بره تا پردازش بشه.</li>
-      </ul></div>
+
+      <div class="zh"><ul>
+<li>事件能表達領域意義：「預訂已取消」比「第 4001 列的 active 欄位設為 false」更能說明意圖。</li>
+<li>以同樣的確定性處理邏輯，依要求的順序重播同樣的事件，就能重建檢視。</li>
+<li>為不同查詢建立多個檢視，包括只存在記憶體中的檢視。只要歷史包含所需資訊，新的投影也能使用舊事件。</li>
+<li>保留下來的歷史提供了稽核(audit)軌跡，也為未來的處理留下更多可能。</li>
+<li>循序附加可以支援很高的寫入速率，佇列(queue)則把突發流量轉成待處理的積壓，讓投影慢慢追上。佇列並不會增加消費者(consumer)的容量，所以要另外檢查；積壓仍然需要時間處理。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-14">
+<p class="example-title"><b>範例：重建一份新報表</b></p>
+<p data-example-part="setup"><b>情境：</b>訂單歷史記錄了下單、付款和出貨的時間。</p>
+<p data-example-part="steps"><b>逐步說明：</b>新的投影器重新處理現有事件，計算從付款到出貨的時間。來源歷史保持不變。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>只要事件及其意義都保留著，就能建立新的檢視。只有最終狀態的快照(snapshot)，無法告訴你這些經過的時間。</p>
+</div></div>
       <div class="en"><ul>
 <li>Events express domain meaning: “booking canceled” tells you more about intent than “row 4001's active column set to false”.</li>
 <li>Rebuild a view by replaying the same events in the required order with the same deterministic processing logic.</li>
@@ -882,20 +711,21 @@ RETURN person.name</pre>
 </div></div>
     </div>
     <div class="cardmini">
-      <h4><span class="fa">هشدارها</span><span class="en">Cautions</span></h4>
-<div class="fa"><p>رویداد قدیمی با عوض شدن کد غیب نمی‌شه. باید نسخهٔ رویداد و بازپخش و اثرهای جانبی رو با چشم باز مدیریت کنی؛ این بخشی از طراحی نگه‌داری تاریخچه‌ست، نه یک اتفاق نادر.</p><div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-15">
-<p class="example-title"><b>مثال فنی: Replay نباید پیامک تاریخی بفرستد</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن projector گزارش، رویداد <code dir="ltr">OrderPlaced</code> سال گذشته رو دوباره می‌خونه.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا مسیر بازسازی فقط جدول گزارش رو می‌نویسه؛ ارسال پیامک مسیر اثر جانبی جدا با شناسهٔ یکتا و سیاست جلوگیری از تکرار داره.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس بازپخش محاسبه با تکرار اثر بیرونی فرق داره؛ کپی کردن همهٔ handlerهای زنده توی replay خطرناکه — پیامک دوباره نفرست، مشتری شاکی می‌شه!</p>
-</div></div>
+      <h4><span class="zh">注意事項</span><span class="en">Cautions</span></h4>
 
-      <div class="fa"><ul>
-        <li>پردازش باید قطعی (deterministic) باشه: نرخ ارز رو بذار تو خود رویداد، نه اینکه از بیرون بگیری — بیرون عوض می‌شه، رویداد نه.</li>
-        <li>تغییرناپذیری با «حق حذف» قانون حریم خصوصی دعوا داره: راه‌حل‌هایی مثل crypto-shredding — کلید رو بنداز دور، داده بمیره.</li>
-        <li>بازپخش نباید اثر جانبی رو تکرار کنه (مثلاً دوباره ایمیل تأیید نره).</li>
-        <li>قانون فنی: همهٔ نماها باید رویدادها رو دقیقاً با همون ترتیب لاگ ببینن — ترتیب مقدسه.</li>
-      </ul></div>
+
+      <div class="zh"><p>程式碼改變後，舊事件仍然存在。請規劃好重播時它們的版本、處理規則和外部效果該如何運作；這是保留歷史的一部分，不是極端情況：</p><ul>
+<li><b>確定性處理：</b>如果重建結果需要匯率，就把匯率記錄在事件裡。抓今天的匯率，無法重現昨天的計算。</li>
+<li><b>刪除要求：</b>不可變的歷史，可能和刪除個資的需求衝突。加密銷毀（銷毀對應的加密金鑰）是可以考慮的做法之一；刪除仍然需要明確的設計。</li>
+<li><b>副作用：</b>重建報表時，絕不能重送原本的確認電子郵件或訊息。請把重播的計算和外部動作分開。</li>
+<li><b>順序：</b>每個檢視都必須依日誌要求的順序，套用有順序相依的事件。取消之後才出現較舊的預訂事件時，不應該意外恢復那筆預訂。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-15">
+<p class="example-title"><b>範例：重播而不重送舊訊息</b></p>
+<p data-example-part="setup"><b>情境：</b>報表投影器重新讀取去年的 <code dir="ltr">OrderPlaced</code> 事件。</p>
+<p data-example-part="steps"><b>逐步說明：</b>重建路徑只寫入報表資料表。發送簡訊走的是另一條副作用路徑，有唯一識別碼和防止重複的策略。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>重新計算檢視，和重複外部動作是兩回事。重播時如果重用所有線上處理程式，顧客可能會再次收到同一則舊訊息。</p>
+</div></div>
       <div class="en"><p>Old events remain after the code changes. Plan how their versions, processing rules and external effects will work during a replay; that planning is part of retaining history, not an edge case:</p><ul>
 <li><b>Deterministic processing:</b> record an exchange rate in the event if rebuilding the result depends on that rate. Fetching today's rate won't reproduce yesterday's calculation.</li>
 <li><b>Deletion requirements:</b> immutable history can conflict with a need to erase personal data. Crypto-shredding, which destroys the relevant encryption key, is one approach to consider; deletion still needs an explicit design.</li>
@@ -911,66 +741,47 @@ RETURN person.name</pre>
     </div>
   </div>
 
-  <h3 id="s3-2"><span class="fa">نمودار وضعیت — چرخهٔ عمر رزرو</span><span class="en">State diagram — the booking lifecycle</span></h3>
+  <h3 id="s3-2"><span class="zh">狀態圖：預訂的生命週期</span><span class="en">State diagram — the booking lifecycle</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار وضعیت (State Machine) — رویدادها به‌جای ویرایش</span><span class="en">State machine — events instead of edits</span></b>
-      <a class="open" href="diagrams/booking-lifecycle.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">狀態機：用事件取代修改</span><span class="en">State machine — events instead of edits</span></b>
+      <a class="open" href="diagrams/booking-lifecycle.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/booking-lifecycle.html" title="Booking lifecycle" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-
-    <p>
-      این ماشین وضعیت زندگی یه صندلی رزرو رو تو مدل event sourcing نشون می‌ده.
-      از لین بالا شروع کن، <span class="ltr">«Booking states»</span>: جعبهٔ شروع
-      <span class="ltr">«Open»</span> («registration starts») با فلش «capacity set» به
-      <span class="ltr">«Available»</span> می‌ره. بعد فلش پررنگ <code>SEAT_BOOKED</code> به
-      <span class="ltr">«Reserved»</span> و فلش پررنگ <code>PAYMENT_RECEIVED</code> به
-      <span class="ltr">«Confirmed»</span>. دقت کن: اسم گذارها به شکل <b>رویداد زمان گذشته</b> ـه، نه دستور — گذشته، نه امر.
-    </p>
-    <p>
-      از «Reserved» یه فلش امنیتی با برچسب <code>SEAT_CANCELED</code> می‌ره به لین پایین:
-      جعبهٔ <span class="ltr">«Canceled»</span> تو <span class="ltr">«Terminal states»</span>. و بعد فلش چین‌چین «seat released» اون رو دوباره برمی‌گردونه به «Available» — صندلی آزاد می‌شه، ولی تاریخچه‌ش پاک نمی‌شه. آزاد شد، ولی فراموش نشد.
-    </p>
-    <p>
-      آموزنده‌ترین گوشهٔ شکل سمت راسته. اگه از «Confirmed» اشتباهی پیدا بشه، فلش چین‌چین «mistake found» می‌ره به جعبهٔ <span class="ltr">«Correction Event»</span> تو لین <span class="ltr">«Corrections»</span>؛ زیرنویسش همه‌چی رو می‌گه: «new event, never edit». و «compensating event» وضعیت رو دوباره می‌بره به «Available». هیچ‌جا داده ویرایش نمی‌شه؛ فقط رویداد تازه اضافه می‌شه — و این همون حسابرسی و بازتولیدپذیریه. اشتباه رو پاک نکن، جبرانش کن.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>從 <span class="ltr">“Booking states”</span> 泳道開始。標示為 “registration starts” 的 <span class="ltr">“Open”</span> 沿著 “capacity set” 到 <span class="ltr">“Available”</span>。接著 <code>SEAT_BOOKED</code> 把狀態移到 <span class="ltr">“Reserved”</span>，<code>PAYMENT_RECEIVED</code> 再移到 <span class="ltr">“Confirmed”</span>。這些轉換的名稱描述的是過去的事件，而不是等待核准的命令。</p><p>從 Reserved 出發，<code>SEAT_CANCELED</code> 往下通往 <span class="ltr">“Terminal states”</span> 裡的 <span class="ltr">“Canceled”</span>。虛線的 “seat released” 箭頭讓座位回到 Available。釋出座位並不會刪除那筆已取消預訂的紀錄。</p><p>右邊的 “mistake found” 從 Confirmed 通往 <span class="ltr">“Corrections”</span> 泳道裡的 <span class="ltr">“Correction Event”</span>。它的標籤寫著 “new event, never edit”。“compensating event” 會恢復可用性(availability)，而更正本身也成為歷史的一部分。請檢查轉換的條件，尤其是舊訊息晚到的時候。</p></div>
     <div class="en">
 <p>Start in the <span class="ltr">“Booking states”</span> lane. <span class="ltr">“Open”</span>, labelled “registration starts”, follows “capacity set” to <span class="ltr">“Available”</span>. Then <code>SEAT_BOOKED</code> moves the state to <span class="ltr">“Reserved”</span>, and <code>PAYMENT_RECEIVED</code> moves it to <span class="ltr">“Confirmed”</span>. The transition names describe past events, rather than commands waiting for approval.</p><p>From Reserved, <code>SEAT_CANCELED</code> leads down to <span class="ltr">“Canceled”</span> in <span class="ltr">“Terminal states”</span>. The dashed “seat released” arrow returns availability to Available. Releasing a seat doesn't delete the record of the canceled booking.</p><p>On the right, “mistake found” leads from Confirmed to <span class="ltr">“Correction Event”</span> in the <span class="ltr">“Corrections”</span> lane. Its label says “new event, never edit”. A “compensating event” restores availability. The correction becomes part of the history too. Check the transition's conditions, especially when an old message arrives late.</p></div>
   </div>
 </section>
 <!-- concept-lab:start -->
 <section class="concept-lab" id="try-eventlog" data-lab="eventlog" data-chapter="3">
-<h3><span class="en">Fix a wrong fee after the fact</span><span class="fa">اصلاح کارمزد اشتباه بعد از وقوع</span></h3>
-<p><span class="en">Try the concept here: choose an action, inspect the state, then advance one event at a time.</span><span class="fa">همین‌جا مفهوم را امتحان کن؛ یک کار انتخاب کن، وضعیت را ببین و رویدادها را قدم‌به‌قدم جلو ببر.</span></p>
-<noscript><p><span class="en">Enable JavaScript to run this local experiment.</span><span class="fa">برای اجرای این آزمایش محلی جاوااسکریپت را فعال کن.</span></p></noscript>
+<h3><span class="en">Fix a wrong fee after the fact</span><span class="zh">事後修正錯誤的費用</span></h3>
+<p><span class="en">Try the concept here: choose an action, inspect the state, then advance one event at a time.</span><span class="zh">在這裡動手試試：選一個動作、觀察狀態，再逐一推進事件。</span></p>
+<noscript><p><span class="en">Enable JavaScript to run this local experiment.</span><span class="zh">請啟用 JavaScript 以執行這個本機實驗。</span></p></noscript>
 </section>
 <!-- concept-lab:end -->
 
 <!-- ============ SECTION 4 ============ -->
 <section id="s4">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۴</span><span class="en">4</span></span> <span class="fa">DataFrame، ماتریس و آرایه</span><span class="en">DataFrames, matrices and arrays</span></h2>
-  <div class="fa">
-<p>DataFrame داده رو شبیه جدول نشون می‌ده برای تبدیل و تحلیل. ماتریس و آرایه مال حساب عددی و داده‌های چندبُعدی‌ان؛ شکل داده باید با عملیات جور باشه — لباس به قوارهٔ کار.</p>
-<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-16">
-<p class="example-title"><b>مثال فنی: جدول در برابر آرایه</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن فروش روزانه ستون‌های <code dir="ltr">day, amount</code> داره؛ تصویر رنگی اندازهٔ <code dir="ltr">256×256×3</code> داره.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا روی DataFrame، فیلتر روز و جمع مبلغ اجرا می‌شه؛ روی تصویر، محاسبه با اندیس محورهای ارتفاع و عرض و رنگ انجام می‌شه.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس هر دو دادهٔ ساخت‌یافته‌ان، ولی عملیات و معنای محورهاشون فرق داره؛ تبدیل کورکورانه مدل رو نامفهوم می‌کنه — اسم مشترک یعنی معنای مشترک؟ نه!</p>
-</div>
-</div>
+  <h2 class="reveal"><span class="secnum"><span class="zh">4</span><span class="en">4</span></span> <span class="zh">DataFrame、矩陣與陣列</span><span class="en">DataFrames, matrices and arrays</span></h2>
+  <div class="zh"><p>DataFrame 看起來像一張資料表，可以在分析時篩選、聯結(join)和轉換。矩陣和陣列則適合數值運算和多維資料。這些模型在分析和資料科學中很常見，操作方式和一般 OLTP 的紀錄查找不同。</p></div>
   <div class="en"><p>A DataFrame looks like a table you can filter, join and transform during analysis. Matrices and arrays fit numerical operations and multidimensional data. These models are common in analytics and data science; their operations differ from the usual OLTP record lookup.</p></div>
-  <div class="fa"><ul>
-    <li><b>DataFrame</b> (R و Pandas و Spark و Dask): اولش شبیه جدوله و عملگر رابطه‌ای هم داره (فیلتر، گروه‌بندی، ادغام که همون join ـه)، ولی به‌جای زبون اعلانی با یه رشته دستور ور می‌ری — دقیقاً به قوارهٔ کار تدریجی دانشمند داده رو نسخهٔ شخصی داده.</li>
-    <li>کاربرد مهم: تبدیل دادهٔ رابطه‌ای به <b>ماتریس تنک (sparse)</b> برای الگوریتم‌های ML — مثلاً ماتریس امتیاز کاربرها به فیلم‌ها. ستون‌ها می‌تونن هزاران عدد باشن که تو دیتابیس رابطه‌ای جا نمی‌شن.</li>
-    <li>داده‌های غیرعددی باید عددی بشن: تاریخ‌ها رو مقیاس کن، دسته‌ها رو با <b>one-hot encoding</b> — همه باید عدد بشن، قانون بازیه.</li>
-    <li><b>دیتابیس آرایه‌ای</b> (مثل TileDB) برای آرایه‌های چندبُعدی گنده: دادهٔ ژئومکانیکی، عکس پزشکی، رصدخونه‌ها؛ و تو مالی برای سری زمانی قیمت‌ها.</li>
-  </ul></div>
+  <div class="zh"><ul>
+<li><b>DataFrame</b>（R、Pandas、Spark、Dask）：類似資料表的表示法，提供篩選、分組，以及以 merge 進行聯結(join)等關聯式操作。你通常會在探索一份工作副本時，串起一連串操作。</li>
+<li>其中一個用途，是把關聯式資料轉成供 ML 使用的<b>稀疏矩陣(sparse matrix)</b>，例如使用者對電影的評分。數千個數值特徵欄位，比一般關聯式綱要(schema)更適合這種運算。</li>
+<li>數值演算法需要數值輸入。日期可能需要縮放；類別值可以使用<b>獨熱編碼(one-hot encoding)</b>。請選擇符合演算法的表示法。</li>
+<li><b>陣列資料庫</b>（例如 TileDB）處理大型多維陣列，用於地理空間資料、醫學影像、天文學和金融價格歷史。</li>
+</ul>
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-16">
+<p class="example-title"><b>範例：一張表與一個陣列</b></p>
+<p data-example-part="setup"><b>情境：</b>每日銷售有 <code dir="ltr">day, amount</code> 兩欄。一張彩色影像的維度是 <code dir="ltr">256×256×3</code>。</p>
+<p data-example-part="steps"><b>逐步說明：</b>DataFrame 依日期篩選銷售並加總金額；影像計算則使用高度、寬度和色彩軸上的索引。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>兩者都是結構化資料，但操作和軸的意義不同。請依計算方式選擇表示法。</p>
+</div></div>
   <div class="en"><ul>
 <li><b>DataFrame</b> (R, Pandas, Spark, Dask): a table-like representation with relational operations such as filtering, group-by and merging as a join. You often build a chain of operations while exploring a working copy of the data.</li>
 <li>One use is turning relational data into a <b>sparse matrix</b> for ML, such as users' ratings of movies. Thousands of numerical feature columns fit that style of computation more naturally than an ordinary relational schema.</li>
@@ -987,19 +798,17 @@ RETURN person.name</pre>
 
 <!-- ============ SECTION 5 ============ -->
 <section id="s5">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۵</span><span class="en">5</span></span> <span class="fa">کدام مدل را انتخاب کنیم؟</span><span class="en">Which model to choose?</span></h2>
+  <h2 class="reveal"><span class="secnum"><span class="zh">5</span><span class="en">5</span></span> <span class="zh">該選哪種模型？</span><span class="en">Which model to choose?</span></h2>
 
   <div class="callout">
-    <div class="tag"><span class="fa">قاعدهٔ کلی</span><span class="en">Rule of thumb</span></div>
-    <div class="fa">
-<p>مدل داده رو از رو سؤال‌هایی انتخاب کن که برنامه باید جواب بده. چند جور سؤال ممکنه یعنی چند تا نمایش از یه داده — یه مدل برای همه؟ نه.</p>
+    <div class="tag"><span class="zh">經驗法則</span><span class="en">Rule of thumb</span></div>
+    <div class="zh"><p>先寫下應用程式必須回答的問題，再檢視<b>關係的形狀</b>和<b>存取模式</b>。它們會告訴你，哪種模型能讓工作變得簡單。</p><p>你可以用 SQL 表示圖，也可以從同一個來源建立多個檢視。增加另一種模型之前，先比較查詢和維護成本。一個產品可以有好幾類問題，不必為每一類都準備獨立的資料庫。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch3-17">
-<p class="example-title"><b>مثال فنی: مدل تابع الگوی دسترسی است</b></p>
-<p data-example-part="setup"><b>وضعیت اولیه:</b> فرض کن محصول هم رزومهٔ کامل، هم ارتباط افراد و هم جمع حقوق ماهانه می‌خواد.</p>
-<p data-example-part="steps"><b>اجرای مرحله‌به‌مرحله:</b> حالا سند برای نمایش رزومه، گراف برای مسیر ارتباط و جدول تحلیلی برای تجمیع می‌تونه به کار بره؛ هر نمای مشتق مسیر به‌روزشدن مشخص می‌خواد.</p>
-<p data-example-part="result"><b>نتیجه و دلیل:</b> پس چند مدل هزینهٔ همگامی داره؛ وقتی همون مدل رابطه‌ای نیاز رو جواب می‌ده، افزودن سه تا مخزن الزام نیست — ابزار بیشتر همیشه بهتر نیست.</p>
-</div>
-</div>
+<p class="example-title"><b>範例：好幾個問題，可能需要好幾個檢視</b></p>
+<p data-example-part="setup"><b>情境：</b>某產品需要完整履歷、人與人之間的路徑，以及每月薪資總額。</p>
+<p data-example-part="steps"><b>逐步說明：</b>文件可以提供履歷，圖可以提供關係路徑，分析用資料表可以提供總額。每個衍生檢視都需要更新路徑。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>使用多種模型會增加同步工作。如果關聯式模型已經滿足需求，就不是非得增加這些儲存庫。</p>
+</div></div>
     <div class="en"><p>Write down the questions the application must answer. Then examine the <b>shape of its relationships</b> and its <b>access patterns</b>. Those tell you which model makes the work straightforward.</p><p>You can represent a graph in SQL or build several views from the same source. Compare the query and maintenance costs before adding another model. One product can have several kinds of question without needing a separate database for each.</p>
 <div class="callout" data-en-example="example-ch3-17">
 <p class="example-title"><b>Example: Several questions, several possible views</b></p>
@@ -1009,16 +818,13 @@ RETURN person.name</pre>
 </div></div>
   </div>
 
-  <div class="fa"><table>
-    <thead><tr><th>اگر داده‌ات این‌طور است</th><th>انتخاب معمول</th><th>دلیل</th></tr></thead>
-    <tbody>
-      <tr><td>درخت یک‌به‌چند که یه‌جا بارگذاری می‌شه</td><td>سند (JSON)</td><td>locality، نزدیکی به شیء برنامه، اسکیمای منعطف</td></tr>
-      <tr><td>چند‌به‌چند فراوون با پیمایش چندپله‌ای</td><td>گراف</td><td>الگومحور، پیمایش متغیر، تکامل‌پذیر</td></tr>
-      <tr><td>ترکیب روابط + join + تحلیل</td><td>رابطه‌ای / star schema</td><td>join قوی، اسکیمای صریح، ابزار BI</td></tr>
-      <tr><td>نوشتن زیاد + شکل‌های مختلف خوندن</td><td>لاگ رویداد + CQRS</td><td>نوشتن تند، نماهای قابل بازسازی</td></tr>
-      <tr><td>دادهٔ عددی شبکه‌ای/آرایه‌ای برای ML</td><td>DataFrame / ماتریس</td><td>جبر خطی، آرایه‌های تنک</td></tr>
-    </tbody>
-  </table></div>
+  <div class="zh"><table><thead><tr><th>如果你的資料長這樣</th><th>常見選擇</th><th>原因</th></tr></thead><tbody>
+<tr><td>一起載入的一對少樹狀結構</td><td>文件(JSON)</td><td>區域性、接近應用程式物件、彈性綱要</td></tr>
+<tr><td>需要多跳走訪的多對多連結</td><td>圖</td><td>模式查詢與不固定的走訪路徑</td></tr>
+<tr><td>混合的關係、聯結(join)與分析</td><td>關聯式／星狀綱要</td><td>聯結(join)、明確的綱要(schema)、BI 工具</td></tr>
+<tr><td>大量寫入，讀取形狀多樣</td><td>事件日誌 + CQRS</td><td>循序寫入、可重建的檢視</td></tr>
+<tr><td>供 ML 使用的數值網格或陣列</td><td>DataFrame／矩陣</td><td>線性代數、稀疏陣列</td></tr>
+</tbody></table></div>
   <div class="en"><table><thead><tr><th>If your data looks like</th><th>Usual pick</th><th>Why</th></tr></thead><tbody>
 <tr><td>One-to-few tree loaded together</td><td>Document (JSON)</td><td>Locality, close to app objects, flexible schema</td></tr>
 <tr><td>Many-to-many links with multi-hop traversal</td><td>Graph</td><td>Pattern queries and variable traversal paths</td></tr>
@@ -1028,13 +834,13 @@ RETURN person.name</pre>
 </tbody></table></div>
 
   <div class="callout">
-    <div class="tag"><span class="fa">جمع‌بندیِ تریدآف‌ها</span><span class="en">Trade-off summary</span></div>
-    <div class="fa"><ul>
-      <li>کل سند رو یه‌جا می‌خوای ← سند. باید به آیتم توکار ارجاع بدی ← رابطه‌ای. همین دو خط، نصف تصمیم.</li>
-      <li>نرمال: نوشتن ارزون، خوندن با join. دنرمال: خوندن تند، نوشتن گرون و حساس به سازگاری — دو راهی همیشگی.</li>
-      <li>تو مقیاس کوچیک و متوسط نرمال‌سازی معمولاً بهتره؛ تو مقیاس خیلی بزرگ خرج join دردسر می‌شه — مقیاس حرف اول رو می‌زنه.</li>
-      <li>روند روز: همگرایی — رابطه‌ای JSON گرفت، سندی join گرفت؛ ترکیبشون قدرتمنده. مرزها داره آب می‌شه — خبر خوب.</li>
-    </ul></div>
+    <div class="tag"><span class="zh">取捨總結</span><span class="en">Trade-off summary</span></div>
+    <div class="zh"><ul>
+<li>如果會一起讀取整棵小樹，就考慮文件。如果其他紀錄必須引用個別的巢狀項目，就給那些項目穩定的識別碼；分開的關聯式紀錄可以讓這件事更簡單。</li>
+<li>正規化(normalization)減少重複更新，但讀取時需要聯結(join)或查找。反正規化(denormalization)事先準備好讀取，代價是要維護副本。</li>
+<li>在中小規模，正規化(normalization)通常是不錯的起點。規模更大時，先測量實際的聯結(join)成本和存取模式，再更改設計。</li>
+<li>這些模型彼此重疊：關聯式系統支援 JSON，文件系統也可以支援聯結(join)。請檢查你所使用系統的功能和成本，不要只憑標籤選擇。</li>
+</ul></div>
     <div class="en"><ul>
 <li>If you read the whole small tree together, consider a document. If other records must reference individual nested items, give those items stable identities; separate relational records can make this simpler.</li>
 <li>Normalization reduces duplicate updates but requires joins or lookups on reads. Denormalization prepares reads at the cost of maintaining copies.</li>
@@ -1043,83 +849,61 @@ RETURN person.name</pre>
 </ul></div>
   </div>
 
-  <h3 id="s5-1"><span class="fa">نمودار ۴ + روایت مدرس</span><span class="en">Diagram 4 + narration</span></h3>
+  <h3 id="s5-1"><span class="zh">圖 4 + 旁白</span><span class="en">Diagram 4 + narration</span></h3>
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نمودار ۴ · Workflow — مسیر انتخاب مدل داده</span><span class="en">Diagram 4 · Workflow — the data-model selection path</span></b>
-      <a class="open" href="diagrams/data-model-choice.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">圖 4 · 工作流程：資料模型的選擇路徑</span><span class="en">Diagram 4 · Workflow — the data-model selection path</span></b>
+      <a class="open" href="diagrams/data-model-choice.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/data-model-choice.html" title="Choosing a data model" loading="lazy"></iframe>
   </div>
 
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار ۴</span><span class="en">Teacher narration of Diagram 4</span></div>
-    <div class="fa">
-
-
-    <p>
-      این شکل رو مثل یه مسیر تصمیم بخون. تو ردیف بالا با عنوان <span class="ltr">«Classify»</span> دو تا جعبه بغل هم نشستن:
-      <span class="ltr">«Data Shape»</span> با زیرنویس «tree, web, or events» و بغلش <span class="ltr">«Access Pattern»</span>
-      با زیرنویس «tree, hops, scans». فلش پررنگ بینشون برچسب «classify» داره: اول شکل داده، بعد الگوی دسترسی — ترتیب مهمه.
-    </p>
-    <p>
-      حالا از <span class="ltr">«Access Pattern»</span> چهار تا فلش به سمت گزینه‌ها باز می‌شه. تو لین
-      <span class="ltr">«Flexible Shapes»</span> دو تا گزینه نشستن: <span class="ltr">«Document»</span> که برچسب
-      <span class="ltr">«one-to-few»</span> داره و فلش «tree, one-to-few» به سمتش می‌ره، و <span class="ltr">«Graph»</span>
-      با برچسب <span class="ltr">«many-to-many»</span> و فلش کوتاه «hops» — کوتاه ولی پرمعنا.
-    </p>
-    <p>
-      تو لین پایینی، <span class="ltr">«Structured History»</span>، دو تا گزینهٔ دیگه جا گرفتن:
-      <span class="ltr">«Relational / Star»</span> که فلش پررنگ «joins, analytics» بهش می‌رسه — و این پررنگی یعنی مسیر اصلی تصمیم‌های معمول —
-      و <span class="ltr">«Event Log + CQRS»</span> که فلش چین‌چین «writes, many reads» به سمتش می‌ره.
-    </p>
-    <p>
-      درس مسیر همین بود: جعبه‌های چپ شکل رو که پر کنی، انتخاب جعبه‌های راست تقریباً خودکار می‌شه — تصمیم خودش گرفته می‌شه.
-    </p>
-    </div>
+    <div class="tag"><span class="zh">圖 4 的老師旁白</span><span class="en">Teacher narration of Diagram 4</span></div>
+    <div class="zh">
+<p>從 <span class="ltr">“Classify”</span> 泳道開始。<span class="ltr">“Data Shape”</span> 問資料看起來像樹、網，還是事件歷史。<span class="ltr">“Access Pattern”</span> 問它會怎麼被讀取：整棵樹、多跳，還是掃描。“classify” 箭頭連接這兩個問題。</p><p>從 <span class="ltr">“Access Pattern”</span> 開始，路線分岔。在 <span class="ltr">“Flexible Shapes”</span> 中，<span class="ltr">“Document”</span> 帶有 <span class="ltr">“one-to-few”</span> 標記，走 “tree, one-to-few” 路線；<span class="ltr">“Graph”</span> 帶有 <span class="ltr">“many-to-many”</span> 標記，走 “hops” 路線。請比較：讀取一個專屬集合，和沿著連結跨越多個實體。</p><p><span class="ltr">“Structured History”</span> 泳道包含透過 “joins, analytics” 到達的 <span class="ltr">“Relational / Star”</span>，以及透過 “writes, many reads” 到達的 <span class="ltr">“Event Log + CQRS”</span>。粗線的關聯式路線，表示這張圖中通常的起點，不是效能測量結果。</p><p>用這些路線縮小選擇範圍，再檢查工作負載(workload)，以及維護所選表示法的成本。</p></div>
     <div class="en">
 <p>Begin in the <span class="ltr">“Classify”</span> lane. <span class="ltr">“Data Shape”</span> asks whether the data looks like a tree, web or event history. <span class="ltr">“Access Pattern”</span> asks how it will be read: whole trees, hops or scans. The “classify” arrow links these two questions.</p><p>From <span class="ltr">“Access Pattern”</span>, the routes split. In <span class="ltr">“Flexible Shapes”</span>, <span class="ltr">“Document”</span> has the <span class="ltr">“one-to-few”</span> tag and the “tree, one-to-few” route. <span class="ltr">“Graph”</span> has the <span class="ltr">“many-to-many”</span> tag and the “hops” route. Compare reading one owned collection with following links across entities.</p><p>The <span class="ltr">“Structured History”</span> lane contains <span class="ltr">“Relational / Star”</span>, reached through “joins, analytics”, and <span class="ltr">“Event Log + CQRS”</span>, reached through “writes, many reads”. The bold relational route marks the usual starting option in this diagram; it isn't a performance measurement.</p><p>Use the routes to narrow the choices. Then check the workload and the cost of maintaining the selected representation.</p></div>
   </div>
 
   <div class="diagram">
     <div class="cap">
-      <b><span class="fa">نقشهٔ فصل — همهٔ مفاهیم کلیدی در یک نگاه</span><span class="en">Chapter map — all key concepts at a glance</span></b>
-      <a class="open" href="diagrams/ch3-map.html" target="_blank"><span class="fa">باز کردن در صفحهٔ جدا ↗</span><span class="en">Open standalone ↗</span></a>
+      <b><span class="zh">本章地圖：所有關鍵概念一覽</span><span class="en">Chapter map — all key concepts at a glance</span></b>
+      <a class="open" href="diagrams/ch3-map.html" target="_blank"><span class="zh">單獨開啟 ↗</span><span class="en">Open standalone ↗</span></a>
     </div>
     <iframe src="diagrams/ch3-map.html" title="Chapter 3 concept map" loading="lazy"></iframe>
   </div>
   <div class="teacher">
-    <div class="tag"><span class="fa">روایت مدرس از نمودار</span><span class="en">Teacher narration</span></div>
-    <div class="fa">
-
-<p>گرهٔ مرکزی (<span class="ltr">Data models and query languages</span>) رو بخون و شش تا یال رو دنبال کن: <span class="ltr">normalize</span> به رابطه‌ای با جدول و JOIN، <span class="ltr">embed</span> به سندی با یه درخت JSON، <span class="ltr">traverse</span> به گراف با گره و یال، <span class="ltr">derive</span> به لاگ رویداد به‌عنوان حقیقت فقط‌افزودنی، <span class="ltr">optimize</span> به اعلانی بودن (بگو چی می‌خوای، چطورش رو قایم کن)، و <span class="ltr">decide</span> به قاعدهٔ انتخاب: اول شکل رابطه‌ها، بعد الگوی دسترسی. از همین شش اتصال برای توضیح انسجام فصل استفاده کن.</p></div>
+    <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
+    <div class="zh">
+<p>從 <span class="ltr">Data models and query languages</span> 開始，沿著六個動詞走。<span class="ltr">normalize</span> 通往關聯式資料表和 JOIN；<span class="ltr">embed</span> 把一棵樹放進 JSON；<span class="ltr">traverse</span> 沿著節點和邊走；<span class="ltr">derive</span> 從只能附加的事件歷史建立檢視；<span class="ltr">optimize</span> 把執行計畫交給宣告式查詢引擎；<span class="ltr">decide</span> 帶你回到關係的形狀和存取模式。用這六條連結說明本章的概念如何組合在一起。</p></div>
     <div class="en">
 <p>Start at <span class="ltr">Data models and query languages</span> and follow six verbs. <span class="ltr">normalize</span> leads to relational tables and JOINs. <span class="ltr">embed</span> groups a tree inside JSON. <span class="ltr">traverse</span> follows nodes and edges. <span class="ltr">derive</span> builds views from an append-only event history. <span class="ltr">optimize</span> leaves execution planning to a declarative query engine. <span class="ltr">decide</span> brings you back to relationship shape and access patterns. Use those six connections to explain how the chapter's ideas fit together.</p></div>
   </div>
 </section>
 <!-- ============ SECTION 6 ============ -->
 <section id="s6">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۶</span><span class="en">6</span></span> <span class="fa">بستهٔ مصاحبه</span><span class="en">Interview pack</span></h2>
+  <h2 class="reveal"><span class="secnum"><span class="zh">6</span><span class="en">6</span></span> <span class="zh">面試重點</span><span class="en">Interview pack</span></h2>
 
-  <h3 id="s6-1"><span class="fa">۶.۱ همه‌چیز در یک نگاه</span><span class="en">6.1 Everything at a glance</span></h3>
-  <div class="fa"><table>
-    <thead><tr><th>اصطلاح</th><th>تعریف یک‌خطی</th><th>کلیدواژهٔ مصاحبه</th></tr></thead>
+  <h3 id="s6-1"><span class="zh">6.1 重點一覽</span><span class="en">6.1 Everything at a glance</span></h3>
+  <div class="zh"><table>
+    <thead><tr><th>術語</th><th>一行定義</th><th>面試關鍵字</th></tr></thead>
     <tbody>
-      <tr><td><span class="ltr">Declarative</span></td><td>بگو چه می‌خواهی، نه چطور</td><td>بهینه‌ساز کوئری آزاد است</td></tr>
-      <tr><td><span class="ltr">Impedance Mismatch</span></td><td>فاصلهٔ شیءِ برنامه و جدول‌ها</td><td>لایهٔ ترجمه، ORM، مسئلهٔ N+1</td></tr>
-      <tr><td><span class="ltr">Shredding / Embedding</span></td><td>تکه‌تکه کردن درخت در جدول‌ها / توکار کردن در سند</td><td>locality در برابر join</td></tr>
-      <tr><td><span class="ltr">Normalization</span></td><td>هر fact یک‌جا، بقیه با ID ارجاع دهند</td><td>نوشتن ارزان، خواندن با join</td></tr>
-      <tr><td><span class="ltr">Denormalization</span></td><td>کپیِ اطلاعات برای خواندنِ سریع</td><td>دادهٔ مشتق‌شده، سازگاری</td></tr>
-      <tr><td><span class="ltr">Hydrating IDs</span></td><td>تبدیل ID به اطلاعات قابل‌خواندن هنگام خواندن</td><td>join در کد برنامه</td></tr>
-      <tr><td><span class="ltr">Star / Snowflake / OBT</span></td><td>قالب‌های جدول واقعیه + بعد‌ها در انبارداده</td><td>fact در مرکز، بعد‌ها دور آن</td></tr>
-      <tr><td><span class="ltr">Schema-on-Read/Write</span></td><td>اسکیمای ضمنی هنگام خواندن / صریح هنگام نوشتن</td><td>تایپ‌چکینگ پویا در برابر ایستا</td></tr>
-      <tr><td><span class="ltr">Property Graph</span></td><td>رأس با ویژگی و یال‌های برچسب‌دار</td><td>معادل دو جدول vertices/edges</td></tr>
-      <tr><td><span class="ltr">Triple Store / RDF</span></td><td>سه‌تایی subject, predicate, object</td><td>Turtle، SPARQL</td></tr>
-      <tr><td><span class="ltr">Cypher / SPARQL / Datalog</span></td><td>الگوی گراف / سه‌تایی / قاعدهٔ بازگشتی</td><td>۴ خط در برابر ۳۱ خط SQL</td></tr>
-      <tr><td><span class="ltr">GraphQL</span></td><td>کلاینت شکل پاسخ JSON را تعیین می‌کند</td><td>پرسش بر اساس اسکیمای API، بدون بازگشت دیتابیس</td></tr>
-      <tr><td><span class="ltr">Event Sourcing</span></td><td>لاگ رویدادِ تغییرناپذیر = منبع حقیقت</td><td>رویداد به زمان گذشته</td></tr>
-      <tr><td><span class="ltr">CQRS / Projection</span></td><td>نماهای خواندنی جدا؛ در این طراحی از لاگ</td><td>قابل بازتولید</td></tr>
-      <tr><td><span class="ltr">DataFrame</span></td><td>جدولِ دستکاری‌شده با دستورها، پلِ به ماتریس</td><td>ML، آرایهٔ تنک</td></tr>
+      <tr><td><span class="ltr">宣告式</span></td><td>說出你要什麼，而不是怎麼做</td><td>由引擎選擇執行計畫</td></tr>
+      <tr><td><span class="ltr">阻抗不匹配(impedance mismatch)</span></td><td>應用程式物件與資料表之間的落差</td><td>轉換層、ORM、N+1</td></tr>
+      <tr><td><span class="ltr">拆解／內嵌(shredding / embedding)</span></td><td>把樹拆到多張資料表／把它巢狀放在文件中</td><td>區域性與聯結</td></tr>
+      <tr><td><span class="ltr">正規化</span></td><td>每個事實只存一次，其餘用 ID</td><td>一份副本，讀取時聯結</td></tr>
+      <tr><td><span class="ltr">反正規化</span></td><td>為了快速讀取而複製資料</td><td>衍生資料(derived data)、一致性</td></tr>
+      <tr><td><span class="ltr">ID 補水(hydrating IDs)</span></td><td>讀取時把 ID 解析成可讀資料</td><td>應用程式碼中的聯結</td></tr>
+      <tr><td><span class="ltr">星狀／雪花／OBT</span></td><td>資料倉儲(data warehouse)中事實 + 維度的配置</td><td>事實在中央，維度在周圍</td></tr>
+      <tr><td><span class="ltr">讀取時／寫入時綱要</span></td><td>讀取時解讀／寫入時驗證</td><td>動態與靜態型別檢查</td></tr>
+      <tr><td><span class="ltr">屬性圖</span></td><td>帶屬性的頂點與帶標籤的邊</td><td>頂點表與邊表</td></tr>
+      <tr><td><span class="ltr">三元組儲存／RDF</span></td><td>主詞、謂詞、受詞三元組</td><td>Turtle、SPARQL</td></tr>
+      <tr><td><span class="ltr">Cypher / SPARQL / Datalog</span></td><td>圖模式／三元組／遞迴規則</td><td>例子：4 行對 31 行 SQL</td></tr>
+      <tr><td><span class="ltr">GraphQL</span></td><td>由用戶端決定 JSON 回應的形狀</td><td>查詢依循 API 綱要(schema)與 resolver</td></tr>
+      <tr><td><span class="ltr">事件溯源</span></td><td>不可變的事件日誌 = 事實來源</td><td>過去式事件</td></tr>
+      <tr><td><span class="ltr">CQRS／投影</span></td><td>分開的讀／寫模型；在此設計中檢視由日誌衍生</td><td>重播得到相同結果</td></tr>
+      <tr><td><span class="ltr">DataFrame</span></td><td>資料表操作；通往矩陣的橋樑</td><td>ML、稀疏陣列</td></tr>
     </tbody>
   </table></div>
   <div class="en"><table>
@@ -1143,135 +927,135 @@ RETURN person.name</pre>
     </tbody>
   </table></div>
 
-  <h3 id="s6-2"><span class="fa">۶.۲ سوالات پرتکرار مصاحبه (برای دیدن جواب کلیک کن)</span><span class="en">6.2 Frequent interview questions (click for answers)</span></h3>
+  <h3 id="s6-2"><span class="zh">6.2 常見面試問題（點擊看答案）</span><span class="en">6.2 Frequent interview questions (click for answers)</span></h3>
 
-  <details><summary><span class="fa">۱. چرا مدل داده این‌قدر مهم است؟</span><span class="en">1. Why does the data model matter so much?</span></summary>
-    <div class="fa"><p>مدل داده تعیین می‌کنه چی رو موجودیت و رابطه بدونی و چه سؤال‌هایی رو راحت‌تر بپرسی. همین انتخاب روی کد و روی طرز فکرت دربارهٔ مسئله اثر می‌ذاره، و لایه‌های مختلف برنامه هم می‌تونن برای همون اطلاعات مدل‌های متفاوتی داشته باشن.</p>
+  <details><summary><span class="zh">1. 為什麼資料模型這麼重要？</span><span class="en">1. Why does the data model matter so much?</span></summary>
+    <div class="zh"><p>資料模型決定你把什麼當成實體、實體如何連結，以及哪些問題容易問。這會影響程式碼，也影響你思考問題的方式。應用程式的各層可以用不同模型表示同樣的資訊。</p>
 </div>
     <div class="en"><p>A data model determines what you treat as an entity, how entities connect and which questions are easy to ask. That affects both the code and how you think about the problem. The layers in an application can use different models for the same information.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۲. declarative یعنی چه و چه فایده‌ای دارد؟</span><span class="en">2. What does declarative mean, and why is it useful?</span></summary>
-    <div class="fa"><p>تو زبون اعلانی نتیجه رو می‌گی و روش اجرا رو می‌سپری به موتور. این آزادی به بهینه‌ساز اجازه می‌ده با عوض شدن داده و منابع، ایندکس یا روش join و اجرای موازی رو انتخاب کنه، در حالی که معنای کوئری ثابت می‌مونه.</p>
+  <details><summary><span class="zh">2. 宣告式是什麼意思？為什麼有用？</span><span class="en">2. What does declarative mean, and why is it useful?</span></summary>
+    <div class="zh"><p>宣告式查詢描述結果，由引擎規劃步驟。資料和資源改變時，最佳化器可以選擇索引(index)、聯結(join)演算法或平行執行，而查詢的意義不變。</p>
 </div>
     <div class="en"><p>A declarative query describes the result and lets the engine plan the steps. The optimizer can choose indexes, join algorithms or parallel execution as the data and resources change, while the query keeps its meaning.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۳. ORM چه کمکی می‌کند و مسئلهٔ N+1 چیست؟</span><span class="en">3. How do ORMs help, and what is the N+1 problem?</span></summary>
-    <div class="fa"><p><span class="ltr">ORM</span> ترجمهٔ شیء و جدول رو آسون می‌کنه، ولی خرج کوئری‌های تولیدشده رو حذف نمی‌کنه. تو <span class="ltr">N</span>+1، یه کوئری اول اجرا می‌شه و بعد برای هر نتیجه یه کوئری جدا — یعنی ۱+N تا رفت‌وبرگشت. <span class="ltr">JOIN</span> یا eager loading می‌تونه رکوردهای مرتبط رو یک‌جا بیاره؛ تعداد کوئری و دادهٔ برگشتی رو چک کن، نه فقط کوتاهی کد.</p>
+  <details><summary><span class="zh">3. ORM 有什麼幫助？什麼是 N+1 問題？</span><span class="en">3. How do ORMs help, and what is the N+1 problem?</span></summary>
+    <div class="zh"><p>ORM 減少物件與資料表之間的轉換程式碼，但不會消除所產生查詢的成本。N+1 指的是先做一次查詢，再為 N 個結果各做一次。JOIN 或預先載入可以一起取回相關紀錄。請檢查查詢次數和回傳資料，不要用應用程式碼的長度來判斷。</p>
 </div>
     <div class="en"><p>An ORM reduces object-to-table translation code, but it doesn't remove the cost of the generated queries. N+1 means one initial query followed by one more for each of N results. A JOIN or eager loading can fetch related records together. Check the query count and returned data, rather than judging by the length of the application code.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۴. تفاوت shredding و embedding؟</span><span class="en">4. Shredding vs embedding?</span></summary>
-    <div class="fa"><p><span class="ltr">Shredding</span> یعنی دادهٔ تودرتو رو بشکنی به رکوردهای مرتبط؛ <span class="ltr">embedding</span> یعنی تیکه‌های مرتبط رو نگه داری تو یه سند. درخت کوچیکی که با هم خونده می‌شه برای embedding مناسبه، ولی هویت‌های مشترک و ارجاع به آیتم‌های جدا باید جداگانه طراحی بشن. خوندن کل رزومه و عوض کردن شرکتی که بین هزاران رزومه مشترکه، دو نیاز متفاوتن.</p>
+  <details><summary><span class="zh">4. 拆解與內嵌有何不同？</span><span class="en">4. Shredding vs embedding?</span></summary>
+    <div class="zh"><p>拆解把巢狀結構拆成相關的紀錄；內嵌把各部分留在一份文件中。會一起讀取的小樹適合內嵌；共用的實體和對個別項目的引用，則要多加考慮。取回整份履歷，和更新許多履歷共用的公司，是不同的需求。</p>
 </div>
     <div class="en"><p>Shredding splits a nested structure into related records. Embedding keeps its parts inside one document. A small tree read together suits embedding; shared entities and references to individual items need more thought. Retrieving a whole resume and updating a company shared by many resumes are different requirements.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۵. کی نرمال‌سازی و کی نرمال‌زدایی؟</span><span class="en">5. When to normalize, when to denormalize?</span></summary>
-    <div class="fa"><p>نرمال‌سازی تکرار رو کم می‌کنه و عوض کردن اطلاعات مشترک رو در یک جا آسون می‌کنه. نرمال‌زدایی بعضی خوندن‌ها رو ساده‌تر می‌کنه، ولی کپی‌ها یه مسیر همگام‌سازی می‌خوان. برای بار واقعی، نوشتن و خواندن و سازگاری رو کنار هم بسنج؛ OLTP معمولاً نرمال‌شده و تحلیل معمولاً نماهای دنرمال‌شده می‌خواد.</p>
+  <details><summary><span class="zh">5. 什麼時候正規化(normalization)，什麼時候反正規化(denormalization)？</span><span class="en">5. When to normalize, when to denormalize?</span></summary>
+    <div class="zh"><p>正規化(normalization)減少重複，讓共用資訊可以在一處更新。反正規化(denormalization)複製資訊來簡化特定讀取，但需要流程維護這些副本。請依實際工作負載(workload)比較寫入、讀取和一致性(consistency)。OLTP 常受益於正規化的紀錄；分析則常使用預先準備好的反正規化檢視。</p>
 </div>
     <div class="en"><p>Normalization reduces duplication and makes shared information easier to update in one place. Denormalization copies information to simplify selected reads, then needs a process to maintain those copies. Compare writes, reads and consistency for the actual workload. OLTP often benefits from normalized records; analytics often uses prepared denormalized views.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۶. چرا فهرست تایم‌لاین فقط شناسهٔ پست را ذخیره می‌کند؟</span><span class="en">6. Why does X’s timeline store only IDs?</span></summary>
-    <div class="fa"><p>فهرست تایم‌لاین فقط شناسهٔ پست رو نگه می‌داره و متن و لایک و آواتار قابل‌تغییر موقع خوندن جدا خونده می‌شن. این کار همون hydration شناسه‌هاست؛ یه join در کد برنامه که حجم کپی و خرج اصلاح داده رو کم می‌کنه. خوندن‌های مستقل می‌تونن موازی اجرا بشن، ولی حذف و کش هنوز طراحی می‌خوان.</p>
+  <details><summary><span class="zh">6. 為什麼 X 的時間軸只存 ID？</span><span class="en">6. Why does X’s timeline store only IDs?</span></summary>
+    <div class="zh"><p>預先準備的時間軸清單保存貼文 ID，會變動的文字、按讚數和頭像則在讀取時另外取得。這就是 ID 補水，是在應用程式碼中執行的聯結(join)。它減少了複製的資料，以及跨時間軸更新資料的工作。獨立查找可以平行執行，但刪除和快取(cache)仍需要處理。</p>
 </div>
     <div class="en"><p>A prepared timeline list holds post IDs, while mutable text, likes and avatars are fetched separately at read time. That's ID hydration, a join in application code. It reduces copied data and the work of updating that data across timelines. Independent lookups can run in parallel, but deletion and caching still need handling.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۷. star schema چیست و fact/dimension یعنی چه؟</span><span class="en">7. What is a star schema? What are facts and dimensions?</span></summary>
-    <div class="fa"><p>در طرح ستاره‌ای، جدول واقعیت رویدادها و مقدارهای قابل‌حساب رو نگه می‌داره و جدول‌های بُعد اون‌ها رو توصیف می‌کنن — محصول، فروشگاه یا تاریخ. Snowflake بعدها رو به جدول‌های ریزتر می‌شکنه و OBT فیلدهای توصیفی رو تو یه جدول دنرمال‌شده جمع می‌کنه. این چیدمان تعیین می‌کنه چقدر داده تکرار بشه و هر کوئری چه joinهایی بخواد.</p>
+  <details><summary><span class="zh">7. 什麼是星狀綱要(schema)？什麼是事實和維度？</span><span class="en">7. What is a star schema? What are facts and dimensions?</span></summary>
+    <div class="zh"><p>星狀綱要(schema)把事實資料表放在中央，保存事件和可衡量的數值。維度資料表描述那些事件：商品、門市或日期。雪花把維度再拆成更多資料表，OBT 則把描述欄位折進一張反正規化(denormalization)的表。不同配置會改變資料重複的程度，以及查詢需要哪些聯結(join)。</p>
 </div>
     <div class="en"><p>A star schema puts a fact table in the center, with events and measurable values. Dimension tables describe those events: the product, store or date. Snowflake splits dimensions into further tables, while OBT folds their descriptive fields into one denormalized table. The layout changes how much data is repeated and which joins a query needs.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۸. schema-on-read در برابر schema-on-write؟</span><span class="en">8. Schema-on-read vs schema-on-write?</span></summary>
-    <div class="fa"><p>تو <span class="ltr">schema-on-write</span> ساختار قبل از ثبت چک می‌شه؛ تو <span class="ltr">schema-on-read</span> خواننده موقع استفاده تفسیرش می‌کنه و هنوز به یه قرارداد داده نیاز داره. مقایسه با تایپ‌چکینگ ایستا و پویا تفاوت رو روشن می‌کنه. موقع عوض شدن قالب، برای سندهای قدیمی یا مهاجرت ردیف‌های موجود برنامه داشته باش.</p>
+  <details><summary><span class="zh">8. 讀取時綱要(schema)與寫入時綱要有何不同？</span><span class="en">8. Schema-on-read vs schema-on-write?</span></summary>
+    <div class="zh"><p>寫入時綱要(schema)在儲存之前檢查預期的結構。讀取時綱要把更多解讀留給讀取者，而讀取者仍需要資料契約。以靜態與動態型別作比較，有助於說明差異。格式改變時，要為舊文件或現有列的遷移作規劃。</p>
 </div>
     <div class="en"><p>Schema-on-write checks the expected structure before storing data. Schema-on-read leaves more interpretation to the reader, which still needs a data contract. The static-versus-dynamic typing comparison helps explain the difference. When a format changes, plan for old documents or a migration of existing rows.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۹. کی سراغ مدل گراف برویم؟</span><span class="en">9. When should we reach for the graph model?</span></summary>
-    <div class="fa"><p>وقتی رابطه‌های جورواجور و مسیرهای چندقدمه موضوع اصلی سؤالن، گراف نمایش طبیعی‌تری می‌ده. گره‌ها می‌تونن انواع مختلف موجودیت باشن، ولی صرف وجود یه رابطه دلیل استفاده از دیتابیس گرافی نیست. ببین برنامه واقعاً چقدر پیمایش لازم داره و هزینهٔ نگه‌داری رو هم حساب کن.</p>
+  <details><summary><span class="zh">9. 什麼時候該使用圖模型？</span><span class="en">9. When should we reach for the graph model?</span></summary>
+    <div class="zh"><p>當多樣的關係和多步路徑是問題的核心時，圖很有用。它的節點可以代表不同種類的實體。光是有一段關係，並不足以證明需要圖資料庫；請考慮應用程式實際需要多少走訪。</p>
 </div>
     <div class="en"><p>A graph is useful when varied relationships and multi-step paths are central to the questions. Its nodes can represent different kinds of entity. Having one relationship doesn't automatically justify a graph database; consider how much traversal the application actually needs.</p>
 </div>
   </details>
-  <details><summary><span class="fa">۱۰. property graph از چه ساخته شده؟</span><span class="en">10. What is a property graph made of?</span></summary>
-    <div class="fa"><p><span class="ltr">Property</span> <span class="ltr">graph</span> گره‌های شناسه‌دار و برچسب‌دار و ویژگی‌دار و یال‌های مقصددار و نوع‌دار و ویژگی‌دار داره. این مدل رو می‌شه با جدول‌های vertices و edges و ایندکس روی دو سر یال پیاده کرد. جهت یال و مشخصاتش بخشی از معنای رابطه‌ست، نه جزئیات تزئینی.</p>
+  <details><summary><span class="zh">10. 屬性圖由什麼組成？</span><span class="en">10. What is a property graph made of?</span></summary>
+    <div class="zh"><p>屬性圖的頂點有 ID、標籤、屬性，以及進出的邊。邊有自己的 ID、尾端、頭端、標籤和屬性。你可以用頂點表和邊表，加上兩端的索引(index)來表示。關係的方向和屬性也是它意義的一部分。</p>
 </div>
     <div class="en"><p>A property-graph vertex has an ID, label, properties and incoming or outgoing edges. An edge has an ID, tail, head, label and properties of its own. You can represent this with vertices and edges tables and indexes on both endpoints. The relationship's direction and properties are part of its meaning.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۱. چرا همان گراف را در SQL نگه نداریم؟</span><span class="en">11. Why not keep the same graph in SQL?</span></summary>
-    <div class="fa"><p>گراف رو می‌شه تو جدول‌های vertices و edges نگه داشت و با join مسیرها رو دنبال کرد. <span class="ltr">SQL</span> بازگشتی هم پیمایش با عمق متغیر رو ممکن می‌کنه، ولی بیان الگو و مسیر سخت‌تر می‌شه. یه الگوی چهارخطی Cypher می‌تونه معادل حدود ۳۱ خط SQL بازگشتی بشه؛ این فرق بیان است و هزینهٔ اجرا رو باید روی دادهٔ واقعی سنجید.</p>
+  <details><summary><span class="zh">11. 為什麼不把同一張圖放在 SQL 裡？</span><span class="en">11. Why not keep the same graph in SQL?</span></summary>
+    <div class="zh"><p>你可以把圖放在頂點表和邊表中，用聯結(join)沿著連結走。深度不固定的路徑可以使用遞迴 SQL。四行的 Cypher 模式，可能對應約 31 行的 WITH RECURSIVE SQL；這說明的是表達方式的差異，不是執行成本。</p>
 </div>
     <div class="en"><p>You can keep a graph in vertices and edges tables, and joins can follow the links. Variable-depth paths may use recursive SQL. A four-line Cypher pattern can correspond to about 31 lines of WITH RECURSIVE SQL; that illustrates a difference in expression, not execution cost.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۲. SPARQL و Datalog چه فرقی با Cypher دارند؟</span><span class="en">12. How do SPARQL and Datalog differ from Cypher?</span></summary>
-    <div class="fa"><p><span class="ltr">Cypher</span> الگوی گراف ویژگی‌دار رو توصیف می‌کنه، <span class="ltr">SPARQL</span> الگوی سه‌تایی‌های <span class="ltr">RDF</span> رو و <span class="ltr">Datalog</span> نتیجه رو با قاعده‌های منطقی، از جمله قاعده‌های بازگشتی، تعریف می‌کنه. تو <span class="ltr">RDF</span> صفت و رابطه هر دو سه‌تایی‌ان، پس یه شکل نمایش دارن. هر سه زبون اعلانی‌ان: نتیجه رو می‌گی و اجرا رو موتور انتخاب می‌کنه.</p>
+  <details><summary><span class="zh">12. SPARQL 和 Datalog 與 Cypher 有何不同？</span><span class="en">12. How do SPARQL and Datalog differ from Cypher?</span></summary>
+    <div class="zh"><p>Cypher 描述屬性圖的模式。SPARQL 比對 RDF 三元組，屬性和關係都用同樣的表示法。Datalog 透過邏輯規則定義衍生關聯，包括遞迴規則。三者都讓你描述結果，由引擎處理執行。</p>
 </div>
     <div class="en"><p>Cypher describes property-graph patterns. SPARQL matches RDF triples, using the same representation for attributes and relationships. Datalog defines derived relations through logical rules, including recursive rules. All three let you describe a result while the engine handles execution.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۳. GraphQL دقیقاً چه می‌کند و محدودیتش چه چیزی را تضمین نمی‌کند؟</span><span class="en">13. What exactly does GraphQL do, and what don't its limits guarantee?</span></summary>
-    <div class="fa"><p><span class="ltr">GraphQL</span> یه زبون کوئری <span class="ltr">API</span> ـه که کلاینت با یه اسکیمای اعلام‌شده فیلدهای جواب <span class="ltr">JSON</span> رو انتخاب می‌کنه. بازگشت و شرط دلبخواهی دیتابیس رو نداره چون زبان روی فیلدها و <span class="ltr">resolver</span>های همون <span class="ltr">API</span> ساخته شده؛ این یه ویژگی طراحی زبانه، نه تضمین امنیت. کوئری‌های گران و <span class="ltr">DoS</span> هنوز ممکنن، پس رفتار <span class="ltr">resolver</span> و سقف درخواست رو مدیریت کن و پشتش هر دیتابیسی می‌تونه باشه.</p>
+  <details><summary><span class="zh">13. GraphQL 到底做什麼？它的限制又不保證什麼？</span><span class="en">13. What exactly does GraphQL do, and what don't its limits guarantee?</span></summary>
+    <div class="zh"><p>GraphQL 是 API 查詢語言：用戶端選擇 JSON 回應中需要的欄位。查詢依循 API 綱要(schema)及其 resolver，所以這個語言不會開放任意的資料庫遞迴或條件；這是設計特性，不是安全保證。後端可以使用任何資料庫模型。這些限制無法防止昂貴的請求或 DoS；resolver 的行為和請求限制仍然重要。</p>
 </div>
     <div class="en"><p>GraphQL is an API query language: the client selects the fields it needs in a JSON response. Queries follow the API schema and its resolvers, so the language doesn't expose arbitrary database recursion or conditions; that's a design property, not a safety guarantee. The backend can use any database model. Those restrictions don't prevent expensive requests or DoS; resolver behavior and request limits still matter.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۴. event sourcing یعنی چه و چرا رویدادها را به زمان گذشته نام‌گذاری می‌کنیم؟</span><span class="en">14. What is event sourcing, and why past-tense event names?</span></summary>
-    <div class="fa"><p>تو <span class="ltr">Event</span> <span class="ltr">Sourcing</span> تغییر قبول‌شده به شکل رویداد تغییرناپذیر ذخیره می‌شه و وضعیت از همون تاریخچه ساخته می‌شه. اسم زمان گذشته نشون می‌ده اتفاق افتاده، نه اینکه فقط درخواستش فرستاده شده. لغو رزرو هم یه رویداد تازه اضافه می‌کنه و اصلاح، بخشی از تاریخچه می‌شه.</p>
+  <details><summary><span class="zh">14. 什麼是事件溯源(event sourcing)？為什麼事件用過去式命名？</span><span class="en">14. What is event sourcing, and why past-tense event names?</span></summary>
+    <div class="zh"><p>事件溯源(event sourcing)把被接受的變更存成不可變的事件，並從這段歷史衍生狀態。過去式名稱描述已經發生的事。取消預訂會附加另一個事件，而不是移除原本的預訂。更正也會成為歷史中新的一部分。</p>
 </div>
     <div class="en"><p>Event sourcing stores accepted changes as immutable events and derives state from that history. Past-tense names describe what happened. Canceling a booking appends another event instead of removing the original booking. A correction also becomes a new part of the history.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۵. CQRS چه چیزی را جدا می‌کند؟</span><span class="en">15. What does CQRS separate?</span></summary>
-    <div class="fa"><p><span class="ltr">CQRS</span> مدل ثبت تغییر و مدل خوندن رو جدا می‌کنه. مدل خوندن می‌تونه مستقیم با مسیر نوشتن به‌روز بشه یا از رویدادها ساخته بشه؛ استفاده از لاگ رویداد شرط واجب <span class="ltr">CQRS</span> نیست. تو یه طراحی <span class="ltr">event-sourced</span>، نماها از لاگ ساخته و با بازپخش قابل بازسازی می‌شن — این یه پیاده‌سازی <span class="ltr">CQRS</span> ـه، نه تعریفش.</p>
+  <details><summary><span class="zh">15. CQRS 分開的是什麼？</span><span class="en">15. What does CQRS separate?</span></summary>
+    <div class="zh"><p>CQRS 把接受變更的模型和回答查詢的模型分開。讀取模型可以由寫入端直接更新，也可以從事件建立；CQRS 不要求使用事件溯源(event sourcing)。在事件溯源的設計中，投影會建立具體化檢視(materialized view)，並可藉由重播保留的事件來重建。這是 CQRS 的一種實作，不是它的定義。</p>
 </div>
     <div class="en"><p>CQRS separates the model that accepts changes from the model that answers queries. A read model can be updated directly by the write side or built from events; CQRS doesn't require event sourcing. In an event-sourced design, projections build materialized views that can be rebuilt by replaying the retained events. That is one CQRS implementation, not its definition.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۶. بزرگ‌ترین چالش‌های event sourcing؟</span><span class="en">16. The biggest event-sourcing challenges?</span></summary>
-    <div class="fa"><p>بازتولید نتیجه به نسخهٔ رویداد و منطق پردازش وصله، پس پردازش باید قطعی (deterministic) باشه. حذف داده و حق فراموشی با تاریخچهٔ تغییرناپذیر تعارض داره و اثرهای جانبی مثل ایمیل و پیامک نباید موقع بازپخش تکرار بشن. ترتیب رویدادهایی که به هم وابسته‌ان هم باید حفظ بشه.</p>
+  <details><summary><span class="zh">16. 事件溯源最大的挑戰是什麼？</span><span class="en">16. The biggest event-sourcing challenges?</span></summary>
+    <div class="zh"><p>重建檢視取決於事件版本和處理邏輯。處理要保持確定性，計算如果需要歷史匯率，也要包含在內。規劃刪除要求如何與不可變的歷史共存，並把外部動作和重播分開，這樣重建報表時才不會重送舊的電子郵件或訊息。有順序相依的事件，要保持所需的順序。</p>
 </div>
     <div class="en"><p>Rebuilding a view depends on the event versions and processing logic. Keep processing deterministic, including the historical exchange rate if the calculation needs it. Plan how deletion requirements interact with immutable history, and separate external actions from replay so rebuilding a report doesn't resend old emails or messages. Preserve the order that dependent events require.</p>
 </div>
   </details>
 
-  <details><summary><span class="fa">۱۷. DataFrame چه جایگاهی دارد؟</span><span class="en">17. Where do DataFrames fit?</span></summary>
-    <div class="fa"><p><span class="ltr">DataFrame</span> یه نمایش جدولی برای فیلتر و join و گروه‌بندی و تبدیل داده در تحلیل است. می‌تونه به نمایش‌های عددی یادگیری ماشین، مثل ماتریس تنک و دسته‌های one-hot، وصل بشه. عملیات شبیه‌به‌هم تو اجرای محلی و پخش‌شده خرج و رفتار یکسانی ندارن، پس قبل از انتخاب اجرا، بار واقعی رو بسنج.</p>
+  <details><summary><span class="zh">17. DataFrame 適合用在哪裡？</span><span class="en">17. Where do DataFrames fit?</span></summary>
+    <div class="zh"><p>DataFrame 提供類似資料表的形式，在分析時篩選、聯結(join)、分組和轉換資料。它可以提供 ML 所需的數值表示，包括稀疏矩陣和獨熱編碼的類別。陣列則沿著數值軸表示數值。看起來相似的操作，在本機和分散式執行中的成本可能不同。</p>
 </div>
     <div class="en"><p>A DataFrame provides a table-like form for filtering, joining, grouping and transforming data during analysis. It can feed numerical ML representations, including sparse matrices and one-hot encoded categories. Arrays represent values across numerical axes. Similar-looking operations can have different costs in local and distributed execution.</p>
 </div>
   </details>
 
-  <h3 id="s6-3"><span class="fa">۶.۳ اشتباهات رایج در جواب‌های مصاحبه</span><span class="en">6.3 Common interview mistakes</span></h3>
-  <div class="fa"><ul>
-    <li>گفتن «SQL قدیمی شده» یا «NoSQL بهتره» بدون حرف زدن از شکل رابطه‌ها و الگوی دسترسی — شعار نده.</li>
-    <li>یادت نره که دنرمال‌سازی = دادهٔ مشتق‌شده و کپی‌ها به‌روزرسانی می‌خوان؛ بدون یه مسیر همگام‌سازی، جواب قبول نیست.</li>
-    <li>ادعای «join ذاتاً کنده» — مثال تایم‌لاین خلافش رو نشون می‌ده. Hydration رو یادته؟</li>
-    <li>نفهمیدن فرق schema-on-read و schema-on-write تو تکامل اسکیما — دو تا دنیای جدا.</li>
-    <li>GraphQL رو با گراف یکی دونستن، یا فکر کردن محدودیت‌های زبانش هر resolver رو ارزان می‌کنه.</li>
-    <li>event sourcing رو تعریف کردن بدون determinism و بازتولیدپذیری نماها — نصف جواب.</li>
-  </ul></div>
+  <h3 id="s6-3"><span class="zh">6.3 常見面試錯誤</span><span class="en">6.3 Common interview mistakes</span></h3>
+  <div class="zh"><ul>
+<li>不討論關係的形狀和存取模式，只憑口號選擇 SQL 或 NoSQL。</li>
+<li>複製目前的資料，卻沒說明衍生副本如何保持最新；請記住，反正規化(denormalization)就是衍生資料(derived data)，副本需要更新路徑。</li>
+<li>宣稱聯結(join)天生就慢。請用時間軸的 ID 補水來討論一個具體的讀取時聯結。</li>
+<li>混淆讀取時綱要(schema)和寫入時綱要，尤其是現有資料必須演進時。</li>
+<li>把 GraphQL 當成圖資料庫，或假設它的查詢限制會讓每個 resolver 都很便宜。</li>
+<li>說明事件溯源(event sourcing)，卻沒提到確定性重播、事件版本和可重現的檢視。</li>
+</ul></div>
   <div class="en"><ul>
 <li>Choosing SQL or NoSQL by slogan without discussing relationship shape and access patterns.</li>
 <li>Copying current data without explaining how derived copies stay up to date; remember that denormalization means derived data and copies need an update path.</li>
@@ -1281,15 +1065,15 @@ RETURN person.name</pre>
 <li>Explaining event sourcing without deterministic replay, event versions and reproducible views.</li>
 </ul></div>
 
-  <h3 id="s6-4"><span class="fa">۶.۴ چک‌لیست مرور ۵ دقیقه‌ای قبل از مصاحبه</span><span class="en">6.4 Five-minute pre-interview checklist</span></h3>
-  <div class="fa"><ol>
-    <li>سه تا فرق کلیدی مدل سندی و رابطه‌ای + کی کدوم رو انتخاب کنی — چشم‌بسته.</li>
-    <li>جدول نرمال در برابر دنرمال (نوشتن/خوندن/سازگاری) — جدولش رو بکش.</li>
-    <li>تعریف star schema: fact و dimension — وسط و دورش.</li>
-    <li>ساختار property graph + یه جمله دربارهٔ Cypher در برابر SQL بازگشتی (۴ خط در برابر ۳۱ خط!).</li>
-    <li>سه جمله دربارهٔ event sourcing و CQRS و بازتولیدپذیری — کوتاه و دقیق.</li>
-    <li>قاعدهٔ انتخاب مدل: اول شکل رابطه‌ها، بعد الگوی دسترسی — ترتیب مهمه.</li>
-  </ol></div>
+  <h3 id="s6-4"><span class="zh">6.4 面試前五分鐘檢查清單</span><span class="en">6.4 Five-minute pre-interview checklist</span></h3>
+  <div class="zh"><ol>
+<li>說明文件模型和關聯式模型的三個差異，以及各自的適用時機。</li>
+<li>從寫入、讀取和一致性(consistency)三方面比較正規化(normalization)與反正規化(denormalization)。</li>
+<li>畫出一個星狀綱要(schema)：中央是事實資料表，周圍是維度。</li>
+<li>描述屬性圖，以及本章 Cypher 與遞迴 SQL 的例子：4 行對 31 行。</li>
+<li>用三個清楚的句子說明事件溯源(event sourcing)、CQRS 和可重現性。</li>
+<li>依關係的形狀和存取模式選擇模型，再檢查維護成本。</li>
+</ol></div>
   <div class="en"><ol>
 <li>Explain three differences between document and relational models, and when you'd choose each.</li>
 <li>Compare normalization and denormalization across writes, reads and consistency.</li>
@@ -1302,53 +1086,53 @@ RETURN person.name</pre>
 
 <!-- ============ SECTION 7 ============ -->
 <section id="s7">
-  <h2 class="reveal"><span class="secnum"><span class="fa">۷</span><span class="en">7</span></span> <span class="fa">تمرین‌های مصاحبه و آزمایشگاه</span><span class="en">Interview exercises and hands-on labs</span></h2>
-<p class="exercise-section-note"><span class="fa">این تمرین‌ها برای مسیر Backend / Distributed Systems در ۱۴ اکتبر ۲۰۲۶ بازبینی شدند. سطح مربوط به نسخهٔ مصاحبه‌ای است؛ زمان آزمایشگاه جداست.</span><span class="en">Reviewed on 14 October 2026 for Backend / Distributed Systems. Level refers to the interview brief; full-lab time is separate.</span> <a href="../exercise-audit.html"><span class="fa">روش ارزیابی و مسیر مطالعه</span><span class="en">Method and study path</span></a></p>
+  <h2 class="reveal"><span class="secnum"><span class="zh">7</span><span class="en">7</span></span> <span class="zh">面試練習與動手實驗</span><span class="en">Interview exercises and hands-on labs</span></h2>
+<p class="exercise-section-note"><span class="zh">2026 年 10 月 14 日針對後端／分散式系統職務審查。難度是指面試題目；完整實驗的時間另計。</span><span class="en">Reviewed on 14 October 2026 for Backend / Distributed Systems. Level refers to the interview brief; full-lab time is separate.</span> <a href="../exercise-audit.html"><span class="zh">方法與學習路徑</span><span class="en">Method and study path</span></a></p>
   <article class="exercise-block" id="exercise-1" data-reviewed-exercise="1">
-<h3><span class="fa">تمرین ۱ — مدل‌سازی کاتالوگ فروشگاه</span><span class="en">Exercise 1 — modelling a shop catalog</span></h3>
-<div class="exercise-labels"><span class="exercise-label level-senior"><span class="fa">L2 · Senior</span><span class="en">L2 · Senior</span></span><span class="exercise-label priority-core"><span class="fa">اولویت اصلی</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="fa">40 دقیقه بحث</span><span class="en">40 min discussion</span></span></div>
-<p class="exercise-verdict"><span class="fa">انتخاب مدل باید از query و constraint بیاد — جواب «SQL یا NoSQL» بدون workload فقط حرفه.</span><span class="en">Here&#x27;s the thing: the model should follow your queries and constraints — a workload-free “SQL or NoSQL” answer is just noise.</span></p>
-<details class="interview-brief" open><summary><span class="fa">نسخهٔ بازبینی‌شده برای مصاحبه</span><span class="en">Reviewed interview brief</span></summary><p><span class="fa">فرض کن کاتالوگ محصول داری با برند، چند دسته‌بندی برای هر محصول و نظر کاربرا. مدل رابطه‌ای و سندی رو کنار هم طراحی کن؛ سه query پرتکرار، pagination، رشد نظرات، uniqueness و تغییر برند رو روشن کن. schema و index رو بکش و انتخابت رو با بار توجیه کن.</span><span class="en">Picture this: a product catalog with brands, multiple categories per product, and user reviews. Design it both relational and document-style. Pin down your three hottest queries, pagination, review growth, uniqueness, and brand renames. Sketch the schema and indexes, then pick a side and defend it with the workload.</span></p><h4><span class="fa">معیار پاسخ خوب</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="fa">cardinality و FK و index رو روشن می‌گه</span><span class="en">Spells out cardinality, keys, and indexes</span></li><li><span class="fa">آرایهٔ بی‌انتهای نظرات رو توی سند تلمبار نمی‌کنه</span><span class="en">Won&#x27;t stuff an endless review array into one doc</span></li><li><span class="fa">انتخابش رو با query و consistency توجیه می‌کنه</span><span class="en">Justifies the pick with queries and consistency</span></li></ul><p><b><span class="fa">پیگیری مصاحبه:</span><span class="en">Interview follow-up:</span></b> <span class="fa">اگه محصول توی چند دسته باشه و نظرا میلیونی بشن — مدلت چطور عوض می‌شه؟</span><span class="en">Now a product lives in several categories and reviews go into the millions — how does your model change?</span></p></details>
-<details class="lab-brief"><summary><span class="fa">آزمایشگاه تکمیلی · زمان تقریبی ۱–۲ ساعت</span><span class="en">Extended hands-on laboratory · estimated 1–2 hours</span></summary><div class="fa"><p>فرض کن یه فروشگاه اینترنتی داری با محصول، دسته‌بندی، برند و نظر کاربرا. دو مدل بنویس: یکی رابطه‌ای (با جدول‌ها و کلیدهای لازم) و یکی سندی (JSON). برای هرکدوم بگو کدوم کوئری‌ها ساده‌ست، کدوما join یا کد اضافه می‌خوان و خودت کدوم رو برمی‌داری — چرا؟</p></div><div class="en"><p>Picture this: an online shop with products, categories, brands, and user reviews. Write two modellings: one relational (with tables and keys) and one document-based (JSON). For each, say which queries are easy, which need joins or extra code, and which you'd pick — and why?</p></div><p class="small"><span class="fa">برای یادگیریِ عمیق است؛ انجام کاملش در زمان بحثِ مصاحبه انتظار نمی‌رود.</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
-<p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex1"><span class="fa">ارزیابی، سطح و شواهد این تمرین</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-1"><span class="fa">حل آموزشی این تمرین</span><span class="en">Worked solution</span></a> · <a href="https://www.amazon.jobs/content/en/how-we-hire/sde-iii-interview-prep" target="_blank" rel="noopener">Amazon · SDE III interview preparation</a> · <a href="https://www.atlassian.com/company/careers/resources/interviewing/engineering" target="_blank" rel="noopener">Atlassian · engineering interview handbook</a></p>
+<h3><span class="zh">練習 1：為商店型錄建模</span><span class="en">Exercise 1 — modelling a shop catalog</span></h3>
+<div class="exercise-labels"><span class="exercise-label level-senior"><span class="zh">L2 · Senior</span><span class="en">L2 · Senior</span></span><span class="exercise-label priority-core"><span class="zh">核心優先</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="zh">討論 40 分鐘</span><span class="en">40 min discussion</span></span></div>
+<p class="exercise-verdict"><span class="zh">重點是：模型應該跟著查詢和限制走；不談工作負載(workload)的「SQL 還是 NoSQL」答案只是雜訊。</span><span class="en">Here&#x27;s the thing: the model should follow your queries and constraints — a workload-free “SQL or NoSQL” answer is just noise.</span></p>
+<details class="interview-brief" open><summary><span class="zh">經審查的面試題目</span><span class="en">Reviewed interview brief</span></summary><p><span class="zh">想像一下：一份商品型錄，有品牌、每項商品屬於多個類別，還有使用者評論。請分別以關聯式和文件方式設計。確定三個最熱門的查詢、分頁、評論成長、唯一性和品牌改名。畫出綱要(schema)和索引(index)，然後選一邊，並用工作負載(workload)為它辯護。</span><span class="en">Picture this: a product catalog with brands, multiple categories per product, and user reviews. Design it both relational and document-style. Pin down your three hottest queries, pagination, review growth, uniqueness, and brand renames. Sketch the schema and indexes, then pick a side and defend it with the workload.</span></p><h4><span class="zh">好答案會展現什麼</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="zh">寫明基數、鍵和索引</span><span class="en">Spells out cardinality, keys, and indexes</span></li><li><span class="zh">不會把無止境成長的評論陣列塞進一份文件</span><span class="en">Won&#x27;t stuff an endless review array into one doc</span></li><li><span class="zh">以查詢和一致性(consistency)說明選擇的理由</span><span class="en">Justifies the pick with queries and consistency</span></li></ul><p><b><span class="zh">面試追問：</span><span class="en">Interview follow-up:</span></b> <span class="zh">現在一項商品屬於好幾個類別，評論也達到數百萬則，你的模型要怎麼改？</span><span class="en">Now a product lives in several categories and reviews go into the millions — how does your model change?</span></p></details>
+<details class="lab-brief"><summary><span class="zh">延伸動手實驗 · 預估 1–2 小時</span><span class="en">Extended hands-on laboratory · estimated 1–2 hours</span></summary><div class="zh"><p>想像一下：一家網路商店，有商品、類別、品牌和使用者評論。寫出兩種模型：一種關聯式（含資料表和鍵），一種文件式(JSON)。分別說明哪些查詢容易、哪些需要聯結(join)或額外程式碼，以及你會選哪一種、為什麼。</p></div><div class="en"><p>Picture this: an online shop with products, categories, brands, and user reviews. Write two modellings: one relational (with tables and keys) and one document-based (JSON). For each, say which queries are easy, which need joins or extra code, and which you'd pick — and why?</p></div><p class="small"><span class="zh">完整實驗是可選的深入練習，不預期在討論時間內完成。</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
+<p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex1"><span class="zh">評估、難度與證據</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-1"><span class="zh">完整解答</span><span class="en">Worked solution</span></a> · <a href="https://www.amazon.jobs/content/en/how-we-hire/sde-iii-interview-prep" target="_blank" rel="noopener">Amazon · SDE III interview preparation</a> · <a href="https://www.atlassian.com/company/careers/resources/interviewing/engineering" target="_blank" rel="noopener">Atlassian · engineering interview handbook</a></p>
 
 
 
 <!-- exercise-studio:start -->
-<a class="exercise-studio-link" href="../studio/index.html?exercise=ch3-ex1"><span class="en">Open this exercise in the studio</span><span class="fa">این تمرین را در استودیو باز کن</span><span aria-hidden="true"> →</span></a>
+<a class="exercise-studio-link" href="../studio/index.html?exercise=ch3-ex1"><span class="en">Open this exercise in the studio</span><span class="zh">在練習工作室開啟這題</span><span aria-hidden="true"> →</span></a>
 <!-- exercise-studio:end -->
 </article>
   <article class="exercise-block" id="exercise-2" data-reviewed-exercise="2">
-<h3><span class="fa">تمرین ۲ — تصمیم نرمال‌سازی</span><span class="en">Exercise 2 — the normalization call</span></h3>
-<div class="exercise-labels"><span class="exercise-label level-foundation"><span class="fa">L1 · پایه</span><span class="en">L1 · Foundations</span></span><span class="exercise-label priority-core"><span class="fa">اولویت اصلی</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="fa">20 دقیقه بحث</span><span class="en">20 min discussion</span></span></div>
-<p class="exercise-verdict"><span class="fa">بهترین بهونه‌ست برای فهمیدن normalization — ولی توی این لول باید تا propagation به‌روزرسانی و invalidation کش هم بری.</span><span class="en">Honestly, it&#x27;s the perfect excuse to learn normalization — but at this level you&#x27;ve got to push through to update propagation and cache invalidation.</span></p>
-<details class="interview-brief" open><summary><span class="fa">نسخهٔ بازبینی‌شده برای مصاحبه</span><span class="en">Reviewed interview brief</span></summary><p><span class="fa">حفظ کن: لوگوی یه برند روی صد هزار محصول دیده می‌شه. reference و embedding و read model مشتق رو مقایسه کن؛ خرج خواندن، fan-out تغییر، stale data و شکست وسط batch update رو بگو و انتخابت رو با حد تازگی قابل قبول توجیه کن.</span><span class="en">Rule of thumb: one brand logo shows up on 100,000 products. Compare references, embedding, and a derived read model. Weigh read cost, update fan-out, stale reads, and dying halfway through a batch update — and justify your pick with an acceptable freshness bound.</span></p><h4><span class="fa">معیار پاسخ خوب</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="fa">کپی رو بدون مسیر update پیشنهاد نمی‌ده</span><span class="en">Never proposes copies without an update path</span></li><li><span class="fa">خواندن سریع رو با خرج نوشتن تاخت می‌زنه</span><span class="en">Trades fast reads against write cost</span></li><li><span class="fa">مرجع حقیقت و نسخهٔ logo رو می‌گه</span><span class="en">Names the authority and the logo version</span></li></ul><p><b><span class="fa">پیگیری مصاحبه:</span><span class="en">Interview follow-up:</span></b> <span class="fa">حالا به‌روزرسانی وسط محصولات بترکه — چی رو retry می‌کنی؟</span><span class="en">The logo update dies halfway through the products — what do you retry?</span></p></details>
-<details class="lab-brief"><summary><span class="fa">آزمایشگاه تکمیلی · زمان تقریبی ۳۰–۶۰ دقیقه</span><span class="en">Extended hands-on laboratory · estimated 30–60 minutes</span></summary><div class="fa"><p>حفظ کن: توی همون فروشگاه، لوگوی برند توی صفحهٔ محصول دیده می‌شه و اگه لوگو عوض بشه درد شروع می‌شه. دو طرح بده (کپی لوگو توی هر محصول، در برابر جدول برند با ارجاع) و هرکدوم رو با خرج خواندن/نوشتن و ریسک ناسازگاری بسنج.</p></div><div class="en"><p>Rule of thumb: in the same shop, the brand logo shows on every product page, so a logo change hurts. Sketch two designs (logo copied into each product vs a referenced brand table) and weigh each by read/write cost and inconsistency risk.</p></div><p class="small"><span class="fa">برای یادگیریِ عمیق است؛ انجام کاملش در زمان بحثِ مصاحبه انتظار نمی‌رود.</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
-<p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex2"><span class="fa">ارزیابی، سطح و شواهد این تمرین</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-2"><span class="fa">حل آموزشی این تمرین</span><span class="en">Worked solution</span></a> · <a href="https://www.atlassian.com/company/careers/resources/interviewing/engineering" target="_blank" rel="noopener">Atlassian · engineering interview handbook</a> · <a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html" target="_blank" rel="noopener">Debezium · outbox event router</a></p>
+<h3><span class="zh">練習 2：正規化(normalization)的決定</span><span class="en">Exercise 2 — the normalization call</span></h3>
+<div class="exercise-labels"><span class="exercise-label level-foundation"><span class="zh">L1 · 基礎</span><span class="en">L1 · Foundations</span></span><span class="exercise-label priority-core"><span class="zh">核心優先</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="zh">討論 20 分鐘</span><span class="en">20 min discussion</span></span></div>
+<p class="exercise-verdict"><span class="zh">老實說，這是學習正規化(normalization)的絕佳機會；但在這個層級，你還必須進一步談到更新傳播和快取(cache)失效。</span><span class="en">Honestly, it&#x27;s the perfect excuse to learn normalization — but at this level you&#x27;ve got to push through to update propagation and cache invalidation.</span></p>
+<details class="interview-brief" open><summary><span class="zh">經審查的面試題目</span><span class="en">Reviewed interview brief</span></summary><p><span class="zh">經驗法則：一個品牌標誌出現在 100,000 項商品上。比較引用、內嵌和衍生讀取模型。權衡讀取成本、更新扇出(fan-out)、過時讀取，以及批次更新做到一半掛掉的情況，並以可接受的新鮮度(freshness)上限說明你的選擇。</span><span class="en">Rule of thumb: one brand logo shows up on 100,000 products. Compare references, embedding, and a derived read model. Weigh read cost, update fan-out, stale reads, and dying halfway through a batch update — and justify your pick with an acceptable freshness bound.</span></p><h4><span class="zh">好答案會展現什麼</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="zh">絕不提出沒有更新路徑的副本</span><span class="en">Never proposes copies without an update path</span></li><li><span class="zh">權衡快速讀取與寫入成本</span><span class="en">Trades fast reads against write cost</span></li><li><span class="zh">指出權威來源和標誌版本</span><span class="en">Names the authority and the logo version</span></li></ul><p><b><span class="zh">面試追問：</span><span class="en">Interview follow-up:</span></b> <span class="zh">標誌更新在商品處理到一半時掛掉，你要重試(retry)什麼？</span><span class="en">The logo update dies halfway through the products — what do you retry?</span></p></details>
+<details class="lab-brief"><summary><span class="zh">延伸動手實驗 · 預估 30–60 分鐘</span><span class="en">Extended hands-on laboratory · estimated 30–60 minutes</span></summary><div class="zh"><p>經驗法則：在同一家商店裡，品牌標誌出現在每個商品頁，所以更換標誌很痛苦。畫出兩種設計（把標誌複製到每項商品，或引用品牌資料表），並以讀寫成本和不一致的風險加以比較。</p></div><div class="en"><p>Rule of thumb: in the same shop, the brand logo shows on every product page, so a logo change hurts. Sketch two designs (logo copied into each product vs a referenced brand table) and weigh each by read/write cost and inconsistency risk.</p></div><p class="small"><span class="zh">完整實驗是可選的深入練習，不預期在討論時間內完成。</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
+<p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex2"><span class="zh">評估、難度與證據</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-2"><span class="zh">完整解答</span><span class="en">Worked solution</span></a> · <a href="https://www.atlassian.com/company/careers/resources/interviewing/engineering" target="_blank" rel="noopener">Atlassian · engineering interview handbook</a> · <a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html" target="_blank" rel="noopener">Debezium · outbox event router</a></p>
 
 
 
 <!-- exercise-studio:start -->
-<a class="exercise-studio-link" href="../studio/index.html?exercise=ch3-ex2"><span class="en">Open this exercise in the studio</span><span class="fa">این تمرین را در استودیو باز کن</span><span aria-hidden="true"> →</span></a>
+<a class="exercise-studio-link" href="../studio/index.html?exercise=ch3-ex2"><span class="en">Open this exercise in the studio</span><span class="zh">在練習工作室開啟這題</span><span aria-hidden="true"> →</span></a>
 <!-- exercise-studio:end -->
 </article>
   <article class="exercise-block" id="exercise-3" data-reviewed-exercise="3">
-<h3><span class="fa">تمرین ۳ — event sourcing برای رزرو سینما</span><span class="en">Exercise 3 — event sourcing for cinema booking</span></h3>
-<div class="exercise-labels"><span class="exercise-label level-senior"><span class="fa">L2 · Senior</span><span class="en">L2 · Senior</span></span><span class="exercise-label priority-core"><span class="fa">اولویت اصلی</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="fa">40 دقیقه بحث</span><span class="en">40 min discussion</span></span></div>
-<p class="exercise-verdict"><span class="fa">invariant رزرو از اسم قشنگ eventها مهم‌تره — نام‌گذاری به‌تنهایی کافی نیست و دعوای concurrency سر صندلیه.</span><span class="en">Reservation invariants beat pretty event names — naming alone won&#x27;t save you when two buyers race for one seat.</span></p>
-<details class="interview-brief" open><summary><span class="fa">نسخهٔ بازبینی‌شده برای مصاحبه</span><span class="en">Reviewed interview brief</span></summary><p><span class="fa">تصور کن رزرو سینما داری با event log و سه projection وضعیت صندلی، فروش و بلیت. دو درخواست هم‌زمان برای یه صندلی، انقضای hold، لغو و اصلاح رزرو رو توضیح بده؛ invariant رو توی write path اعمال کن و replay رو از ارسال دوبارهٔ بلیت جدا کن.</span><span class="en">Think of it: cinema bookings on an event log, with seat, sales, and ticket projections. Handle two requests racing for one seat, hold expiry, cancellation, and fixing a booking. Enforce the invariant at the write boundary — and keep replay far away from re-sending tickets.</span></p><h4><span class="fa">معیار پاسخ خوب</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="fa">یه صندلی دو تا رزرو تأییدشده نمی‌گیره</span><span class="en">One seat never gets two confirmed bookings</span></li><li><span class="fa">command و event و compensating event رو جدا می‌دونه</span><span class="en">Keeps commands apart from events and compensating events</span></li><li><span class="fa">projection و اثر بیرونی رو idempotent می‌کنه</span><span class="en">Makes projections and side effects idempotent</span></li></ul><p><b><span class="fa">پیگیری مصاحبه:</span><span class="en">Interview follow-up:</span></b> <span class="fa">حالا SeatHeld دیر برسه و SeatReleased قبلاً پردازش شده باشه — چی کار می‌کنی؟</span><span class="en">SeatHeld shows up late but SeatReleased is already processed — what do you do?</span></p></details>
-<details class="lab-brief"><summary><span class="fa">آزمایشگاه تکمیلی · زمان تقریبی ۲–۴ ساعت</span><span class="en">Extended hands-on laboratory · estimated 2–4 hours</span></summary><div class="fa"><p>تصور کن سیستم رزرو صندلی سینما داری: فهرست رویدادها رو بنویس (نام‌ها به زمان گذشته)، سه projection تعریف کن (وضعیت صندلی‌ها، گزارش فروش، چاپ بلیت) و بگو اگه کاربری اشتباه رزرو کرد با یه رویداد تازه چطور اصلاحش می‌کنی. یه حالت هم پیدا کن که پردازش دوباره‌ش خطرناک باشه.</p></div><div class="en"><p>Think of it: a cinema seat-booking system. List the events (past-tense names), define three projections (seat status, sales report, ticket printing), and say how a mistaken booking gets fixed with a fresh event. Then find one case where replaying is dangerous.</p></div><p class="small"><span class="fa">برای یادگیریِ عمیق است؛ انجام کاملش در زمان بحثِ مصاحبه انتظار نمی‌رود.</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
-<p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex3"><span class="fa">ارزیابی، سطح و شواهد این تمرین</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-3"><span class="fa">حل آموزشی این تمرین</span><span class="en">Worked solution</span></a> · <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/" target="_blank" rel="noopener">AWS · safe retries with idempotent APIs</a> · <a href="https://www.amazon.jobs/content/en/how-we-hire/sde-iii-interview-prep" target="_blank" rel="noopener">Amazon · SDE III interview preparation</a></p>
+<h3><span class="zh">練習 3：電影院訂位的事件溯源</span><span class="en">Exercise 3 — event sourcing for cinema booking</span></h3>
+<div class="exercise-labels"><span class="exercise-label level-senior"><span class="zh">L2 · Senior</span><span class="en">L2 · Senior</span></span><span class="exercise-label priority-core"><span class="zh">核心優先</span><span class="en">Core priority</span></span><span class="exercise-label"><span class="zh">討論 40 分鐘</span><span class="en">40 min discussion</span></span></div>
+<p class="exercise-verdict"><span class="zh">訂位的不變條件比漂亮的事件名稱重要；兩位買家搶同一個座位時，光靠命名救不了你。</span><span class="en">Reservation invariants beat pretty event names — naming alone won&#x27;t save you when two buyers race for one seat.</span></p>
+<details class="interview-brief" open><summary><span class="zh">經審查的面試題目</span><span class="en">Reviewed interview brief</span></summary><p><span class="zh">想想看：以事件日誌實作電影院訂位，並有座位、銷售和票券三個投影。處理兩個請求搶同一座位、保留到期、取消，以及更正訂位。在寫入邊界強制執行不變條件，並確保重播絕不會重送票券。</span><span class="en">Think of it: cinema bookings on an event log, with seat, sales, and ticket projections. Handle two requests racing for one seat, hold expiry, cancellation, and fixing a booking. Enforce the invariant at the write boundary — and keep replay far away from re-sending tickets.</span></p><h4><span class="zh">好答案會展現什麼</span><span class="en">What a good answer demonstrates</span></h4><ul><li><span class="zh">同一座位絕不會有兩筆已確認的訂位</span><span class="en">One seat never gets two confirmed bookings</span></li><li><span class="zh">把命令、事件和補償事件分開</span><span class="en">Keeps commands apart from events and compensating events</span></li><li><span class="zh">讓投影和副作用都具備冪等性</span><span class="en">Makes projections and side effects idempotent</span></li></ul><p><b><span class="zh">面試追問：</span><span class="en">Interview follow-up:</span></b> <span class="zh">SeatHeld 晚到，但 SeatReleased 已經處理過了，你該怎麼做？</span><span class="en">SeatHeld shows up late but SeatReleased is already processed — what do you do?</span></p></details>
+<details class="lab-brief"><summary><span class="zh">延伸動手實驗 · 預估 2–4 小時</span><span class="en">Extended hands-on laboratory · estimated 2–4 hours</span></summary><div class="zh"><p>想想看：一個電影院訂位系統。列出事件（過去式名稱），定義三個投影（座位狀態、銷售報表、票券列印），並說明如何用新的事件修正錯誤的訂位。接著找出一個重播會造成危險的情況。</p></div><div class="en"><p>Think of it: a cinema seat-booking system. List the events (past-tense names), define three projections (seat status, sales report, ticket printing), and say how a mistaken booking gets fixed with a fresh event. Then find one case where replaying is dangerous.</p></div><p class="small"><span class="zh">完整實驗是可選的深入練習，不預期在討論時間內完成。</span><span class="en">The full laboratory is optional depth work and is not expected within the discussion time.</span></p></details>
+<p class="exercise-evidence"><a href="../exercise-audit.html#ch3-ex3"><span class="zh">評估、難度與證據</span><span class="en">Assessment, level and evidence</span></a> · <a href="solutions.html#sol-3"><span class="zh">完整解答</span><span class="en">Worked solution</span></a> · <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/" target="_blank" rel="noopener">AWS · safe retries with idempotent APIs</a> · <a href="https://www.amazon.jobs/content/en/how-we-hire/sde-iii-interview-prep" target="_blank" rel="noopener">Amazon · SDE III interview preparation</a></p>
 
 
 
 <!-- exercise-studio:start -->
-<a class="exercise-studio-link" href="../studio/index.html?exercise=ch3-ex3"><span class="en">Open this exercise in the studio</span><span class="fa">این تمرین را در استودیو باز کن</span><span aria-hidden="true"> →</span></a>
+<a class="exercise-studio-link" href="../studio/index.html?exercise=ch3-ex3"><span class="en">Open this exercise in the studio</span><span class="zh">在練習工作室開啟這題</span><span aria-hidden="true"> →</span></a>
 <!-- exercise-studio:end -->
 </article>
   <div class="doc-nav">
-    <a href="../ch2-nonfunctional/index.html"><span class="fa">→ فصل ۲: تعریف نیازمندی‌های غیرعملکردی</span><span class="en">→ Chapter 2: Defining nonfunctional requirements</span></a>
-    <a href="../ch4-storage-retrieval/index.html"><span class="fa">فصل ۴: ذخیره‌سازی و بازیابی ←</span><span class="en">Chapter 4: Storage and retrieval →</span></a>
+    <a href="../ch2-nonfunctional/index.html"><span class="zh">→ 第 2 章：定義非功能需求</span><span class="en">→ Chapter 2: Defining nonfunctional requirements</span></a>
+    <a href="../ch4-storage-retrieval/index.html"><span class="zh">第 4 章：儲存與檢索 →</span><span class="en">Chapter 4: Storage and retrieval →</span></a>
   </div>
 </section>
 
@@ -1358,7 +1142,7 @@ RETURN person.name</pre>
 <footer class="footer">
   <div class="giant">DDIA<em>·</em>03</div>
   <p class="small">
-    <span class="fa">بر پایه «Designing Data-Intensive Applications، ویرایش ۲» · فصل ۳ · نمودارها با Archify</span>
+    <span class="zh">內容根據《Designing Data-Intensive Applications》第 2 版 · 第 3 章 · 圖表以 Archify 製作</span>
     <span class="en">Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 3 · Diagrams with Archify</span>
   </p>
 </footer>
@@ -1366,6 +1150,7 @@ RETURN person.name</pre>
 <script src="../assets/site.js"></script>
 <script src="../assets/concept-labs.js" defer></script>
 <script src="../assets/glossary-data.js"></script>
+<script src="../assets/glossary-zh.js"></script>
 <script src="../assets/glossary.js" defer></script>
 </body>
 </html>

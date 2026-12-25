@@ -1,0 +1,421 @@
+Chapter 3	第 3 章
+Data models and query languages	資料模型與查詢語言
+Should a resume live in tables or one document? What changes when you need to follow relationships or replay history? You'll compare those choices with worked examples, diagram walkthroughs and interview questions. Start with what the application needs to ask.	履歷應該放在資料表，還是放在一份文件裡？當你需要沿著關係查找，或重播歷史時，會有什麼改變？本章會用完整範例、圖表導讀和面試問題比較這些選擇。先從應用程式需要問什麼開始。
+11 diagrams with step-by-step narration	11 張附逐步旁白的圖表
+Theme: relational · document · graph · events	主題：關聯式 · 文件 · 圖 · 事件
+Reading time: ~50 min	閱讀時間：約 50 分鐘
+0. Data comes in layers	0. 資料是分層的
+1. Relational vs document	1. 關聯式與文件模型
+1.1. Object-relational mismatch	1.1. 物件與關聯的不匹配
+1.2. Normalization vs denormalization	1.2. 正規化與反正規化
+1.3. Analytic schemas: star and snowflake	1.3. 分析用綱要：星狀與雪花
+1.4. Diagram 1 + narration	1.4. 圖 1 + 旁白
+1.5. ER diagram: resume relational schema	1.5. ER 圖：履歷的關聯式綱要
+1.6. Class/ER diagram: one resume, three shapes	1.6. 類別／ER 圖：一份履歷，三種形狀
+2. Graph models	2. 圖模型
+2.1. Diagram 2 + narration	2.1. 圖 2 + 旁白
+2.2. Structural diagram: graph internals	2.2. 結構圖：圖模型的內部
+2.3. Cypher, SPARQL, Datalog, GraphQL	2.3. Cypher、SPARQL、Datalog、GraphQL
+3. Event sourcing and CQRS	3. 事件溯源與 CQRS
+3.1. Diagram 3 + narration	3.1. 圖 3 + 旁白
+3.2. State diagram: booking lifecycle	3.2. 狀態圖：預訂的生命週期
+4. DataFrames, matrices and arrays	4. DataFrame、矩陣與陣列
+5. Which model to choose?	5. 該選哪種模型？
+5.1. Diagram 4 + narration	5.1. 圖 4 + 旁白
+Try it: Rename once, or update every copy?	動手試：改名一次，還是更新每份副本？
+Try it: Fix a wrong fee after the fact	動手試：事後修正錯誤的費用
+Try it: Friends of friends of friends	動手試：朋友的朋友的朋友
+Data comes in layers	資料是分層的
+Example: One resume, four layers	範例：一份履歷，四個層次
+Example: Model choice starts with the question	範例：選擇模型，從問題開始
+Example: SQL describes the result	範例：SQL 描述的是結果
+Example: One job, two representations	範例：一份工作，兩種表示法
+Example: N+1 on a resume listing	範例：履歷列表的 N+1
+Example: Where embedding stops helping	範例：內嵌在哪裡開始幫不上忙
+Example: Current address or historical address?	範例：目前地址，還是歷史地址？
+Example: A foreign key and a join table	範例：外鍵與聯結資料表
+Example: Facts and dimensions for one sale	範例：一筆銷售的事實與維度
+Example: Validate at write time or read time	範例：寫入時驗證，還是讀取時驗證
+Example: Following two relationships	範例：沿著兩段關係走
+Example: A property belongs to the relationship	範例：屬於關係本身的屬性
+Example: Describe the path as a pattern	範例：把路徑描述成模式
+Example: An event and its read view	範例：一個事件與它的讀取檢視
+Example: Rebuilding a new report	範例：重建一份新報表
+Example: Replay without sending old messages	範例：重播而不重送舊訊息
+Example: A table and an array	範例：一張表與一個陣列
+Example: Several questions, several possible views	範例：好幾個問題，可能需要好幾個檢視
+مثال‌های فنی فصل ۳	第 3 章技術範例
+A resume looks like one object in application code. On disk, it might occupy several tables and many pages. Each layer has its own model, so changing what you see on the screen doesn't necessarily change how bytes are stored.	履歷在應用程式碼裡看起來是一個物件；在磁碟上，它可能分散在好幾張資料表和許多分頁。每一層都有自己的模型，所以改變螢幕上看到的東西，不一定會改變位元組的儲存方式。
+Data models shape <b>how you think about the problem</b>, as well as how you write the code. An application uses several layers:	資料模型不只影響你怎麼寫程式碼，也決定了<b>你如何思考問題</b>。應用程式會用到好幾層：
+<b>App layer:</b> represent people, organizations, money and sensors through objects and APIs.	<b>應用層：</b>透過物件和 API 表示人、組織、金錢和感測器。
+<b>Storage layer:</b> express those structures as JSON/XML, relational tables, or graph nodes and edges. <b>This is the subject of this chapter.</b>	<b>儲存層：</b>把這些結構表達成 JSON/XML、關聯式資料表，或圖的節點和邊。<b>這就是本章的主題。</b>
+<b>Storage engine layer:</b> turn that model into bytes on disk, in memory and on the network. Chapter 4 covers this layer.	<b>儲存引擎層：</b>把模型轉成磁碟、記憶體和網路上的位元組。第 4 章會討論這一層。
+<b>Hardware layer:</b> represent the bytes through electric current, light and magnetism.	<b>硬體層：</b>用電流、光和磁性來表示位元組。
+Each layer hides some details of the one below. Teams can work with a clear interface without handling every detail of the whole stack.	每一層都會隱藏下層的部分細節。團隊可以使用清楚的介面，而不必處理整個堆疊的每個細節。
+The examples here are teaching scenarios based on everyday engineering work. They don't describe a particular company's architecture. Their numbers are chosen to make the ideas easier to follow.	這裡的例子是以日常工程工作為基礎的教學情境，不代表任何特定公司的架構；數字也只是為了讓概念更容易理解而選的。
+<b>Setup:</b> A user sees “engineer at company 7” in a form.	<b>情境：</b>使用者在表單上看到「7 號公司的工程師」。
+<b>Walk through it:</b> The application represents it as an object. The table <code1>jobs(person_id, company_id)</code> stores the relationship, and the storage engine writes it into disk pages.	<b>逐步說明：</b>應用程式把它表示成物件。資料表 <code1>jobs(person_id, company_id)</code> 儲存這段關係，儲存引擎再把它寫進磁碟分頁。
+<b>What this tells you:</b> Each layer has its own model. Changing the screen representation doesn't necessarily mean making the same change to the disk layout.	<b>這說明了什麼：</b>每一層都有自己的模型。改變螢幕上的呈現方式，不代表磁碟配置也要跟著改。
+Data layers — each layer hides the one below	資料的層次：每一層都隱藏下面那一層
+Read the four bars from top to bottom: <span1>L1 App objects</span> holds people and orders in code. <span2>L2 Storage model</span> expresses them as JSON, tables or a graph, which is this chapter's subject. <span3>L3 Storage engine</span> turns that model into bytes on disk and in memory; you'll study it in Chapter 4. <span4>L4 Hardware</span> represents those bytes through current, light and magnetism.	由上往下讀四條橫條：<span1>L1 App objects</span> 是程式碼中的人和訂單。<span2>L2 Storage model</span> 把它們表達成 JSON、資料表或圖，也就是本章的主題。<span3>L3 Storage engine</span> 把模型轉成磁碟和記憶體中的位元組，第 4 章會學到。<span4>L4 Hardware</span> 用電流、光和磁性表示這些位元組。
+The three labels on the right, <span1>abstracts / encodes / embodies</span>, name the connections: abstractions hide lower-level details, the engine encodes the storage model, and hardware physically represents the bytes. The application object and the disk layout don't need to have the same shape.	右邊的三個標籤 <span1>abstracts / encodes / embodies</span> 說明了各層的連結：抽象隱藏下層細節、引擎對儲存模型編碼、硬體以實體方式表示位元組。應用程式物件和磁碟配置不必是同一個形狀。
+<b>Setup:</b> The data covers people, companies and work history.	<b>情境：</b>資料包含人、公司和工作經歷。
+<b>Walk through it:</b> Rendering a full résumé is a nested read; finding “a friend of a colleague” is a multi-relationship traversal.	<b>逐步說明：</b>呈現一份完整履歷是巢狀讀取；尋找「同事的朋友」則要走過多段關係。
+<b>What this tells you:</b> A document fits the first read and a graph fits the second. The shape of the question is part of the model choice — ask first.	<b>這說明了什麼：</b>文件適合第一種讀取，圖適合第二種。問題的形狀也是選擇模型的一部分，所以要先問清楚。
+Declarative vs imperative query languages	宣告式與命令式查詢語言
+<b>Declarative</b> languages, including SQL, Cypher, SPARQL and Datalog, describe <b>what</b> result you want: a pattern, filter, sort order or calculation. You leave the execution steps to the engine.	<b>宣告式（declarative）</b>語言，包括 SQL、Cypher、SPARQL 和 Datalog，描述的是你想要<b>什麼</b>結果：模式、篩選條件、排序或計算。執行步驟則交給引擎。
+<b>Imperative</b> code, such as Python or Java, spells out the algorithm and the order of the steps.	<b>命令式（imperative）</b>程式碼，例如 Python 或 Java，則寫明演算法和步驟順序。
+That separation gives the query optimizer room to choose indexes, change join algorithms or run work in parallel without rewriting the query. You describe the result; the engine chooses a plan.	這樣分開後，查詢最佳化器就有空間選擇索引、更換聯結演算法或平行執行，而不必改寫查詢。你描述結果，引擎選擇計畫。
+<b>Setup:</b> You need customers who have more than three orders.	<b>情境：</b>你需要找出訂單超過三筆的顧客。
+<b>Walk through it:</b> The condition <code1>GROUP BY customer_id HAVING COUNT(*) &gt; 3</code> states which groups qualify. The optimizer can choose how to scan the data and compute the counts.	<b>逐步說明：</b>條件 <code1>GROUP BY customer_id HAVING COUNT(*) &gt; 3</code> 說明哪些群組符合資格。最佳化器可以決定如何掃描資料和計算數量。
+<b>What this tells you:</b> An imperative loop specifies the steps. A declarative query leaves the execution plan to the engine. Describe the result clearly.	<b>這說明了什麼：</b>命令式迴圈指定了步驟，宣告式查詢則把執行計畫交給引擎。請把結果描述清楚。
+Relational vs document model	關聯式與文件模型
+In 1970, Codd proposed organizing data into <b>relations</b>, represented as tables in SQL, with no inherent row order. Relational databases became widely used by the mid-1980s, including in business applications and analytics.	1970 年，Codd 提出把資料組織成<b>關聯（relation）</b>，在 SQL 中以資料表表示，列本身沒有固定順序。關聯式資料庫在 1980 年代中期已被廣泛使用，包括商業應用和分析。
+Network, hierarchical, object and XML databases offered other models. Relational systems also incorporated features for XML, JSON and graphs. In the 2010s, <span1>NoSQL</span> drew attention to documents, flexible schemas and scaling out, while <span2>NewSQL</span> pursued scale alongside relational guarantees. These approaches give you different options for representing related data.	網狀、階層式、物件和 XML 資料庫提供了其他模型；關聯式系統也納入了 XML、JSON 和圖的功能。2010 年代，<span1>NoSQL</span> 讓人注意到文件、彈性綱要和向外擴展，<span2>NewSQL</span> 則在保有關聯式保證的同時追求規模。這些做法為相關資料的表示方式提供了不同選擇。
+<b>Setup:</b> Maryam, with <code1>person_id=17</code>, has worked at company <code2>7</code>.	<b>情境：</b><code1>person_id=17</code> 的 Maryam 曾在公司 <code2>7</code> 工作。
+<b>Walk through it:</b> In the relational model, store a row in <code1>people</code> and a row in <code2>jobs</code> linked by a foreign key. In a document, embed the <code3>jobs</code> array inside Maryam's record.	<b>逐步說明：</b>在關聯式模型中，<code1>people</code> 存一列，<code2>jobs</code> 存一列，以外鍵相連。在文件中，則把 <code3>jobs</code> 陣列內嵌在 Maryam 的紀錄裡。
+<b>What this tells you:</b> The document makes reading the whole resume straightforward. Reporting on every employee of a company may need a different index or query. Compare both access patterns.	<b>這說明了什麼：</b>文件讓讀取整份履歷變得簡單。要列出某公司的所有員工，則可能需要不同的索引或查詢。兩種存取模式都要比較。
+Object-relational impedance mismatch and ORMs	物件關聯阻抗不匹配與 ORM
+Application code often works with nested objects. A relational database stores rows linked across tables. Translating between those shapes is the <b>object-relational impedance mismatch</b>, a term borrowed from electronics.	應用程式碼常使用巢狀物件，關聯式資料庫則把列存放在互相連結的資料表中。在這兩種形狀之間轉換，就是<b>物件關聯阻抗不匹配（object-relational impedance mismatch）</b>，這個詞借自電子學。
+An <span1>ORM</span>, such as Hibernate or ActiveRecord, handles much of that translation. It saves boilerplate, but the difference between the models still matters:	<span1>ORM</span>（例如 Hibernate 或 ActiveRecord）會處理大部分的轉換，省下樣板程式碼，但兩種模型的差異仍然重要：
+ORMs add complexity and can't hide every difference between objects and tables.	ORM 會增加複雜度，也無法隱藏物件和資料表之間的所有差異。
+Their focus is OLTP application code. Data engineers and analysts still use the underlying relational representation, so schema design matters.	它們著重在 OLTP 應用程式碼。資料工程師和分析師仍會使用底層的關聯式表示，所以綱要設計很重要。
+Support doesn't necessarily extend to search engines, graph databases and other NoSQL systems.	支援範圍不一定包括搜尋引擎、圖資料庫和其他 NoSQL 系統。
+An automatically generated schema can be awkward for people querying the data directly, and its queries can be slow.	自動產生的綱要，對直接查詢資料的人可能很不順手，產生的查詢也可能很慢。
+Watch for the <b>N+1 problem</b>: one query loads N comments, then N more fetch their authors. A JOIN or eager loading can fetch the related data together. Count database round trips, even when the application code looks short.	留意 <b>N+1 問題</b>：一次查詢載入 N 則留言，接著再用 N 次查詢取得各自的作者。使用 JOIN 或預先載入（eager loading）可以一起取回相關資料。就算應用程式碼看起來很短，也要計算資料庫的來回次數。
+<b>Setup:</b> An ORM loads 100 applicants with one SQL query.	<b>情境：</b>ORM 用一次 SQL 查詢載入 100 位應徵者。
+<b>Walk through it:</b> Lazy access to each applicant's <code1>person.jobs</code> runs another query: 101 queries in total. Preloading can fetch the related records in batches.	<b>逐步說明：</b>延遲存取每位應徵者的 <code1>person.jobs</code>，都會再執行一次查詢：總共 101 次。預先載入則可以分批取回相關紀錄。
+<b>What this tells you:</b> Short application code doesn't guarantee a cheap database path. Count queries and the data they return.	<b>這說明了什麼：</b>簡短的應用程式碼，不保證資料庫路徑便宜。請計算查詢次數和回傳的資料量。
+The document model: a resume as a tree	文件模型：把履歷看成一棵樹
+Take a resume: one name, several jobs, several education entries and several contact details. That's a nested structure you often read as a whole. You can split it across related tables or keep it together in a document.	以履歷為例：一個姓名、幾份工作、幾段學歷和幾種聯絡方式。這是一個經常整份讀取的巢狀結構。你可以把它拆到多張相關的資料表，也可以整份放在一個文件裡。
+<b>Shredding:</b> put each part in its own table, with foreign keys pointing to <code>users</code>.	<b>拆解（shredding）：</b>每個部分放在自己的資料表，以外鍵指向 <code>users</code>。
+<b>Embedding:</b> put the parts inside one JSON document. The nested one-to-many tree stays close to the application's object structure.	<b>內嵌（embedding）：</b>把各部分放在一份 JSON 文件裡。這種一對多的巢狀樹，與應用程式的物件結構很接近。
+A document offers <b>locality</b>: the fields needed for a profile page sit together, so you can fetch them in one read. With separate relational tables, you'll assemble that tree through several queries or a multi-way join.	文件具有<b>區域性（locality）</b>：個人資料頁需要的欄位放在一起，一次讀取就能取得。若使用分開的關聯式資料表，就要透過多次查詢或多方聯結組出這棵樹。
+Check how large the nested collections can get. A few jobs fit naturally inside a resume. Thousands of comments under a post make embedding much less convenient. Reading one bounded tree and managing an ever-growing collection are different jobs.	請檢查巢狀集合會長到多大。履歷裡放幾份工作很自然；一則貼文底下有數千則留言，內嵌就不方便得多。讀取一棵有界的樹，和管理一個不斷成長的集合，是兩回事。
+<b>Setup:</b> A resume has two jobs, both stored in its <code1>jobs</code> array.	<b>情境：</b>一份履歷有兩份工作，都存在 <code1>jobs</code> 陣列裡。
+<b>Walk through it:</b> Reading the document retrieves the whole resume. But if a company name is copied into 10,000 resumes, renaming that company means updating 10,000 copies.	<b>逐步說明：</b>讀取這份文件就能取得整份履歷。但如果某公司名稱被複製到 10,000 份履歷，公司改名就要更新 10,000 份副本。
+<b>What this tells you:</b> Parts owned by one resume suit embedding. A shared company identity often deserves a separate reference. Include the update cost in the choice.	<b>這說明了什麼：</b>由一份履歷獨有的部分適合內嵌；共用的公司身分則常常值得獨立出來引用。選擇時要把更新成本算進去。
+Comparison — shredding vs embedding	比較：拆解與內嵌
+Compare the two cards. On the left, <span1>Shredding</span> spreads the resume across <span2>users</span>, <span3>positions</span> and <span4>education</span>, linked by foreign keys. A <span5>JOIN</span> brings the parts together at read time; an individual row can be updated separately.	比較兩張卡片。左邊的 <span1>Shredding</span> 把履歷分散到 <span2>users</span>、<span3>positions</span> 和 <span4>education</span>，以外鍵相連。讀取時由 <span5>JOIN</span> 把各部分組合起來，個別的列可以單獨更新。
+On the right, <span1>Embedding</span> keeps the tree in one JSON document. A single lookup retrieves it. Updates work within that document, while any shared information copied into other documents needs its own update process. Embed a small owned collection; use references when the same entity is shared widely.	右邊的 <span1>Embedding</span> 把整棵樹放在一份 JSON 文件中，一次查找就能取回。更新在該文件內完成；至於複製到其他文件的共用資訊，則需要另外的更新流程。小型且專屬的集合適合內嵌；同一個實體被廣泛共用時，請使用引用。
+Normalization vs denormalization	正規化與反正規化
+Store <code>region_id</code> instead of repeating “Washington, DC” in every user record. That's <b>normalization</b>: keep the region's name in one authoritative place and refer to it by ID. The identifier can stay stable when the readable name changes.	存 <code>region_id</code>，而不是在每位使用者的紀錄中重複寫「Washington, DC」，這就是<b>正規化</b>：把地區名稱放在一個權威的位置，用 ID 引用。可讀的名稱改變時，識別碼可以保持不變。
+<b>Denormalization</b> copies that readable information into other records to simplify reads. If those copies are meant to show the current name, a rename has to reach every copy. Decide what each copy means before deciding how to update it.	<b>反正規化</b>則把這些可讀資訊複製到其他紀錄，讓讀取更簡單。如果這些副本要顯示目前的名稱，改名就必須更新每一份。先決定每份副本代表什麼，再決定如何更新。
+<b>Setup:</b> The customer's current address lives in <code1>customers</code>. Order 42 needs the shipping address used when it was placed.	<b>情境：</b>顧客目前的地址在 <code1>customers</code>。訂單 42 需要的是下單當時使用的送貨地址。
+<b>Walk through it:</b> The order stores a snapshot of that address. Changing the customer's current address doesn't rewrite the address on an old, delivered order.	<b>逐步說明：</b>訂單保存了那個地址的快照。更改顧客目前的地址，不會改寫已送達舊訂單上的地址。
+<b>What this tells you:</b> This copy is intentional historical data. It has a different meaning from the current address, so keeping it synchronized would change the history.	<b>這說明了什麼：</b>這份副本是刻意保留的歷史資料，意義和目前地址不同，所以讓它保持同步反而會竄改歷史。
+Normalized (ID + join)	正規化（ID + 聯結）
+Denormalized (copied text)	反正規化（複製的文字）
+Writes	寫入
+Cheaper: update one copy	較便宜：更新一份
+More work: update multiple copies	工作較多：更新多份副本
+Reads	讀取
+Join or lookup required	需要聯結或查找
+Fewer joins for the prepared query	預先準備好的查詢需要較少聯結
+Consistency	一致性
+An atomic transaction updates the authoritative record	由原子交易更新權威紀錄
+Copies can disagree if an update stops partway	更新中途停下來，副本之間可能不一致
+Example	例子
+OLTP with efficient reads and writes	讀寫都要有效率的 OLTP
+Analytics with batch refreshes	批次更新的分析
+Subtleties	細節
+Treat denormalized copies as <b>derived data</b>, as in Chapter 1. If a copy represents current source data, give it a process that keeps it up to date.	把反正規化的副本當成第 1 章所說的<b>衍生資料</b>。如果副本代表目前的來源資料，就要有流程讓它保持最新。
+In the Chapter 2 social-network example, the prepared X timeline holds post and sender <b>IDs</b>. Text and like counts change, so they're fetched separately at read time. Resolving those references, or <span1>hydrating IDs</span>, is a join performed in application code.	在第 2 章的社群網路例子中，預先準備的 X 時間軸保存貼文和發文者的 <b>ID</b>。文字和按讚數會變，所以在讀取時另外取得。解析這些引用，也就是<span1>ID 補水（hydrating IDs）</span>，是在應用程式碼中執行的聯結。
+A read-time join doesn't automatically prevent scaling. Independent ID lookups can run in parallel, though they still have a cost.	讀取時的聯結不一定會妨礙擴展。獨立的 ID 查找可以平行執行，不過仍有成本。
+You can copy some fields and keep others normalized. Compare how often each field changes with the cost of reading it and updating its copies.	你可以複製某些欄位，其他則保持正規化。請比較每個欄位的變動頻率，以及讀取它和更新其副本的成本。
+One-to-many, many-to-one and many-to-many	一對多、多對一與多對多
+Relationship types describe how many records connect to how many others. Start with the actual entities:	關係類型描述的是多少筆紀錄連到多少筆其他紀錄。從實際的實體開始想：
+<b>One-to-few:</b> a resume has a handful of jobs. A document can keep that tree together.	<b>一對少：</b>一份履歷只有幾份工作。文件可以把這棵樹放在一起。
+<b>Many-to-one:</b> many people share one region. Refer to the region by ID.	<b>多對一：</b>許多人屬於同一個地區。以 ID 引用該地區。
+<b>Many-to-many:</b> a person has worked for several organizations, and each organization has employed many people. In a relational model, an <b>association table</b>, or join table, stores those links. Documents can reference other documents; storing ID lists on both sides creates copies that need coordination.	<b>多對多：</b>一個人待過好幾個組織，每個組織也僱用過許多人。在關聯式模型中，由<b>關聯資料表（association table）</b>（也稱聯結資料表）保存這些連結。文件也可以引用其他文件；但如果兩邊都存 ID 清單，就會產生需要協調的副本。
+Store each relationship once and add a <b>secondary index</b> on each reference column to support lookups in both directions.	每段關係只存一次，並在每個引用欄位加上<b>次級索引</b>，以支援雙向查找。
+An embedded item needs an identity strategy if something outside the document must reference it. “The second item in user 251's positions list” won't stay reliable when the list is reordered. A JSON array does naturally represent order, which is useful for a to-do list the user rearranges.	如果文件外的東西必須引用內嵌項目，該項目就需要識別的方法。清單重新排序後，「使用者 251 職位清單中的第二項」就不可靠了。JSON 陣列本身帶有順序，這對使用者會重新排列的待辦清單很有用。
+<b>Setup:</b> Customer <code1>17</code> has orders <code2>42</code> and <code3>43</code>. Each order contains several products.	<b>情境：</b>顧客 <code1>17</code> 有訂單 <code2>42</code> 和 <code3>43</code>，每筆訂單包含好幾項商品。
+<b>Walk through it:</b> The field <code1>orders.customer_id</code> represents many orders belonging to one customer. The table <code2>order_items(order_id, product_id, qty)</code> links orders and products in a many-to-many relationship.	<b>逐步說明：</b>欄位 <code1>orders.customer_id</code> 表示多筆訂單屬於一位顧客。資料表 <code2>order_items(order_id, product_id, qty)</code> 以多對多關係連結訂單和商品。
+<b>What this tells you:</b> Each order item has its own <code1>qty</code>. That quantity belongs to the particular order-product relationship, rather than to the customer or product alone.	<b>這說明了什麼：</b>每個訂單項目都有自己的 <code1>qty</code>。這個數量屬於特定的「訂單—商品」關係，而不是單獨屬於顧客或商品。
+ER diagram — the resume's relational schema	ER 圖：履歷的關聯式綱要
+ER diagram — entities, foreign keys and the association table	ER 圖：實體、外鍵與關聯資料表
+Begin with <span1>“users”</span> near the middle left, labelled “PK user_id, name, FK region_id”. Its three “1..N” arrows lead to <span2>“positions”</span>, <span3>“education”</span> and <span4>“contact_info”</span>. A user can own several rows in each table. This is the tree a JSON document could embed.	從中間偏左的 <span1>“users”</span> 開始，標示為 “PK user_id, name, FK region_id”。它的三支 “1..N” 箭頭通往 <span2>“positions”</span>、<span3>“education”</span> 和 <span4>“contact_info”</span>。一位使用者在每張表中都可以有多列。這就是 JSON 文件可以內嵌的那棵樹。
+Follow the dashed “N..1” arrow to <span1>“regions”</span>, tagged “normalized”. Many users share a region, while its name is stored once. Displaying that name adds a lookup or join.	沿著虛線的 “N..1” 箭頭走到標記為 “normalized” 的 <span1>“regions”</span>。許多使用者共用一個地區，而地區名稱只存一次。要顯示名稱，就多一次查找或聯結。
+On the right, <span1>“positions”</span> points through “N..1” to <span2>“organizations”</span>, labelled “entity” and “PK org_id, name, logo_url”. Changing an organization's logo updates one row. The positions table also links users and organizations in a <b>many-to-many</b> relationship: each row associates a user_id with an org_id.	右邊的 <span1>“positions”</span> 透過 “N..1” 指向 <span2>“organizations”</span>，標示為 “entity” 和 “PK org_id, name, logo_url”。更換組織的標誌只要更新一列。positions 資料表也以<b>多對多</b>關係連結使用者和組織：每一列把一個 user_id 和一個 org_id 關聯起來。
+Analytic schemas: star, snowflake and OBT	分析用綱要：星狀、雪花與 OBT
+For a sales report, start with the event you want to count. In a <b>star schema</b>, a central <b>fact table</b>, such as <code>fact_sales</code>, stores one purchase event per row. Columns hold measures such as price and cost, plus references to <b>dimension tables</b>.	製作銷售報表時，從你要計算的事件開始。在<b>星狀綱要（star schema）</b>中，中央的<b>事實資料表（fact table）</b>（例如 <code>fact_sales</code>）每列儲存一個購買事件。欄位保存價格、成本等量值，以及指向<b>維度資料表（dimension table）</b>的引用。
+The dimensions describe the who, what, where and when: <code>dim_product</code> holds SKU, brand and category; <code>dim_store</code> describes the store; <code>dim_date</code> can identify dates and holidays. To report holiday sales by product category, join the facts to those dimensions. The tables around the fact table give the layout its star shape.	維度描述誰、什麼、哪裡和何時：<code>dim_product</code> 保存 SKU、品牌和類別；<code>dim_store</code> 描述門市；<code>dim_date</code> 可以標示日期和假日。要依商品類別統計假日銷售，就把事實和這些維度聯結。環繞在事實資料表周圍的表，讓整個配置呈現星形。
+<b>Setup:</b> A sale item contains <code1>product_id=7, store_id=3, amount=200</code>.	<b>情境：</b>一筆銷售項目包含 <code1>product_id=7, store_id=3, amount=200</code>。
+<b>Walk through it:</b> The fact table holds the amount and reference keys. A product dimension supplies its name and category. Join them to total sales by category.	<b>逐步說明：</b>事實資料表保存金額和引用鍵，商品維度提供名稱和類別。把兩者聯結，就能依類別加總銷售額。
+<b>What this tells you:</b> An OBT repeats the category in sales rows. That can simplify reading, but you still need to decide how updates and historical meanings work.	<b>這說明了什麼：</b>OBT 會在銷售列中重複類別。這能簡化讀取，但你仍要決定更新和歷史意義該如何處理。
+<b>Snowflake:</b> split dimensions into related sub-dimensions, such as separate brand and category tables. This is more normalized; a star keeps the analyst's joins simpler.	<b>雪花（snowflake）：</b>把維度再拆成相關的子維度，例如品牌和類別各自一張表。這樣更正規化；星狀則讓分析師的聯結更簡單。
+<b>OBT (One Big Table):</b> fold dimension information into denormalized columns on one table. It uses more space and can simplify or speed up some queries.	<b>OBT（One Big Table，一張大表）：</b>把維度資訊折進單一資料表的反正規化欄位。它占用更多空間，但能讓某些查詢更簡單或更快。
+Historical event data often avoids the repeated current-state updates of OLTP. Still, decide whether a field means “value at the time” or “current value”. The sales example shows why those copies need different treatment.	歷史事件資料通常不像 OLTP 那樣需要反覆更新目前狀態。但仍要決定某個欄位代表「當時的值」還是「目前的值」。銷售的例子說明了為什麼這些副本需要不同的處理。
+A fact table can grow to petabytes. Keeping individual events leaves more options for future analysis than retaining only an aggregate.	事實資料表可能成長到 PB 等級。保留個別事件，比只保留彙總為未來的分析留下更多可能。
+Schema-on-read vs schema-on-write + Diagram 1	讀取時綱要與寫入時綱要 + 圖 1
+<b>Schema-on-write:</b> the traditional relational approach states the schema explicitly and checks data when it's written. Think of the comparison with static type checking.	<b>寫入時綱要（schema-on-write）：</b>傳統的關聯式做法，明確宣告綱要，並在寫入時檢查資料。可以把它比作靜態型別檢查。
+<b>Schema-on-read:</b> readers interpret the stored structure when they use it, similar to dynamic type checking. Document data may be handled this way. “Schemaless” is misleading: the reader still expects a shape.	<b>讀取時綱要（schema-on-read）：</b>讀取者在使用資料時才解讀儲存的結構，類似動態型別檢查。文件資料可能採用這種方式。「無綱要（schemaless）」這個說法會誤導人：讀取者仍然期待某種形狀。
+Suppose a full name becomes first and last names. Document readers may need to handle both old and new formats. A relational migration can use <span1>ALTER TABLE</span> and <span2>UPDATE</span>; changing a large table can take substantial work.	假設全名要拆成名和姓。文件的讀取者可能要同時處理新舊兩種格式。關聯式遷移可以使用 <span1>ALTER TABLE</span> 和 <span2>UPDATE</span>；更改一張大表可能要花不少工夫。
+Schema-on-read is useful when inputs have mixed structures or outside systems determine their format. It moves interpretation and validation work to the reader; that work still needs doing.	當輸入的結構混雜，或格式由外部系統決定時，讀取時綱要很有用。它把解讀和驗證的工作移到讀取端，但工作仍然得做。
+<b>Setup:</b> A source sends <code1>age=&quot;unknown&quot;</code>, but an average-age report needs a number.	<b>情境：</b>來源送來 <code1>age=&quot;unknown&quot;</code>，但平均年齡報表需要數字。
+<b>Walk through it:</b> Schema-on-write can reject the invalid record as it arrives. Schema-on-read can retain the raw input and handle the error or unknown value during analysis.	<b>逐步說明：</b>寫入時綱要可以在無效紀錄抵達時拒絕它；讀取時綱要則可以保留原始輸入，在分析時處理錯誤或未知值。
+<b>What this tells you:</b> Skipping a storage-time schema check doesn't remove interpretation or validation. The reader takes on that work.	<b>這說明了什麼：</b>略過儲存時的綱要檢查，並不會免除解讀或驗證；那份工作由讀取者承擔。
+Diagram 1 · Architecture — one resume, two data models	圖 1 · 架構圖：一份履歷，兩種資料模型
+Teacher narration of Diagram 1	圖 1 的老師旁白
+Look at the top half first: <span1>“Profile Page (SQL)”</span> needs to “fetch full resume”. Three arrows connect it to the stored parts.	先看上半部：<span1>“Profile Page (SQL)”</span> 需要 “fetch full resume”。三支箭頭把它連到各個儲存的部分。
+The bold <span1>“query + join”</span> arrow reaches <span2>users</span>. The next two, labelled <span3>“join on user_id”</span>, reach <span4>positions</span> and <span5>education</span>. Building the resume combines information from those three tables.	粗線的 <span1>“query + join”</span> 箭頭到達 <span2>users</span>。接下來兩支標示為 <span3>“join on user_id”</span>，到達 <span4>positions</span> 和 <span5>education</span>。組合履歷要結合這三張資料表的資訊。
+The dashed <span1>“resolve ID”</span> arrow goes from <span2>users</span> to <span3>regions</span>, tagged <span4>normalized</span>. This resolves <code>region_id</code> into a readable region name. The reference saves you from copying the name into every user row.	虛線的 <span1>“resolve ID”</span> 箭頭從 <span2>users</span> 通往標記為 <span4>normalized</span> 的 <span3>regions</span>。它把 <code>region_id</code> 解析成可讀的地區名稱。有了這個引用，就不必把名稱複製到每一列使用者。
+In the lower half, <span1>“Profile Page (JSON)”</span> takes a <span2>“single read”</span> path to <span3>“Profile Document”</span>. Its labels, <span4>“positions + education inside”</span> and <span5>“one read”</span>, show why the nested parts arrive together. The dashed <span6>“by region_id”</span> arrow still points to the <span7>regions collection</span> for the shared region.	下半部的 <span1>“Profile Page (JSON)”</span> 走 <span2>“single read”</span> 路徑到 <span3>“Profile Document”</span>。它的標籤 <span4>“positions + education inside”</span> 和 <span5>“one read”</span> 說明了巢狀部分為什麼能一起取得。虛線的 <span6>“by region_id”</span> 箭頭仍指向共用地區所在的 <span7>regions collection</span>。
+Compare the work: joins assemble the SQL tree, while the JSON tree is already grouped. References can remain normalized in either design. If you choose to duplicate shared fields, include the cost of keeping those copies current.	比較兩邊的工作：SQL 的樹要靠聯結組出來，JSON 的樹則已經放在一起。兩種設計都可以保留正規化的引用。如果選擇複製共用欄位，就要把保持副本最新的成本算進去。
+Class/ER diagram — one resume, three shapes	類別／ER 圖：一份履歷，三種形狀
+Put the three models side by side and compare the <b>shape of the data</b>. Relational storage uses entities, foreign keys and cardinalities. A document uses a nested tree. A graph uses nodes and relationships that can hold properties; for this resume, person, company and city become nodes, and employment becomes an edge carrying <span1>since</span>. The facts can be the same while different questions become easier to express and answer.	把三種模型並排，比較<b>資料的形狀</b>。關聯式儲存使用實體、外鍵和基數；文件使用巢狀的樹；圖使用節點和可以帶有屬性的關係。以這份履歷來說，人、公司和城市成為節點，受僱關係成為帶有 <span1>since</span> 的邊。事實可以相同，但不同的問題會變得更容易表達和回答。
+Class/ER diagram — one resume, three shapes: Relational · Document · Graph	類別／ER 圖：一份履歷，三種形狀：關聯式 · 文件 · 圖
+Start with <span1>“A · Relational: tables + foreign keys”</span> on the left. The <span2>“person”</span> box lists <span3>“person_id PK”</span>, <span4>“first_name”</span> and <span5>“last_name”</span>. The <span6>“job”</span> box lists <span7>“job_id PK”</span>, <span8>“person_id FK”</span>, <span9>“title”</span> and <span10>“start_date”</span>. Between them, a line with a composition diamond has <span11>“1”</span> by person and <span12>“0..*”</span> by job. One person can have zero or more jobs, and each job belongs to one person. The <span13>“person_id”</span> label identifies the foreign key.	從左邊的 <span1>“A · Relational: tables + foreign keys”</span> 開始。<span2>“person”</span> 方塊列出 <span3>“person_id PK”</span>、<span4>“first_name”</span> 和 <span5>“last_name”</span>。<span6>“job”</span> 方塊列出 <span7>“job_id PK”</span>、<span8>“person_id FK”</span>、<span9>“title”</span> 和 <span10>“start_date”</span>。兩者之間帶有組合菱形的線，在 person 端標示 <span11>“1”</span>，在 job 端標示 <span12>“0..*”</span>。一個人可以有零份或多份工作，每份工作屬於一個人。<span13>“person_id”</span> 標籤指出外鍵。
+In the middle, <span1>“B · Document: one self-contained tree”</span> contains <span2>“resume (one JSON document)”</span>. Its fields are <span3>“_id”</span>, <span4>“name”</span>, <span5>“jobs: [ { title, start_date }, … ]”</span>, <span6>“education: [ ... ]”</span> and <span7>“skills: [ ... ]”</span>. Below it, <span8>“job (embedded, not a table)”</span> has <span9>“title”</span> and <span10>“start_date”</span>. The composition diamond and labels <span11>“1”</span> and <span12>“0..* embedded”</span> show that these jobs live inside the resume document. There's no separate job table to join for this read.	中間的 <span1>“B · Document: one self-contained tree”</span> 包含 <span2>“resume (one JSON document)”</span>。它的欄位是 <span3>“_id”</span>、<span4>“name”</span>、<span5>“jobs: [ { title, start_date }, … ]”</span>、<span6>“education: [ ... ]”</span> 和 <span7>“skills: [ ... ]”</span>。下方的 <span8>“job (embedded, not a table)”</span> 有 <span9>“title”</span> 和 <span10>“start_date”</span>。組合菱形以及標籤 <span11>“1”</span> 和 <span12>“0..* embedded”</span> 表示這些工作就在履歷文件裡。這次讀取不需要聯結另一張 job 資料表。
+On the right, <span1>“C · Graph: nodes and relationships are first-class”</span> has three node types: <span2>“(:Person)”</span> with <span3>“name”</span> and <span4>“born”</span>, <span5>“(:Company)”</span> with <span6>“name”</span> and <span7>“industry”</span>, and <span8>“(:City)”</span> with <span9>“name”</span> and <span10>“country”</span>. Their arrows are <span11>“[:WORKS_AT {since}]”</span>, <span12>“[:LIVES_IN]”</span> and <span13>“[:LOCATED_IN]”</span>. Notice <span14>“{since}”</span>: the employment relationship itself holds its start date. A plain foreign key doesn't hold that property; a relational association row can.	右邊的 <span1>“C · Graph: nodes and relationships are first-class”</span> 有三種節點：<span2>“(:Person)”</span> 帶有 <span3>“name”</span> 和 <span4>“born”</span>，<span5>“(:Company)”</span> 帶有 <span6>“name”</span> 和 <span7>“industry”</span>，<span8>“(:City)”</span> 帶有 <span9>“name”</span> 和 <span10>“country”</span>。它們的箭頭是 <span11>“[:WORKS_AT {since}]”</span>、<span12>“[:LIVES_IN]”</span> 和 <span13>“[:LOCATED_IN]”</span>。留意 <span14>“{since}”</span>：受僱關係本身保存了開始日期。單純的外鍵無法保存這個屬性，但關聯式的關聯列可以。
+The notes under the panels compare the costs. Relational rows use references and read-time JOINs. The document groups one user's tree, while duplicated shared fields need updates. The graph makes relationships and traversals explicit; the paths and data visited affect query cost.	面板下方的註記比較了成本。關聯式的列使用引用和讀取時的 JOIN；文件把一位使用者的樹放在一起，但複製的共用欄位需要更新；圖讓關係和走訪變得明確，查詢成本取決於走過的路徑和資料。
+The object-relational mismatch is the gap between separate rows and the application's nested object. A document brings that tree together. A graph is a natural option when the question asks who connects to what. Choose around the question you'll actually run.	物件與關聯的不匹配，就是分開的列和應用程式巢狀物件之間的落差。文件把那棵樹放在一起。當問題是「誰和什麼相連」時，圖就是自然的選擇。請依照你真正要執行的問題來選。
+Rename once, or update every copy?	改名一次，還是更新每份副本？
+Graph models	圖模型
+Suppose you need to find a person's friends, then the companies those friends work for. The question follows relationships across several steps. A <b>graph</b> expresses that directly through <b>vertices</b> and <b>edges</b>.	假設你要找出某人的朋友，再找出這些朋友任職的公司。這個問題會跨越好幾步關係。<b>圖</b>以<b>頂點（vertex）</b>和<b>邊（edge）</b>直接表達這件事。
+Documents work naturally for trees. Graphs fit richer many-to-many connections, including friendship networks, links between web pages and road networks. Shortest-path queries and PageRank are examples of graph computations; a simple lookup doesn't need a graph database just because two records are related.	文件天生適合樹狀結構。圖則適合更豐富的多對多連結，包括朋友網路、網頁之間的連結和道路網。最短路徑查詢和 PageRank 都是圖計算的例子；簡單的查找不會只因為兩筆紀錄相關，就需要圖資料庫。
+<b>Setup:</b> Maryam connects to Ali through <code1>KNOWS</code>, and Ali works at company <code2>C7</code>.	<b>情境：</b>Maryam 透過 <code1>KNOWS</code> 連到 Ali，Ali 在公司 <code2>C7</code> 工作。
+<b>Walk through it:</b> To ask “Which companies do Maryam's friends work for?”, follow a friendship edge, then an employment edge.	<b>逐步說明：</b>要問「Maryam 的朋友在哪些公司工作？」，就先沿著朋友的邊走，再沿著受僱的邊走。
+<b>What this tells you:</b> A graph directly expresses paths whose depth and relationship types vary. A single simple lookup doesn't necessarily need a graph database.	<b>這說明了什麼：</b>深度和關係類型不固定的路徑，圖可以直接表達。單一的簡單查找則不一定需要圖資料庫。
+Property graphs vs triple stores	屬性圖與三元組儲存
+<b>Property graph</b> (Neo4j, Memgraph, KùzuDB): a vertex has a unique ID, label, properties, and incoming and outgoing edges. An edge has an ID, tail, head, label and properties. You can represent this model with vertices and edges tables, indexed at both ends.	<b>屬性圖（property graph）</b>（Neo4j、Memgraph、KùzuDB）：頂點有唯一的 ID、標籤、屬性，以及進出的邊。邊有 ID、尾端、頭端、標籤和屬性。你可以用頂點表和邊表來表示這個模型，並在兩端建立索引。
+Labels let one graph hold several kinds of entities and relationships, as in a social network or a search engine's knowledge graph. The model can connect unlike entities without giving every node the same fields.	標籤讓一張圖可以容納多種實體和關係，例如社群網路或搜尋引擎的知識圖譜。這個模型可以連結不同種類的實體，不必讓每個節點都有相同欄位。
+<b>Triple store</b> (Datomic, AllegroGraph, Blazegraph): represent facts as <span1>(subject, predicate, object)</span> triples, such as <span2>(lucy, bornIn, idaho)</span> and <span3>(lucy, birthYear, 1989)</span>. <span4>RDF</span> uses this model, with formats such as Turtle.	<b>三元組儲存（triple store）</b>（Datomic、AllegroGraph、Blazegraph）：以 <span1>（主詞, 謂詞, 受詞）</span>三元組表示事實，例如 <span2>(lucy, bornIn, idaho)</span> 和 <span3>(lucy, birthYear, 1989)</span>。<span4>RDF</span> 採用這個模型，並有 Turtle 等格式。
+A regular edge connects two vertices. For a relationship involving three or more participants, introduce another vertex or consider a hypergraph model.	一般的邊連接兩個頂點。如果關係涉及三個以上的參與者，就引入另一個頂點，或考慮超圖（hypergraph）模型。
+<b>Setup:</b> The nodes are <code1>Person:17</code> and <code2>Company:7</code>, and employment began in <code3>2020</code>.	<b>情境：</b>節點是 <code1>Person:17</code> 和 <code2>Company:7</code>，受僱從 <code3>2020</code> 開始。
+<b>Walk through it:</b> In a property graph, the <code1>WORKS_AT</code> edge carries <code2>since=2020</code>. A triple store expresses facts through subject, predicate and object; describing the relationship itself needs additional modeling.	<b>逐步說明：</b>在屬性圖中，<code1>WORKS_AT</code> 邊帶有 <code2>since=2020</code>。三元組儲存以主詞、謂詞和受詞表達事實；要描述關係本身，則需要額外建模。
+<b>What this tells you:</b> The start date belongs to this employment relationship. It isn't a property shared by all the person's jobs or all the company's employees.	<b>這說明了什麼：</b>開始日期屬於這段受僱關係，而不是這個人所有工作或這家公司所有員工共有的屬性。
+Diagram 2 + narration	圖 2 + 旁白
+Diagram 2 · Architecture — graph model: people and places	圖 2 · 架構圖：圖模型，人與地點
+Teacher narration of Diagram 2	圖 2 的老師旁白
+Read the geographical chain on the left: <span1>“Idaho”</span>, then <span2>“United States”</span>, then <span3>“North America”</span>. Two <code>WITHIN</code> arrows say that Idaho is within the United States, which is within North America.	先讀左邊的地理鏈：<span1>“Idaho”</span>、<span2>“United States”</span>、<span3>“North America”</span>。兩支 <code>WITHIN</code> 箭頭表示 Idaho 位於美國境內，美國位於北美洲。
+Find <span1>“Lucy”</span>, labelled <span2>Person</span>. A <code>BORN_IN</code> arrow reaches Idaho; a <code>LIVES_IN</code> arrow reaches <span3>“London”</span> in the middle.	找到標示為 <span2>Person</span> 的 <span1>“Lucy”</span>。<code>BORN_IN</code> 箭頭通往 Idaho，<code>LIVES_IN</code> 箭頭通往中間的 <span3>“London”</span>。
+On the right, <span1>“Saint-Lo”</span> is <code>WITHIN</code> <span2>“France”</span>, and France is <code>WITHIN</code> <span3>“Europe”</span>. Below, <span4>“Alain”</span> has a <code>BORN_IN</code> link to Saint-Lo and a <code>LIVES_IN</code> link to London. A <code>MARRIED_TO</code> arrow connects the two people.	右邊的 <span1>“Saint-Lo”</span> <code>WITHIN</code> <span2>“France”</span>，France 又 <code>WITHIN</code> <span3>“Europe”</span>。下方的 <span4>“Alain”</span> 有一條 <code>BORN_IN</code> 連到 Saint-Lo，一條 <code>LIVES_IN</code> 連到 London。<code>MARRIED_TO</code> 箭頭連接這兩個人。
+Try the question “Who was born in the United States and now lives in Europe?” Follow <code>BORN_IN</code> from a person to their birthplace, then <code>WITHIN*0..</code>, meaning zero or more within-steps, toward the United States. From that same person, follow <code>LIVES_IN</code>, then <code>WITHIN*0..</code>, toward Europe. Lucy matches both paths.	試試這個問題：「誰在美國出生，現在住在歐洲？」從一個人沿著 <code>BORN_IN</code> 走到出生地，再沿著 <code>WITHIN*0..</code>（零次或多次 within）走向美國。從同一個人出發，沿著 <code>LIVES_IN</code> 走，再沿著 <code>WITHIN*0..</code> 走向歐洲。Lucy 同時符合兩條路徑。
+The chapter compares a four-line graph pattern with about 31 lines of <code>WITH RECURSIVE</code> SQL. That's a comparison of how this particular example is expressed, rather than a benchmark. Variable-depth paths are the part to explain.	本章把四行的圖模式和大約 31 行的 <code>WITH RECURSIVE</code> SQL 相比。這比較的是這個特定例子的表達方式，不是效能測試。該說明的重點是深度不固定的路徑。
+Structural diagram — graph model internals	結構圖：圖模型的內部
+Structural (class-like) diagram — vertices, edges and indexes	結構圖（類似類別圖）：頂點、邊與索引
+This diagram shows a structure, rather than a sequence of actions. On the left, <span1>“Vertex”</span> has “id, label, properties” and the tag “entity”. <span2>“Edge”</span> has “id, tail, head, label, props” and the tag “relationship”. The dashed “tail + head” arrow says that each edge references its two endpoint vertices.	這張圖呈現的是結構，不是動作的順序。左邊的 <span1>“Vertex”</span> 有 “id, label, properties”，標記為 “entity”。<span2>“Edge”</span> 有 “id, tail, head, label, props”，標記為 “relationship”。虛線的 “tail + head” 箭頭表示每條邊都引用它的兩個端點頂點。
+The “maps to” arrows lead to the relational representation on the right: <span1>“vertices table”</span>, with “PK vertex_id, label, jsonb”, and <span2>“edges table”</span>, with “PK edge_id, FK tail, FK head”. The dashed “FK references” line connects those endpoint references to the vertices.	“maps to” 箭頭通往右邊的關聯式表示：<span1>“vertices table”</span> 有 “PK vertex_id, label, jsonb”，<span2>“edges table”</span> 有 “PK edge_id, FK tail, FK head”。虛線的 “FK references” 把這些端點引用連到頂點。
+The <span1>“Indexes”</span> box is tagged “both directions”. Index tail_vertex for outgoing edges and head_vertex for incoming ones. Without a suitable index, finding edges for one vertex may require scanning the edges table. You can store the graph in tables; efficient traversal still needs a suitable access path.	<span1>“Indexes”</span> 方塊標記為 “both directions”。為 tail_vertex 建索引以查出去的邊，為 head_vertex 建索引以查進來的邊。沒有合適的索引時，要找出一個頂點的邊可能得掃描整張邊表。圖可以存在資料表裡，但要有效率地走訪，仍需要合適的存取路徑。
+Graph query languages	圖查詢語言
+<b>Cypher:</b> describe graph patterns using arrows. It originated with Neo4j and led to openCypher. The name refers to the Matrix character, rather than cryptography.	<b>Cypher：</b>用箭頭描述圖的模式。它源自 Neo4j，並發展出 openCypher。名稱來自《駭客任務》的角色，而不是密碼學。
+<b>SPARQL:</b> query RDF triples. A path can look like <span1>?person :bornIn / :within* / :name "United States"</span>. Attributes and relationships use the same triple-based representation.	<b>SPARQL：</b>查詢 RDF 三元組。路徑可以寫成 <span1>?person :bornIn / :within* / :name "United States"</span>。屬性和關係使用同樣的三元組表示法。
+<b>Datalog:</b> rooted in work from the 1980s, it defines results through logical <b>rules</b>. The rules build virtual relations, similar to views, and can recurse to express graph walks.	<b>Datalog：</b>源自 1980 年代的研究，透過邏輯<b>規則</b>定義結果。規則建立類似檢視的虛擬關聯，並且可以遞迴來表達圖的走訪。
+<b>GraphQL:</b> an API query language, often used for OLTP-backed UIs. The client selects JSON response fields through a declared schema. Queries follow the API's fields and resolvers, so the language doesn't expose arbitrary database recursion or conditions; that's a design property, not a safety guarantee. Those limits don't prevent expensive requests or DoS, and the backing database can use any model.	<b>GraphQL：</b>一種 API 查詢語言，常用於以 OLTP 為後端的使用者介面。用戶端透過宣告好的綱要選擇 JSON 回應的欄位。查詢只能依循 API 的欄位和 resolver，所以這個語言不會開放任意的資料庫遞迴或條件；這是設計特性，不是安全保證。這些限制無法防止昂貴的請求或 DoS，而後端資料庫可以使用任何模型。
+<b>GQL:</b> the 2024 ISO graph query language standard builds on ideas from Cypher. Its aim is a common language for graph queries.	<b>GQL：</b>2024 年的 ISO 圖查詢語言標準，以 Cypher 的概念為基礎，目標是成為圖查詢的共同語言。
+<b>Setup:</b> A graph holds Maryam, her friends and the companies they work for.	<b>情境：</b>一張圖保存了 Maryam、她的朋友，以及他們任職的公司。
+<b>Walk through it:</b> Cypher can match a pattern such as <code1>(p)-[:KNOWS]-&gt;(f)-[:WORKS_AT]-&gt;(c)</code> and return the company names.	<b>逐步說明：</b>Cypher 可以比對 <code1>(p)-[:KNOWS]-&gt;(f)-[:WORKS_AT]-&gt;(c)</code> 這樣的模式，並回傳公司名稱。
+<b>What this tells you:</b> The engine chooses how to execute the traversal. SPARQL uses triple patterns and Datalog uses relational rules to express this kind of question.	<b>這說明了什麼：</b>引擎決定如何執行走訪。SPARQL 用三元組模式、Datalog 用關聯規則來表達這類問題。
+Friends of friends of friends	朋友的朋友的朋友
+Event sourcing and CQRS	事件溯源與 CQRS
+A booking history and a support dashboard ask for different shapes of the same data. You can store changes in a form suited to <b>writing</b>, then <b>derive</b> views suited to those reads.	預訂歷史和客服儀表板，需要同一批資料的不同形狀。你可以用適合<b>寫入</b>的形式儲存變更，再<b>衍生</b>出適合那些讀取的檢視。
+An <b>append-only event log</b> records what happened. Event sourcing uses that history as the source from which state is built. CQRS separates the models used for commands and queries. They're separate ideas that can work together.	<b>只能附加的事件日誌</b>記錄發生過的事。事件溯源以這份歷史作為建立狀態的來源。CQRS 則把處理命令和處理查詢的模型分開。兩者是不同的概念，但可以搭配使用。
+<b>Event sourcing:</b> record each accepted state change as an immutable event in the append-only log. Use past-tense names, such as <span1>seats were booked</span>, because an event describes something that happened.	<b>事件溯源：</b>把每個被接受的狀態變更，以不可變事件記錄到只能附加的日誌。請用過去式命名，例如 <span1>seats were booked</span>，因為事件描述的是已經發生的事。
+<b>CQRS:</b> separate the command and query models. Read models such as projections or materialized views can be updated directly by the write side; they don't have to be built from a log. In this chapter's design, because writes go through the event log, the views are derived from it instead. CQRS doesn't require event sourcing.	<b>CQRS：</b>把命令模型和查詢模型分開。投影或具體化檢視等讀取模型，可以由寫入端直接更新，不一定要從日誌建立。在本章的設計中，因為寫入都經過事件日誌，所以檢視是從日誌衍生的。CQRS 並不要求使用事件溯源。
+<b>Command → validation → fact:</b> check the request first, including whether a seat is available. An accepted request produces an event. View consumers apply that recorded fact; they don't decide afterward whether the original command should have been accepted.	<b>命令 → 驗證 → 事實：</b>先檢查請求，包括是否還有座位。被接受的請求會產生事件。檢視的消費者只套用已記錄的事實，不會事後再決定原本的命令該不該被接受。
+<b>Setup:</b> Order 42 records <code1>OrderPlaced</code>, then <code2>OrderCancelled</code>, with sequence numbers.	<b>情境：</b>訂單 42 依序記錄了 <code1>OrderPlaced</code> 和 <code2>OrderCancelled</code>，並帶有序號。
+<b>Walk through it:</b> A projector applies the events in order and builds a readable row with <code1>status=cancelled</code>. Commands take a separate path through validation and event recording.	<b>逐步說明：</b>投影器依序套用事件，建立一列可讀的 <code1>status=cancelled</code>。命令則走另一條路徑，經過驗證和事件記錄。
+<b>What this tells you:</b> Event sourcing makes history authoritative. CQRS separates the command and query models. They work together here, but neither idea requires the other.	<b>這說明了什麼：</b>事件溯源讓歷史成為權威；CQRS 把命令模型和查詢模型分開。兩者在這裡搭配運作，但誰也不必依賴誰。
+Diagram 3 + narration	圖 3 + 旁白
+Diagram 3 · Dataflow — event log first, derived views after	圖 3 · 資料流：先有事件日誌，再有衍生檢視
+Teacher narration of Diagram 3	圖 3 的老師旁白
+Follow the stages from left to right: <span1>Commands → Validate → Event Log → Materialized Views → Reads</span>.	由左到右依序走過各階段：<span1>Commands → Validate → Event Log → Materialized Views → Reads</span>。
+The <span1>“Client App”</span> sends a <span2>“command”</span> to the <span3>“Command Handler”</span>, labelled “validate, then emit”. Booking and canceling are requests at this point. The handler checks whether each change is allowed before recording it.	<span1>“Client App”</span> 送出 <span2>“command”</span> 給 <span3>“Command Handler”</span>，標示為 “validate, then emit”。預訂和取消在這個時間點還只是請求。處理程式會先檢查每項變更是否允許，再記錄下來。
+The <span1>“append event”</span> arrow reaches the <span2>“Event Log”</span>, tagged <span3>“source of truth”</span> and labelled “append-only, immutable”. Accepted events are added to the history. To correct a recorded mistake, append a corrective event.	<span1>“append event”</span> 箭頭到達標記為 <span3>“source of truth”</span>、標示為 “append-only, immutable” 的 <span2>“Event Log”</span>。被接受的事件會加入歷史。要更正已記錄的錯誤，就附加一個更正事件。
+Three dashed arrows build read models: <span1>“booking view”</span> reaches <span2>“Booking View”</span>, <span3>“chart data”</span> reaches <span4>“Dashboard Charts”</span>, and <span5>“badge files”</span> reaches <span6>“Badge Files”</span>. Each has the <span7>projection</span> tag. These views can be rebuilt from the log, given the events and appropriate processing logic.	三支虛線箭頭建立讀取模型：<span1>“booking view”</span> 通往 <span2>“Booking View”</span>，<span3>“chart data”</span> 通往 <span4>“Dashboard Charts”</span>，<span5>“badge files”</span> 通往 <span6>“Badge Files”</span>。每一個都有 <span7>projection</span> 標記。只要有事件和合適的處理邏輯，這些檢視都可以從日誌重建。
+The views serve <span1>“Support UI”</span>, <span2>“Organizer View”</span> and <span3>“Badge Printer”</span> through the “query view” and “render badges” paths. No arrow in this flow edits the log from a view. Changes go through command validation and produce new events.	這些檢視透過 “query view” 和 “render badges” 路徑，提供給 <span1>“Support UI”</span>、<span2>“Organizer View”</span> 和 <span3>“Badge Printer”</span>。這個流程中沒有任何箭頭從檢視去修改日誌。變更都要經過命令驗證並產生新事件。
+Advantages	優點
+Events express domain meaning: “booking canceled” tells you more about intent than “row 4001's active column set to false”.	事件能表達領域意義：「預訂已取消」比「第 4001 列的 active 欄位設為 false」更能說明意圖。
+Rebuild a view by replaying the same events in the required order with the same deterministic processing logic.	以同樣的確定性處理邏輯，依要求的順序重播同樣的事件，就能重建檢視。
+Build several views for different queries, including memory-only views. A new projection can use old events if the history contains the information it needs.	為不同查詢建立多個檢視，包括只存在記憶體中的檢視。只要歷史包含所需資訊，新的投影也能使用舊事件。
+The retained history provides an audit trail and leaves more options for future processing.	保留下來的歷史提供了稽核軌跡，也為未來的處理留下更多可能。
+Sequential appends can support high write rates, while a queue converts a burst into backlog so projections can catch up. A queue doesn't add consumer capacity, so check it separately; the backlog still takes time to process.	循序附加可以支援很高的寫入速率，佇列則把突發流量轉成待處理的積壓，讓投影慢慢追上。佇列並不會增加消費者的容量，所以要另外檢查；積壓仍然需要時間處理。
+<b>Setup:</b> An order history records when orders were placed, paid and shipped.	<b>情境：</b>訂單歷史記錄了下單、付款和出貨的時間。
+<b>Walk through it:</b> A new projector calculates the delay from payment to shipment by reprocessing the existing events. The source history stays unchanged.	<b>逐步說明：</b>新的投影器重新處理現有事件，計算從付款到出貨的時間。來源歷史保持不變。
+<b>What this tells you:</b> You can build a new view if the events and their meanings have been retained. A snapshot of final state alone wouldn't tell you those elapsed times.	<b>這說明了什麼：</b>只要事件及其意義都保留著，就能建立新的檢視。只有最終狀態的快照，無法告訴你這些經過的時間。
+Cautions	注意事項
+Old events remain after the code changes. Plan how their versions, processing rules and external effects will work during a replay; that planning is part of retaining history, not an edge case:	程式碼改變後，舊事件仍然存在。請規劃好重播時它們的版本、處理規則和外部效果該如何運作；這是保留歷史的一部分，不是極端情況：
+<b>Deterministic processing:</b> record an exchange rate in the event if rebuilding the result depends on that rate. Fetching today's rate won't reproduce yesterday's calculation.	<b>確定性處理：</b>如果重建結果需要匯率，就把匯率記錄在事件裡。抓今天的匯率，無法重現昨天的計算。
+<b>Deletion requirements:</b> immutable history can conflict with a need to erase personal data. Crypto-shredding, which destroys the relevant encryption key, is one approach to consider; deletion still needs an explicit design.	<b>刪除要求：</b>不可變的歷史，可能和刪除個資的需求衝突。加密銷毀（銷毀對應的加密金鑰）是可以考慮的做法之一；刪除仍然需要明確的設計。
+<b>Side effects:</b> rebuilding a report mustn't resend the original confirmation email or message. Separate replayed calculations from external actions.	<b>副作用：</b>重建報表時，絕不能重送原本的確認電子郵件或訊息。請把重播的計算和外部動作分開。
+<b>Order:</b> each view must apply order-dependent events in the required log order. A cancellation followed by an older booking event shouldn't accidentally restore the booking.	<b>順序：</b>每個檢視都必須依日誌要求的順序，套用有順序相依的事件。取消之後才出現較舊的預訂事件時，不應該意外恢復那筆預訂。
+<b>Setup:</b> A reporting projector rereads last year's <code1>OrderPlaced</code> event.	<b>情境：</b>報表投影器重新讀取去年的 <code1>OrderPlaced</code> 事件。
+<b>Walk through it:</b> The rebuild path only writes the report table. Sending a text message uses a separate side-effect path, with a unique identifier and a policy to prevent repeats.	<b>逐步說明：</b>重建路徑只寫入報表資料表。發送簡訊走的是另一條副作用路徑，有唯一識別碼和防止重複的策略。
+<b>What this tells you:</b> Recomputing a view differs from repeating an external action. Reusing every live handler during replay could send a customer the same old message again.	<b>這說明了什麼：</b>重新計算檢視，和重複外部動作是兩回事。重播時如果重用所有線上處理程式，顧客可能會再次收到同一則舊訊息。
+State diagram — the booking lifecycle	狀態圖：預訂的生命週期
+State machine — events instead of edits	狀態機：用事件取代修改
+Start in the <span1>“Booking states”</span> lane. <span2>“Open”</span>, labelled “registration starts”, follows “capacity set” to <span3>“Available”</span>. Then <code>SEAT_BOOKED</code> moves the state to <span4>“Reserved”</span>, and <code>PAYMENT_RECEIVED</code> moves it to <span5>“Confirmed”</span>. The transition names describe past events, rather than commands waiting for approval.	從 <span1>“Booking states”</span> 泳道開始。標示為 “registration starts” 的 <span2>“Open”</span> 沿著 “capacity set” 到 <span3>“Available”</span>。接著 <code>SEAT_BOOKED</code> 把狀態移到 <span4>“Reserved”</span>，<code>PAYMENT_RECEIVED</code> 再移到 <span5>“Confirmed”</span>。這些轉換的名稱描述的是過去的事件，而不是等待核准的命令。
+From Reserved, <code>SEAT_CANCELED</code> leads down to <span1>“Canceled”</span> in <span2>“Terminal states”</span>. The dashed “seat released” arrow returns availability to Available. Releasing a seat doesn't delete the record of the canceled booking.	從 Reserved 出發，<code>SEAT_CANCELED</code> 往下通往 <span2>“Terminal states”</span> 裡的 <span1>“Canceled”</span>。虛線的 “seat released” 箭頭讓座位回到 Available。釋出座位並不會刪除那筆已取消預訂的紀錄。
+On the right, “mistake found” leads from Confirmed to <span1>“Correction Event”</span> in the <span2>“Corrections”</span> lane. Its label says “new event, never edit”. A “compensating event” restores availability. The correction becomes part of the history too. Check the transition's conditions, especially when an old message arrives late.	右邊的 “mistake found” 從 Confirmed 通往 <span2>“Corrections”</span> 泳道裡的 <span1>“Correction Event”</span>。它的標籤寫著 “new event, never edit”。“compensating event” 會恢復可用性，而更正本身也成為歷史的一部分。請檢查轉換的條件，尤其是舊訊息晚到的時候。
+Fix a wrong fee after the fact	事後修正錯誤的費用
+DataFrames, matrices and arrays	DataFrame、矩陣與陣列
+A DataFrame looks like a table you can filter, join and transform during analysis. Matrices and arrays fit numerical operations and multidimensional data. These models are common in analytics and data science; their operations differ from the usual OLTP record lookup.	DataFrame 看起來像一張資料表，可以在分析時篩選、聯結和轉換。矩陣和陣列則適合數值運算和多維資料。這些模型在分析和資料科學中很常見，操作方式和一般 OLTP 的紀錄查找不同。
+<b>DataFrame</b> (R, Pandas, Spark, Dask): a table-like representation with relational operations such as filtering, group-by and merging as a join. You often build a chain of operations while exploring a working copy of the data.	<b>DataFrame</b>（R、Pandas、Spark、Dask）：類似資料表的表示法，提供篩選、分組，以及以 merge 進行聯結等關聯式操作。你通常會在探索一份工作副本時，串起一連串操作。
+One use is turning relational data into a <b>sparse matrix</b> for ML, such as users' ratings of movies. Thousands of numerical feature columns fit that style of computation more naturally than an ordinary relational schema.	其中一個用途，是把關聯式資料轉成供 ML 使用的<b>稀疏矩陣（sparse matrix）</b>，例如使用者對電影的評分。數千個數值特徵欄位，比一般關聯式綱要更適合這種運算。
+Numerical algorithms need numerical inputs. Dates may need scaling; categorical values can use <b>one-hot encoding</b>. Choose a representation that matches the algorithm.	數值演算法需要數值輸入。日期可能需要縮放；類別值可以使用<b>獨熱編碼（one-hot encoding）</b>。請選擇符合演算法的表示法。
+<b>Array databases</b>, such as TileDB, handle large multidimensional arrays used in geospatial data, medical images, astronomy and financial price histories.	<b>陣列資料庫</b>（例如 TileDB）處理大型多維陣列，用於地理空間資料、醫學影像、天文學和金融價格歷史。
+<b>Setup:</b> Daily sales have columns <code1>day, amount</code>. A color image has dimensions <code2>256×256×3</code>.	<b>情境：</b>每日銷售有 <code1>day, amount</code> 兩欄。一張彩色影像的維度是 <code2>256×256×3</code>。
+<b>Walk through it:</b> A DataFrame filters sales by day and sums amounts. Image calculations use indices along height, width and color axes.	<b>逐步說明：</b>DataFrame 依日期篩選銷售並加總金額；影像計算則使用高度、寬度和色彩軸上的索引。
+<b>What this tells you:</b> Both are structured data, but their operations and axes mean different things. Choose the representation around the calculation.	<b>這說明了什麼：</b>兩者都是結構化資料，但操作和軸的意義不同。請依計算方式選擇表示法。
+Which model to choose?	該選哪種模型？
+Rule of thumb	經驗法則
+Write down the questions the application must answer. Then examine the <b>shape of its relationships</b> and its <b>access patterns</b>. Those tell you which model makes the work straightforward.	先寫下應用程式必須回答的問題，再檢視<b>關係的形狀</b>和<b>存取模式</b>。它們會告訴你，哪種模型能讓工作變得簡單。
+You can represent a graph in SQL or build several views from the same source. Compare the query and maintenance costs before adding another model. One product can have several kinds of question without needing a separate database for each.	你可以用 SQL 表示圖，也可以從同一個來源建立多個檢視。增加另一種模型之前，先比較查詢和維護成本。一個產品可以有好幾類問題，不必為每一類都準備獨立的資料庫。
+<b>Setup:</b> A product needs complete resumes, paths between people and monthly salary totals.	<b>情境：</b>某產品需要完整履歷、人與人之間的路徑，以及每月薪資總額。
+<b>Walk through it:</b> A document could serve resumes, a graph could serve relationship paths, and an analytical table could serve totals. Each derived view needs an update path.	<b>逐步說明：</b>文件可以提供履歷，圖可以提供關係路徑，分析用資料表可以提供總額。每個衍生檢視都需要更新路徑。
+<b>What this tells you:</b> Several models add synchronization work. If the relational model already meets the requirements, those extra stores aren't compulsory.	<b>這說明了什麼：</b>使用多種模型會增加同步工作。如果關聯式模型已經滿足需求，就不是非得增加這些儲存庫。
+If your data looks like	如果你的資料長這樣
+Usual pick	常見選擇
+Why	原因
+One-to-few tree loaded together	一起載入的一對少樹狀結構
+Document (JSON)	文件（JSON）
+Locality, close to app objects, flexible schema	區域性、接近應用程式物件、彈性綱要
+Many-to-many links with multi-hop traversal	需要多跳走訪的多對多連結
+Graph	圖
+Pattern queries and variable traversal paths	模式查詢與不固定的走訪路徑
+Mixed relationships, joins and analytics	混合的關係、聯結與分析
+Relational / star schema	關聯式／星狀綱要
+Joins, explicit schema, BI tooling	聯結、明確的綱要、BI 工具
+Heavy writes with varied read shapes	大量寫入，讀取形狀多樣
+Event log + CQRS	事件日誌 + CQRS
+Sequential writes, rebuildable views	循序寫入、可重建的檢視
+Numeric grids or arrays for ML	供 ML 使用的數值網格或陣列
+DataFrame / matrix	DataFrame／矩陣
+Linear algebra, sparse arrays	線性代數、稀疏陣列
+Trade-off summary	取捨總結
+If you read the whole small tree together, consider a document. If other records must reference individual nested items, give those items stable identities; separate relational records can make this simpler.	如果會一起讀取整棵小樹，就考慮文件。如果其他紀錄必須引用個別的巢狀項目，就給那些項目穩定的識別碼；分開的關聯式紀錄可以讓這件事更簡單。
+Normalization reduces duplicate updates but requires joins or lookups on reads. Denormalization prepares reads at the cost of maintaining copies.	正規化減少重複更新，但讀取時需要聯結或查找。反正規化事先準備好讀取，代價是要維護副本。
+At small and medium scale, normalization is often a useful starting point. At larger scale, measure the actual join costs and access patterns before changing the design.	在中小規模，正規化通常是不錯的起點。規模更大時，先測量實際的聯結成本和存取模式，再更改設計。
+The models overlap: relational systems support JSON, and document systems can support joins. Check the features and costs of the system you're using rather than choosing from a label alone.	這些模型彼此重疊：關聯式系統支援 JSON，文件系統也可以支援聯結。請檢查你所使用系統的功能和成本，不要只憑標籤選擇。
+Diagram 4 + narration	圖 4 + 旁白
+Diagram 4 · Workflow — the data-model selection path	圖 4 · 工作流程：資料模型的選擇路徑
+Teacher narration of Diagram 4	圖 4 的老師旁白
+Begin in the <span1>“Classify”</span> lane. <span2>“Data Shape”</span> asks whether the data looks like a tree, web or event history. <span3>“Access Pattern”</span> asks how it will be read: whole trees, hops or scans. The “classify” arrow links these two questions.	從 <span1>“Classify”</span> 泳道開始。<span2>“Data Shape”</span> 問資料看起來像樹、網，還是事件歷史。<span3>“Access Pattern”</span> 問它會怎麼被讀取：整棵樹、多跳，還是掃描。“classify” 箭頭連接這兩個問題。
+From <span1>“Access Pattern”</span>, the routes split. In <span2>“Flexible Shapes”</span>, <span3>“Document”</span> has the <span4>“one-to-few”</span> tag and the “tree, one-to-few” route. <span5>“Graph”</span> has the <span6>“many-to-many”</span> tag and the “hops” route. Compare reading one owned collection with following links across entities.	從 <span1>“Access Pattern”</span> 開始，路線分岔。在 <span2>“Flexible Shapes”</span> 中，<span3>“Document”</span> 帶有 <span4>“one-to-few”</span> 標記，走 “tree, one-to-few” 路線；<span5>“Graph”</span> 帶有 <span6>“many-to-many”</span> 標記，走 “hops” 路線。請比較：讀取一個專屬集合，和沿著連結跨越多個實體。
+The <span1>“Structured History”</span> lane contains <span2>“Relational / Star”</span>, reached through “joins, analytics”, and <span3>“Event Log + CQRS”</span>, reached through “writes, many reads”. The bold relational route marks the usual starting option in this diagram; it isn't a performance measurement.	<span1>“Structured History”</span> 泳道包含透過 “joins, analytics” 到達的 <span2>“Relational / Star”</span>，以及透過 “writes, many reads” 到達的 <span3>“Event Log + CQRS”</span>。粗線的關聯式路線，表示這張圖中通常的起點，不是效能測量結果。
+Use the routes to narrow the choices. Then check the workload and the cost of maintaining the selected representation.	用這些路線縮小選擇範圍，再檢查工作負載，以及維護所選表示法的成本。
+Start at <span1>Data models and query languages</span> and follow six verbs. <span2>normalize</span> leads to relational tables and JOINs. <span3>embed</span> groups a tree inside JSON. <span4>traverse</span> follows nodes and edges. <span5>derive</span> builds views from an append-only event history. <span6>optimize</span> leaves execution planning to a declarative query engine. <span7>decide</span> brings you back to relationship shape and access patterns. Use those six connections to explain how the chapter's ideas fit together.	從 <span1>Data models and query languages</span> 開始，沿著六個動詞走。<span2>normalize</span> 通往關聯式資料表和 JOIN；<span3>embed</span> 把一棵樹放進 JSON；<span4>traverse</span> 沿著節點和邊走；<span5>derive</span> 從只能附加的事件歷史建立檢視；<span6>optimize</span> 把執行計畫交給宣告式查詢引擎；<span7>decide</span> 帶你回到關係的形狀和存取模式。用這六條連結說明本章的概念如何組合在一起。
+Declarative	宣告式
+Say what you want, not how	說出你要什麼，而不是怎麼做
+Engine chooses the execution plan	由引擎選擇執行計畫
+Impedance Mismatch	阻抗不匹配（impedance mismatch）
+Gap between app objects and tables	應用程式物件與資料表之間的落差
+Translation layer, ORM, N+1	轉換層、ORM、N+1
+Shredding / Embedding	拆解／內嵌（shredding / embedding）
+Splitting a tree across tables / nesting it in a document	把樹拆到多張資料表／把它巢狀放在文件中
+Locality vs join	區域性與聯結
+Normalization	正規化
+Each fact once, everything else by ID	每個事實只存一次，其餘用 ID
+One copy, join on reads	一份副本，讀取時聯結
+Denormalization	反正規化
+Copying data for fast reads	為了快速讀取而複製資料
+Derived data, consistency	衍生資料、一致性
+Hydrating IDs	ID 補水（hydrating IDs）
+Resolving IDs to readable data at read time	讀取時把 ID 解析成可讀資料
+Join in application code	應用程式碼中的聯結
+Star / Snowflake / OBT	星狀／雪花／OBT
+Fact + dimension layouts in warehouses	資料倉儲中事實 + 維度的配置
+Fact at center, dimensions around	事實在中央，維度在周圍
+Schema-on-Read/Write	讀取時／寫入時綱要
+Interpret at read time / validate at write time	讀取時解讀／寫入時驗證
+Dynamic vs static type checking	動態與靜態型別檢查
+Property Graph	屬性圖
+Attributed vertices with labelled edges	帶屬性的頂點與帶標籤的邊
+Vertex and edge tables	頂點表與邊表
+Triple Store / RDF	三元組儲存／RDF
+Subject, predicate, object triples	主詞、謂詞、受詞三元組
+Turtle, SPARQL	Turtle、SPARQL
+Cypher / SPARQL / Datalog	Cypher / SPARQL / Datalog
+Graph pattern / triple / recursive rule	圖模式／三元組／遞迴規則
+Example: 4 lines vs 31 lines of SQL	例子：4 行對 31 行 SQL
+GraphQL	GraphQL
+Client dictates the JSON response shape	由用戶端決定 JSON 回應的形狀
+Queries follow API schema and resolvers	查詢依循 API 綱要與 resolver
+Event Sourcing	事件溯源
+Immutable event log = source of truth	不可變的事件日誌 = 事實來源
+Past-tense events	過去式事件
+CQRS / Projection	CQRS／投影
+Separate read/write models; log-derived views in this design	分開的讀／寫模型；在此設計中檢視由日誌衍生
+Same result on replay	重播得到相同結果
+DataFrame	DataFrame
+Table operations; bridge to matrices	資料表操作；通往矩陣的橋樑
+ML, sparse arrays	ML、稀疏陣列
+1. Why does the data model matter so much?	1. 為什麼資料模型這麼重要？
+A data model determines what you treat as an entity, how entities connect and which questions are easy to ask. That affects both the code and how you think about the problem. The layers in an application can use different models for the same information.	資料模型決定你把什麼當成實體、實體如何連結，以及哪些問題容易問。這會影響程式碼，也影響你思考問題的方式。應用程式的各層可以用不同模型表示同樣的資訊。
+2. What does declarative mean, and why is it useful?	2. 宣告式是什麼意思？為什麼有用？
+A declarative query describes the result and lets the engine plan the steps. The optimizer can choose indexes, join algorithms or parallel execution as the data and resources change, while the query keeps its meaning.	宣告式查詢描述結果，由引擎規劃步驟。資料和資源改變時，最佳化器可以選擇索引、聯結演算法或平行執行，而查詢的意義不變。
+3. How do ORMs help, and what is the N+1 problem?	3. ORM 有什麼幫助？什麼是 N+1 問題？
+An ORM reduces object-to-table translation code, but it doesn't remove the cost of the generated queries. N+1 means one initial query followed by one more for each of N results. A JOIN or eager loading can fetch related records together. Check the query count and returned data, rather than judging by the length of the application code.	ORM 減少物件與資料表之間的轉換程式碼，但不會消除所產生查詢的成本。N+1 指的是先做一次查詢，再為 N 個結果各做一次。JOIN 或預先載入可以一起取回相關紀錄。請檢查查詢次數和回傳資料，不要用應用程式碼的長度來判斷。
+4. Shredding vs embedding?	4. 拆解與內嵌有何不同？
+Shredding splits a nested structure into related records. Embedding keeps its parts inside one document. A small tree read together suits embedding; shared entities and references to individual items need more thought. Retrieving a whole resume and updating a company shared by many resumes are different requirements.	拆解把巢狀結構拆成相關的紀錄；內嵌把各部分留在一份文件中。會一起讀取的小樹適合內嵌；共用的實體和對個別項目的引用，則要多加考慮。取回整份履歷，和更新許多履歷共用的公司，是不同的需求。
+5. When to normalize, when to denormalize?	5. 什麼時候正規化，什麼時候反正規化？
+Normalization reduces duplication and makes shared information easier to update in one place. Denormalization copies information to simplify selected reads, then needs a process to maintain those copies. Compare writes, reads and consistency for the actual workload. OLTP often benefits from normalized records; analytics often uses prepared denormalized views.	正規化減少重複，讓共用資訊可以在一處更新。反正規化複製資訊來簡化特定讀取，但需要流程維護這些副本。請依實際工作負載比較寫入、讀取和一致性。OLTP 常受益於正規化的紀錄；分析則常使用預先準備好的反正規化檢視。
+6. Why does X’s timeline store only IDs?	6. 為什麼 X 的時間軸只存 ID？
+A prepared timeline list holds post IDs, while mutable text, likes and avatars are fetched separately at read time. That's ID hydration, a join in application code. It reduces copied data and the work of updating that data across timelines. Independent lookups can run in parallel, but deletion and caching still need handling.	預先準備的時間軸清單保存貼文 ID，會變動的文字、按讚數和頭像則在讀取時另外取得。這就是 ID 補水，是在應用程式碼中執行的聯結。它減少了複製的資料，以及跨時間軸更新資料的工作。獨立查找可以平行執行，但刪除和快取仍需要處理。
+7. What is a star schema? What are facts and dimensions?	7. 什麼是星狀綱要？什麼是事實和維度？
+A star schema puts a fact table in the center, with events and measurable values. Dimension tables describe those events: the product, store or date. Snowflake splits dimensions into further tables, while OBT folds their descriptive fields into one denormalized table. The layout changes how much data is repeated and which joins a query needs.	星狀綱要把事實資料表放在中央，保存事件和可衡量的數值。維度資料表描述那些事件：商品、門市或日期。雪花把維度再拆成更多資料表，OBT 則把描述欄位折進一張反正規化的表。不同配置會改變資料重複的程度，以及查詢需要哪些聯結。
+8. Schema-on-read vs schema-on-write?	8. 讀取時綱要與寫入時綱要有何不同？
+Schema-on-write checks the expected structure before storing data. Schema-on-read leaves more interpretation to the reader, which still needs a data contract. The static-versus-dynamic typing comparison helps explain the difference. When a format changes, plan for old documents or a migration of existing rows.	寫入時綱要在儲存之前檢查預期的結構。讀取時綱要把更多解讀留給讀取者，而讀取者仍需要資料契約。以靜態與動態型別作比較，有助於說明差異。格式改變時，要為舊文件或現有列的遷移作規劃。
+9. When should we reach for the graph model?	9. 什麼時候該使用圖模型？
+A graph is useful when varied relationships and multi-step paths are central to the questions. Its nodes can represent different kinds of entity. Having one relationship doesn't automatically justify a graph database; consider how much traversal the application actually needs.	當多樣的關係和多步路徑是問題的核心時，圖很有用。它的節點可以代表不同種類的實體。光是有一段關係，並不足以證明需要圖資料庫；請考慮應用程式實際需要多少走訪。
+10. What is a property graph made of?	10. 屬性圖由什麼組成？
+A property-graph vertex has an ID, label, properties and incoming or outgoing edges. An edge has an ID, tail, head, label and properties of its own. You can represent this with vertices and edges tables and indexes on both endpoints. The relationship's direction and properties are part of its meaning.	屬性圖的頂點有 ID、標籤、屬性，以及進出的邊。邊有自己的 ID、尾端、頭端、標籤和屬性。你可以用頂點表和邊表，加上兩端的索引來表示。關係的方向和屬性也是它意義的一部分。
+11. Why not keep the same graph in SQL?	11. 為什麼不把同一張圖放在 SQL 裡？
+You can keep a graph in vertices and edges tables, and joins can follow the links. Variable-depth paths may use recursive SQL. A four-line Cypher pattern can correspond to about 31 lines of WITH RECURSIVE SQL; that illustrates a difference in expression, not execution cost.	你可以把圖放在頂點表和邊表中，用聯結沿著連結走。深度不固定的路徑可以使用遞迴 SQL。四行的 Cypher 模式，可能對應約 31 行的 WITH RECURSIVE SQL；這說明的是表達方式的差異，不是執行成本。
+12. How do SPARQL and Datalog differ from Cypher?	12. SPARQL 和 Datalog 與 Cypher 有何不同？
+Cypher describes property-graph patterns. SPARQL matches RDF triples, using the same representation for attributes and relationships. Datalog defines derived relations through logical rules, including recursive rules. All three let you describe a result while the engine handles execution.	Cypher 描述屬性圖的模式。SPARQL 比對 RDF 三元組，屬性和關係都用同樣的表示法。Datalog 透過邏輯規則定義衍生關聯，包括遞迴規則。三者都讓你描述結果，由引擎處理執行。
+13. What exactly does GraphQL do, and what don't its limits guarantee?	13. GraphQL 到底做什麼？它的限制又不保證什麼？
+GraphQL is an API query language: the client selects the fields it needs in a JSON response. Queries follow the API schema and its resolvers, so the language doesn't expose arbitrary database recursion or conditions; that's a design property, not a safety guarantee. The backend can use any database model. Those restrictions don't prevent expensive requests or DoS; resolver behavior and request limits still matter.	GraphQL 是 API 查詢語言：用戶端選擇 JSON 回應中需要的欄位。查詢依循 API 綱要及其 resolver，所以這個語言不會開放任意的資料庫遞迴或條件；這是設計特性，不是安全保證。後端可以使用任何資料庫模型。這些限制無法防止昂貴的請求或 DoS；resolver 的行為和請求限制仍然重要。
+14. What is event sourcing, and why past-tense event names?	14. 什麼是事件溯源？為什麼事件用過去式命名？
+Event sourcing stores accepted changes as immutable events and derives state from that history. Past-tense names describe what happened. Canceling a booking appends another event instead of removing the original booking. A correction also becomes a new part of the history.	事件溯源把被接受的變更存成不可變的事件，並從這段歷史衍生狀態。過去式名稱描述已經發生的事。取消預訂會附加另一個事件，而不是移除原本的預訂。更正也會成為歷史中新的一部分。
+15. What does CQRS separate?	15. CQRS 分開的是什麼？
+CQRS separates the model that accepts changes from the model that answers queries. A read model can be updated directly by the write side or built from events; CQRS doesn't require event sourcing. In an event-sourced design, projections build materialized views that can be rebuilt by replaying the retained events. That is one CQRS implementation, not its definition.	CQRS 把接受變更的模型和回答查詢的模型分開。讀取模型可以由寫入端直接更新，也可以從事件建立；CQRS 不要求使用事件溯源。在事件溯源的設計中，投影會建立具體化檢視，並可藉由重播保留的事件來重建。這是 CQRS 的一種實作，不是它的定義。
+16. The biggest event-sourcing challenges?	16. 事件溯源最大的挑戰是什麼？
+Rebuilding a view depends on the event versions and processing logic. Keep processing deterministic, including the historical exchange rate if the calculation needs it. Plan how deletion requirements interact with immutable history, and separate external actions from replay so rebuilding a report doesn't resend old emails or messages. Preserve the order that dependent events require.	重建檢視取決於事件版本和處理邏輯。處理要保持確定性，計算如果需要歷史匯率，也要包含在內。規劃刪除要求如何與不可變的歷史共存，並把外部動作和重播分開，這樣重建報表時才不會重送舊的電子郵件或訊息。有順序相依的事件，要保持所需的順序。
+17. Where do DataFrames fit?	17. DataFrame 適合用在哪裡？
+A DataFrame provides a table-like form for filtering, joining, grouping and transforming data during analysis. It can feed numerical ML representations, including sparse matrices and one-hot encoded categories. Arrays represent values across numerical axes. Similar-looking operations can have different costs in local and distributed execution.	DataFrame 提供類似資料表的形式，在分析時篩選、聯結、分組和轉換資料。它可以提供 ML 所需的數值表示，包括稀疏矩陣和獨熱編碼的類別。陣列則沿著數值軸表示數值。看起來相似的操作，在本機和分散式執行中的成本可能不同。
+Choosing SQL or NoSQL by slogan without discussing relationship shape and access patterns.	不討論關係的形狀和存取模式，只憑口號選擇 SQL 或 NoSQL。
+Copying current data without explaining how derived copies stay up to date; remember that denormalization means derived data and copies need an update path.	複製目前的資料，卻沒說明衍生副本如何保持最新；請記住，反正規化就是衍生資料，副本需要更新路徑。
+Claiming that joins are inherently slow. Use timeline ID hydration to discuss a concrete read-time join.	宣稱聯結天生就慢。請用時間軸的 ID 補水來討論一個具體的讀取時聯結。
+Confusing schema-on-read with schema-on-write, especially when existing data must evolve.	混淆讀取時綱要和寫入時綱要，尤其是現有資料必須演進時。
+Treating GraphQL as a graph database, or assuming its query restrictions make every resolver inexpensive.	把 GraphQL 當成圖資料庫，或假設它的查詢限制會讓每個 resolver 都很便宜。
+Explaining event sourcing without deterministic replay, event versions and reproducible views.	說明事件溯源，卻沒提到確定性重播、事件版本和可重現的檢視。
+Explain three differences between document and relational models, and when you'd choose each.	說明文件模型和關聯式模型的三個差異，以及各自的適用時機。
+Compare normalization and denormalization across writes, reads and consistency.	從寫入、讀取和一致性三方面比較正規化與反正規化。
+Draw a star schema with a central fact table and surrounding dimensions.	畫出一個星狀綱要：中央是事實資料表，周圍是維度。
+Describe a property graph and the chapter's Cypher versus recursive SQL example: 4 lines versus 31.	描述屬性圖，以及本章 Cypher 與遞迴 SQL 的例子：4 行對 31 行。
+Explain event sourcing, CQRS and reproducibility in three clear sentences.	用三個清楚的句子說明事件溯源、CQRS 和可重現性。
+Choose a model by relationship shape and access pattern, then check its maintenance cost.	依關係的形狀和存取模式選擇模型，再檢查維護成本。
+Exercise 1 — modelling a shop catalog	練習 1：為商店型錄建模
+Here&#x27;s the thing: the model should follow your queries and constraints — a workload-free “SQL or NoSQL” answer is just noise.	重點是：模型應該跟著查詢和限制走；不談工作負載的「SQL 還是 NoSQL」答案只是雜訊。
+Picture this: a product catalog with brands, multiple categories per product, and user reviews. Design it both relational and document-style. Pin down your three hottest queries, pagination, review growth, uniqueness, and brand renames. Sketch the schema and indexes, then pick a side and defend it with the workload.	想像一下：一份商品型錄，有品牌、每項商品屬於多個類別，還有使用者評論。請分別以關聯式和文件方式設計。確定三個最熱門的查詢、分頁、評論成長、唯一性和品牌改名。畫出綱要和索引，然後選一邊，並用工作負載為它辯護。
+Spells out cardinality, keys, and indexes	寫明基數、鍵和索引
+Won&#x27;t stuff an endless review array into one doc	不會把無止境成長的評論陣列塞進一份文件
+Justifies the pick with queries and consistency	以查詢和一致性說明選擇的理由
+Now a product lives in several categories and reviews go into the millions — how does your model change?	現在一項商品屬於好幾個類別，評論也達到數百萬則，你的模型要怎麼改？
+Extended hands-on laboratory · estimated 1–2 hours	延伸動手實驗 · 預估 1–2 小時
+Picture this: an online shop with products, categories, brands, and user reviews. Write two modellings: one relational (with tables and keys) and one document-based (JSON). For each, say which queries are easy, which need joins or extra code, and which you'd pick — and why?	想像一下：一家網路商店，有商品、類別、品牌和使用者評論。寫出兩種模型：一種關聯式（含資料表和鍵），一種文件式（JSON）。分別說明哪些查詢容易、哪些需要聯結或額外程式碼，以及你會選哪一種、為什麼。
+Exercise 2 — the normalization call	練習 2：正規化的決定
+20 min discussion	討論 20 分鐘
+Honestly, it&#x27;s the perfect excuse to learn normalization — but at this level you&#x27;ve got to push through to update propagation and cache invalidation.	老實說，這是學習正規化的絕佳機會；但在這個層級，你還必須進一步談到更新傳播和快取失效。
+Rule of thumb: one brand logo shows up on 100,000 products. Compare references, embedding, and a derived read model. Weigh read cost, update fan-out, stale reads, and dying halfway through a batch update — and justify your pick with an acceptable freshness bound.	經驗法則：一個品牌標誌出現在 100,000 項商品上。比較引用、內嵌和衍生讀取模型。權衡讀取成本、更新扇出、過時讀取，以及批次更新做到一半掛掉的情況，並以可接受的新鮮度上限說明你的選擇。
+Never proposes copies without an update path	絕不提出沒有更新路徑的副本
+Trades fast reads against write cost	權衡快速讀取與寫入成本
+Names the authority and the logo version	指出權威來源和標誌版本
+The logo update dies halfway through the products — what do you retry?	標誌更新在商品處理到一半時掛掉，你要重試什麼？
+Rule of thumb: in the same shop, the brand logo shows on every product page, so a logo change hurts. Sketch two designs (logo copied into each product vs a referenced brand table) and weigh each by read/write cost and inconsistency risk.	經驗法則：在同一家商店裡，品牌標誌出現在每個商品頁，所以更換標誌很痛苦。畫出兩種設計（把標誌複製到每項商品，或引用品牌資料表），並以讀寫成本和不一致的風險加以比較。
+Exercise 3 — event sourcing for cinema booking	練習 3：電影院訂位的事件溯源
+Reservation invariants beat pretty event names — naming alone won&#x27;t save you when two buyers race for one seat.	訂位的不變條件比漂亮的事件名稱重要；兩位買家搶同一個座位時，光靠命名救不了你。
+Think of it: cinema bookings on an event log, with seat, sales, and ticket projections. Handle two requests racing for one seat, hold expiry, cancellation, and fixing a booking. Enforce the invariant at the write boundary — and keep replay far away from re-sending tickets.	想想看：以事件日誌實作電影院訂位，並有座位、銷售和票券三個投影。處理兩個請求搶同一座位、保留到期、取消，以及更正訂位。在寫入邊界強制執行不變條件，並確保重播絕不會重送票券。
+One seat never gets two confirmed bookings	同一座位絕不會有兩筆已確認的訂位
+Keeps commands apart from events and compensating events	把命令、事件和補償事件分開
+Makes projections and side effects idempotent	讓投影和副作用都具備冪等性
+SeatHeld shows up late but SeatReleased is already processed — what do you do?	SeatHeld 晚到，但 SeatReleased 已經處理過了，你該怎麼做？
+Extended hands-on laboratory · estimated 2–4 hours	延伸動手實驗 · 預估 2–4 小時
+Think of it: a cinema seat-booking system. List the events (past-tense names), define three projections (seat status, sales report, ticket printing), and say how a mistaken booking gets fixed with a fresh event. Then find one case where replaying is dangerous.	想想看：一個電影院訂位系統。列出事件（過去式名稱），定義三個投影（座位狀態、銷售報表、票券列印），並說明如何用新的事件修正錯誤的訂位。接著找出一個重播會造成危險的情況。
+→ Chapter 2: Defining nonfunctional requirements	→ 第 2 章：定義非功能需求
+Chapter 4: Storage and retrieval →	第 4 章：儲存與檢索 →
+Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 3 · Diagrams with Archify	內容根據《Designing Data-Intensive Applications》第 2 版 · 第 3 章 · 圖表以 Archify 製作
+DDIA Chapter 3: Data Models and Query Languages	DDIA 第 3 章：資料模型與查詢語言

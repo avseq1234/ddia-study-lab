@@ -266,10 +266,10 @@ class Page:
     def anchor(html):
         def f(m):
             parts = iter(['setup', 'steps', 'result'])
-            body = re.sub(r'<p><b>', lambda _: f'<p data-example-part="{next(parts)}"><b>', m[2])
+            body = re.sub(r'<p(?: data-example-part="\w+")?><b>', lambda _: f'<p data-example-part="{next(parts)}"><b>', m[2])
             return ('<div class="technical-example concept-example callout" data-example-version="technical-v2" '
                     f'id="{m[1]}">{body}</div>')
-        return re.sub(r'<div class="callout" data-en-example="([^"]+)">(.*?)</div>', f, html, flags=re.S)
+        return re.sub(r'<div(?: [^>]*)? class="callout" data-en-example="([^"]+)">(.*?)</div>', f, html, flags=re.S)
 
     @staticmethod
     def examples(html):

@@ -261,7 +261,7 @@
 
   <h3 id="s1-1"><span class="zh">更好的做法：具體化與寫入時扇出</span><span class="en">Better fix: materialization and fan-out on write</span></h3>
   <div class="zh"><p>把工作提前。為每位使用者準備一份時間軸，有新貼文時就更新，這樣打開頁面時只要讀取現成清單。這就是具體化加上寫入時扇出(fan-out)：讀取更便宜，發布時則要做更多工作。</p>
-<div id="example-ch2-4" data-example-version="technical-v2" class="callout" data-en-example="example-ch2-4">
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch2-4">
 <p class="example-title"><b>範例：貼文發布時的扇出</b></p>
 <p data-example-part="setup"><b>情境：</b>貼文 <code dir="ltr">p9</code> 來自一位有 1,000 名追蹤者的作者。</p>
 <p data-example-part="steps"><b>逐步說明：</b>worker 把 <code dir="ltr">p9</code> 加進 1,000 份時間軸。之後每位讀者打開的都是現成清單。</p>
@@ -400,7 +400,7 @@
 
   <h3 id="s2-2"><span class="zh">平均值與百分位數</span><span class="en">Mean vs percentiles</span></h3>
   <div class="zh"><p>平均回應時間(response time)把許多不同的等待壓縮成一個數字。也要看分布：有多少比例的請求在某個時間內完成？最慢的那一群又等了多久？</p>
-<div id="example-ch2-6" data-example-version="technical-v2" class="callout" data-en-example="example-ch2-6">
+<div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch2-6">
 <p class="example-title"><b>範例：平均值可能藏住最慢的請求</b></p>
 <p data-example-part="setup"><b>情境：</b>1,000 個請求中，990 個在 <code dir="ltr">10 ms</code> 內完成，10 個花了 <code dir="ltr">1000 ms</code>。</p>
 <p data-example-part="steps"><b>逐步說明：</b>平均值是 <code dir="ltr">19.9 ms</code>。以最近序位法計算，<code dir="ltr">p95=10 ms</code>、<code dir="ltr">p99=10 ms</code>、<code dir="ltr">p99.9=1000 ms</code>。</p>
