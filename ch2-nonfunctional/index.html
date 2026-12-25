@@ -1059,7 +1059,7 @@
   </details>
 
   <details><summary><span class="zh">13. 什麼是 SPOF？請舉例。</span><span class="en">13. What is a SPOF? Give an example.</span></summary>
-    <div class="zh"><p>單點故障是指某個元件一旦失去，就因為沒有可用的替代而讓必要服務停擺。沒有複本(replica)的資料庫，或只有一台的負載平衡器(load balancer)，都可能是單點故障。要檢查整條請求路徑；多加幾個服務複本，並不能保護共用的入口。</p>
+    <div class="zh"><p>單點故障(single point of failure)是指某個元件一旦失去，就因為沒有可用的替代而讓必要服務停擺。沒有複本(replica)的資料庫，或只有一台的負載平衡器(load balancer)，都可能是單點故障。要檢查整條請求路徑；多加幾個服務複本，並不能保護共用的入口。</p>
 </div>
     <div class="en"><p>A single point of failure is a component whose loss stops the required service because there's no working alternative. A database with no replica or a lone load balancer can play that role. Inspect the whole request path; extra service replicas don't protect a shared entry point.</p>
 </div>

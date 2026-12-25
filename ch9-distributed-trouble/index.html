@@ -399,7 +399,7 @@
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch9-9">
 <p class="example-title"><b>範例：四種時鐘，四個問題</b></p>
 <p data-example-part="setup"><b>情境：</b>對一個請求，我們想知道記錄的日期、等待的時間長度、因果順序，以及是否並行。</p>
-<p data-example-part="steps"><b>逐步說明：</b>牆上時鐘(wall clock)給出日期；單調時鐘給出本地的時間長度；Lamport 時鐘給出符合因果的順序；向量時鐘則能看出兩件事是否並行(concurrent)。</p>
+<p data-example-part="steps"><b>逐步說明：</b>牆上時鐘(wall clock)給出日期；單調時鐘給出本地的時間長度；Lamport 時鐘給出符合因果的順序；向量時鐘(vector clock)則能看出兩件事是否並行(concurrent)。</p>
 <p data-example-part="result"><b>這說明了什麼：</b>用牆上時鐘的時間戳記取代所有這些需求，無法為分散式系統建立正確的契約。</p>
 </div></div><div class="en"><p>Your machine has at least two clocks: <span class="ltr">time-of-day</span> (wall clock, e.g. <span class="ltr">System.currentTimeMillis</span>) and <span class="ltr">monotonic</span> (stopwatch, e.g. <span class="ltr">System.nanoTime</span>). But ordering across machines gives you two more options: the logical clock and the uncertainty-interval clock. The diagram below lines all four up like a UML class diagram.</p></div>
 
@@ -689,7 +689,7 @@
   </div>
   <div class="callout">
     <div class="tag"><span class="zh">確定性的力量</span><span class="en">The power of determinism</span></div>
-    <div class="zh"><p>本章所有的痛苦都來自<b>不確定性</b>：延遲、暫停、時鐘跳動、當機(crash)。讓系統具有確定性，一切都會變簡單。你已經見過這個想法：事件溯源(event sourcing)中確定性地重播事件日誌、持久執行中確定性的工作流程定義，以及狀態機複寫(replication)中確定性的交易(transaction)執行。但要小心：連雜湊(hash)表的走訪順序或記憶體限制，都可能重新帶來不確定性。</p></div><div class="en"><p>All this chapter's pain flows from <b>non-determinism</b>: delay, pauses, clock jumps, crashes. Make your system deterministic and everything simplifies. You've seen the idea before: deterministic event-log replay in event sourcing, deterministic workflow definitions in durable execution, and deterministic transaction execution in state machine replication. But watch out: even a hash table's iteration order or memory limits can reintroduce non-determinism.</p></div>
+    <div class="zh"><p>本章所有的痛苦都來自<b>不確定性</b>：延遲、暫停、時鐘跳動、當機(crash)。讓系統具有確定性，一切都會變簡單。你已經見過這個想法：事件溯源(event sourcing)中確定性地重播事件日誌、持久執行中確定性的工作流程定義，以及狀態機複寫(state machine replication)中確定性的交易(transaction)執行。但要小心：連雜湊(hash)表的走訪順序或記憶體限制，都可能重新帶來不確定性。</p></div><div class="en"><p>All this chapter's pain flows from <b>non-determinism</b>: delay, pauses, clock jumps, crashes. Make your system deterministic and everything simplifies. You've seen the idea before: deterministic event-log replay in event sourcing, deterministic workflow definitions in durable execution, and deterministic transaction execution in state machine replication. But watch out: even a hash table's iteration order or memory limits can reintroduce non-determinism.</p></div>
   </div>
 </section>
 

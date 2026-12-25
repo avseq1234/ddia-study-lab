@@ -1216,8 +1216,8 @@
 </div>
 </details>
 
-<details><summary><span class="zh">20. 什麼是版本向量(version vector)？它和向量時鐘有何不同？</span><span class="en">20. What is a version vector, and how does it differ from a vector clock?</span></summary>
-<div class="zh"><p>版本向量(version vector)追蹤某個鍵歷史中各複本(replica)的計數，並把因果上下文連同值一起回傳，讓之後的寫入能說明它觀察過哪些版本。如果一個向量在每個分量上都涵蓋另一個，它至少代表了那份歷史；如果都沒有涵蓋對方，兩個版本就是並行(concurrent)的。Riak 使用帶點版本向量；向量時鐘則是相關的事件排序概念。比較之前，先說明計數代表什麼。</p>
+<details><summary><span class="zh">20. 什麼是版本向量(version vector)？它和向量時鐘(vector clock)有何不同？</span><span class="en">20. What is a version vector, and how does it differ from a vector clock?</span></summary>
+<div class="zh"><p>版本向量(version vector)追蹤某個鍵歷史中各複本(replica)的計數，並把因果上下文連同值一起回傳，讓之後的寫入能說明它觀察過哪些版本。如果一個向量在每個分量上都涵蓋另一個，它至少代表了那份歷史；如果都沒有涵蓋對方，兩個版本就是並行(concurrent)的。Riak 使用帶點版本向量；向量時鐘(vector clock)則是相關的事件排序概念。比較之前，先說明計數代表什麼。</p>
 </div>
 <div class="en"><p>A version vector tracks per-replica counters for a key's history and returns its causal context with the value so a later write can show which versions it observed. If one vector covers another component by component, it represents at least that history; if neither covers the other, the versions are concurrent. Riak uses dotted version vectors, and vector clocks are a related event-ordering concept; explain what the counters mean before comparing them.</p>
 </div>

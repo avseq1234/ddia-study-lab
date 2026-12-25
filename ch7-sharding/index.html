@@ -683,7 +683,7 @@ result = merge(values)                    # e.g. summing counters — 100 reads 
 <p>第一段 <span class="ltr">“Route a request”</span>：<span class="ltr">“read or write key K”</span> 訊息從 Client 到 Routing Tier；Routing Tier 詢問 ZooKeeper <span class="ltr">“which node owns shard 5?”</span>（註記：<span class="ltr">“routing must know keys and shards”</span>），得到回答 <span class="ltr">“Node A — authoritative map”</span>；接著粗的 <span class="ltr">“forward to the owning node”</span> 箭頭把請求送到 Node A。</p>
 <p>第二段 <span class="ltr">“Shard 5 moves to Node B”</span>：虛線的 <span class="ltr">“stream the shard 5 data”</span> 箭頭從 Node A 到 Node B（註記：<span class="ltr">“transfer takes time”</span>）；接著粗的 <span class="ltr">“take ownership of shard 5”</span> 箭頭從 Node B 到 ZooKeeper；再由 ZooKeeper 向 Routing Tier 發出粗的 <span class="ltr">“notify: shard 5 → Node B”</span> 通知（註記：<span class="ltr">“subscribers keep routing up to date”</span>）。</p>
 <p>第三段 <span class="ltr">“Cutover and in-flight requests”</span>：仍在前往舊擁有者途中的請求，<span class="ltr">“request still in flight to the old owner”</span>，從 Client 到 Node A；接著是從 Node A 到 Node B 的粗線回應 <span class="ltr">“forward or reject during cutover”</span>；最後 <span class="ltr">“reply from the new owner”</span> 回到 Client。這正是搬移過程中危險的時間窗。</p>
-<p>這張圖的重點：路由就是「知道鍵→分片(shard)→節點的對應表」並「讓它保持新鮮」；而搬移分片不只是複製資料，還有一個<b>切換時刻(cutover)</b>，途中的請求必須轉送或拒絕。卡片整理了三種路由方式、協調服務的角色，以及困難的問題（腦裂(split brain)、DNS、分析查詢）。</p>
+<p>這張圖的重點：路由就是「知道鍵→分片(shard)→節點的對應表」並「讓它保持新鮮」；而搬移分片不只是複製資料，還有一個<b>切換時刻(cutover)</b>，途中的請求必須轉送或拒絕。卡片整理了三種路由方式、協調服務(coordination service)的角色，以及困難的問題（腦裂(split brain)、DNS、分析查詢）。</p>
 </div>
 <div class="en">
 <p>We have five timelines: <span class="ltr">“Client”</span>, <span class="ltr">“Routing Tier”</span> (caption: <span class="ltr">“shard-aware balancer”</span>), <span class="ltr">“ZooKeeper / etcd”</span> (caption: <span class="ltr">“authoritative shard map”</span>), <span class="ltr">“Node A”</span> (caption: <span class="ltr">“owner of shard 5”</span>) and <span class="ltr">“Node B”</span> (caption: <span class="ltr">“new owner of shard 5”</span>). The page has three titled sections.</p>
@@ -694,7 +694,7 @@ result = merge(values)                    # e.g. summing counters — 100 reads 
 </div>
 </div>
 
-<h3 id="s4-2"><span class="zh">4.2 協調服務與腦裂風險</span><span class="en">4.2 Coordination services and split-brain risk</span></h3>
+<h3 id="s4-2"><span class="zh">4.2 協調服務(coordination service)與腦裂風險</span><span class="en">4.2 Coordination services and split-brain risk</span></h3>
 
 <div class="zh"><ul>
 <li><b>誰來決定？</b>最簡單的情況是一個協調者(coordinator)；但如果那個節點故障呢？如果這個角色會容錯移轉(failover)，又如何防止<b>腦裂</b>（兩個協調者做出互相衝突的決定）？</li>
@@ -707,7 +707,7 @@ result = merge(values)                    # e.g. summing counters — 100 reads 
 <li><b>In-flight requests at cutover:</b> the fresh owner has taken over, but requests still reach the old owner.</li>
 </ul></div>
 
-<div class="zh"><p>許多系統使用獨立的協調服務，例如 <span class="ltr">ZooKeeper</span> 或 <span class="ltr">etcd</span>：每個節點自行登記，權威的「分片(shard)→節點」對應表存放在那裡，路由層或知道分片的用戶端則訂閱它。每次擁有權改變都會通知它們。這些服務靠共識(consensus)演算法（第 10 章）抵禦故障和腦裂(split brain)。</p>
+<div class="zh"><p>許多系統使用獨立的協調服務(coordination service)，例如 <span class="ltr">ZooKeeper</span> 或 <span class="ltr">etcd</span>：每個節點自行登記，權威的「分片(shard)→節點」對應表存放在那裡，路由層或知道分片的用戶端則訂閱它。每次擁有權改變都會通知它們。這些服務靠共識(consensus)演算法（第 10 章）抵禦故障和腦裂(split brain)。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch7-12">
 <p class="example-title"><b>範例：帶有 epoch 的擁有權</b></p>
 <p data-example-part="setup"><b>情境：</b>舊的對應表說分片(shard) S 以 epoch 7 屬於 A，新的對應表說它以 epoch 8 屬於 B。</p>

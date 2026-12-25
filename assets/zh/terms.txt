@@ -194,3 +194,16 @@
 確定性模擬測試|deterministic simulation testing
 閏秒|leap second
 冪等鍵|idempotency key
+狀態機複寫|state machine replication
+共用日誌|shared log
+向量時鐘|vector clock
+混合邏輯時鐘|hybrid logical clock|hybrid logical clock|HLC
+線性化點|linearization point
+協調服務|coordination service
+時間戳記預言機|timestamp oracle
+共識數|consensus number
+嚴格可序列化|strict serializability
+單點故障|single point of failure
+暫時節點|ephemeral node
+服務發現|service discovery
+記憶體屏障|memory barrier
