@@ -165,7 +165,7 @@
   <div class="teacher">
     <div class="tag"><span class="zh">老師旁白</span><span class="en">Teacher narration</span></div>
     <div class="zh">
-<p>請把四根支柱並排來看。第一根 <span class="ltr">Performance</span> 帶你到第 2 節的回應時間(response time)、吞吐量(throughput)、百分位數(percentile)與 SLO/SLA。第二根 <span class="ltr">Reliability</span> 對應第 3 節的錯誤、失效、單點故障、故障注入與不究責檢討。</p><p>第三根 <span class="ltr">Scalability</span> 問的是負載如何成長、該向上還是向外擴展，並在每次成長 10 倍時重新檢視，見第 4 節。第四根 <span class="ltr">Maintainability</span> 涵蓋第 5 節的可維運性、簡單性與可演進性。也請看一下註腳：安全性與合規不在原書範圍內。</p></div>
+<p>請把四根支柱並排來看。第一根 <span class="ltr">Performance</span> 帶你到第 2 節的回應時間(response time)、吞吐量(throughput)、百分位數(percentile)與 SLO/SLA。第二根 <span class="ltr">Reliability</span> 對應第 3 節的錯誤、失效、單點故障、故障注入(fault injection)與不究責檢討。</p><p>第三根 <span class="ltr">Scalability</span> 問的是負載如何成長、該向上還是向外擴展，並在每次成長 10 倍時重新檢視，見第 4 節。第四根 <span class="ltr">Maintainability</span> 涵蓋第 5 節的可維運性、簡單性與可演進性。也請看一下註腳：安全性與合規不在原書範圍內。</p></div>
     <div class="en">
 <p>Read the four pillars side by side. The first, <span class="ltr">Performance</span>, takes you to response time, throughput, percentiles and SLO/SLA in section 2. The second, <span class="ltr">Reliability</span>, covers faults, failures, single points of failure, fault injection and blameless reviews in section 3.</p><p>The third, <span class="ltr">Scalability</span>, asks how load grows and whether to scale up or out, with a fresh look at each 10x increase in section 4. The fourth, <span class="ltr">Maintainability</span>, covers operability, simplicity and evolvability in section 5. Check the footnote too: security and compliance are outside the book's scope.</p></div>
   </div>
@@ -558,7 +558,7 @@
 <li>如果某個元件失效是服務無法承受的，它就是<b>單點故障（Single Point of Failure，SPOF）</b>。</li>
 <li>要說明上限，例如：N 顆磁碟中最多 2 顆，或 3 個節點中的 1 個。「任意數量的錯誤」不是有用的保證。</li>
 <li>如果時間軸的 worker 掛掉，接替者必須能接續工作，而且貼文不遺失也不重複。這個目標需要在明確邊界內的<span class="ltr">恰好一次語意(exactly-once semantics)</span>，第 12 章會探討其機制。</li>
-<li><b>故障注入與混沌工程(chaos engineering)：</b>以受控的錯誤來演練復原路徑。錯誤處理的程式碼也要測試，許多嚴重的錯誤都出現在那裡，而不是正常路徑上。</li>
+<li><b>故障注入(fault injection)與混沌工程(chaos engineering)：</b>以受控的錯誤來演練復原路徑。錯誤處理的程式碼也要測試，許多嚴重的錯誤都出現在那裡，而不是正常路徑上。</li>
 </ul></div>
     <div class="en"><ul>
 <li>A <b>fault-tolerant</b> system keeps serving through a specified set of faults.</li>
@@ -1072,7 +1072,7 @@
 </div>
   </details>
 
-  <details><summary><span class="zh">15. 故障注入和混沌工程有什麼用？</span><span class="en">15. What is fault injection and chaos engineering good for?</span></summary>
+  <details><summary><span class="zh">15. 故障注入(fault injection)和混沌工程有什麼用？</span><span class="en">15. What is fault injection and chaos engineering good for?</span></summary>
     <div class="zh"><p>注入受控的錯誤，測試替代路徑、告警和復原。先定義範圍和驗收標準，再測量發生了什麼。測試應該能回答：在這些條件下，容錯移轉(failover)是否有效。</p>
 </div>
     <div class="en"><p>Introduce a controlled fault to test the alternate path, alerts and recovery. Define the scope and acceptance criteria first, then measure what happens. The test should answer whether failover works under those conditions.</p>

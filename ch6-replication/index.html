@@ -574,7 +574,7 @@
 <div class="zh"><ul>
 <li>使用者剛改過的資料，從領導者(leader)讀取，或從確認已套用該次寫入的追隨者(follower)讀取。</li>
 <li>短暫導向領導者(leader)的時間窗，例如一分鐘，可以減少過時讀取。排除落後(lag)太多的追隨者(follower)也有幫助。但落後沒有上限時，光靠固定的時間窗並不能證明什麼。</li>
-<li>帶著最後一次寫入的進度權杖，並要求回答的複本(replica)至少到達那個進度。必要時就等待，或導向別處。使用日誌位置或邏輯時間戳記，就不必只依賴牆上時鐘；第 9 章會談時鐘的假設。</li>
+<li>帶著最後一次寫入的進度權杖，並要求回答的複本(replica)至少到達那個進度。必要時就等待，或導向別處。使用日誌位置或邏輯時間戳記，就不必只依賴牆上時鐘(wall clock)；第 9 章會談時鐘的假設。</li>
 </ul>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch6-10">
 <p class="example-title"><b>範例：最低進度權杖</b></p>
@@ -695,7 +695,7 @@
 
 <div class="callout warn">
 <div class="tag"><span class="zh">全互連中的順序危險</span><span class="en">Ordering danger in all-to-all</span></div>
-<div class="zh"><p>如果領導者(leader) 1 插入一列，領導者 3 更新它，而兩者走不同的路線，領導者 2 可能先收到更新，才收到插入。結果比原因先到，不能靠挑選較大的牆上時鐘時間戳記來解決。</p><p><b>因果中繼資料</b>（例如<b>版本向量(version vector)</b>）有助於辨識相依。要依所需的順序套用變更，仍然需要協定支援；中繼資料告訴系統它必須遵守什麼。</p></div>
+<div class="zh"><p>如果領導者(leader) 1 插入一列，領導者 3 更新它，而兩者走不同的路線，領導者 2 可能先收到更新，才收到插入。結果比原因先到，不能靠挑選較大的牆上時鐘(wall clock)時間戳記來解決。</p><p><b>因果中繼資料</b>（例如<b>版本向量(version vector)</b>）有助於辨識相依。要依所需的順序套用變更，仍然需要協定支援；中繼資料告訴系統它必須遵守什麼。</p></div>
 <div class="en"><p>If leader 1 inserts a row and leader 3 updates it, Leader 2 can receive the update before the insert if they travel different routes. Receiving the effect before its cause isn't resolved by picking the larger wall-clock timestamp.</p><p><b>Causal metadata</b>, such as a <b>version vector</b>, helps identify dependencies. Applying changes in the required order still needs protocol support; the metadata tells the system what it must respect.</p></div>
 </div>
 
@@ -734,7 +734,7 @@
 
 <div class="zh"><div style="overflow-x:auto" tabindex="0" role="region" aria-label="Conflict resolution strategies"><table><thead><tr><th>策略</th><th>概念</th><th>代價</th></tr></thead><tbody>
 <tr><td><b>避免衝突</b></td><td>把一筆紀錄指派給一個負責寫入的領導者(leader)，或分開配置 ID，例如奇數／偶數計數器</td><td>擁有權變更需要協調；離線工作可能繞過這種協調</td></tr>
-<tr><td><b>最後寫入者獲勝(Last Write Wins)</b></td><td>選擇時間戳記最大的，搭配確定的同分規則；丟棄其他版本</td><td>可能遺失有效的更新；牆上時鐘的偏差可能選到現實中較早的寫入</td></tr>
+<tr><td><b>最後寫入者獲勝(Last Write Wins)</b></td><td>選擇時間戳記最大的，搭配確定的同分規則；丟棄其他版本</td><td>可能遺失有效的更新；牆上時鐘(wall clock)的偏差可能選到現實中較早的寫入</td></tr>
 <tr><td><b>手動（並存版本(siblings)）</b></td><td>保留並行(concurrent)的值，由使用者或應用程式合併</td><td>API 會回傳多個選項；合併需要領域規則，也可能再次衝突</td></tr>
 <tr><td><b>自動(CRDT / OT)</b></td><td>使用具有明確合併或轉換規則的演算法</td><td>設計更複雜；「最多 5 件」之類的限制，可能需要額外的協調或配額規則</td></tr>
 </tbody></table></div></div>
@@ -766,12 +766,12 @@
 
 <h3 id="s4-3"><span class="zh">4.3 偵測並行(concurrent)：happens-before 與版本向量</span><span class="en">4.3 Detecting concurrency: happens-before and version vectors</span></h3>
 
-<div class="zh"><p><b>先發生於(happens-before)</b>問的是：一次寫入是否依賴另一次。如果 B 是在觀察到 A 之後才寫的，B 可以是對 A 有意的更新。如果兩者都沒觀察到對方，這兩次寫入就是<b>並行(concurrent)</b>的。</p><p>並行(concurrent)的意思不是在實體時鐘上同時發生，而是兩者之間沒有確立的因果順序(causal order)。光靠牆上時鐘的時間戳記，無法可靠地描述這種相依；第 9 章會說明原因。</p>
+<div class="zh"><p><b>先發生於(happens-before)</b>問的是：一次寫入是否依賴另一次。如果 B 是在觀察到 A 之後才寫的，B 可以是對 A 有意的更新。如果兩者都沒觀察到對方，這兩次寫入就是<b>並行(concurrent)</b>的。</p><p>並行(concurrent)的意思不是在實體時鐘上同時發生，而是兩者之間沒有確立的因果順序(causal order)。光靠牆上時鐘(wall clock)的時間戳記，無法可靠地描述這種相依；第 9 章會說明原因。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch6-15">
 <p class="example-title"><b>範例：用向量偵測並行</b></p>
 <p data-example-part="setup"><b>情境：</b>兩個版本分別帶有 <code dir="ltr">{A:2,B:1}</code> 和 <code dir="ltr">{A:1,B:2}</code>。</p>
 <p data-example-part="steps"><b>逐步說明：</b>逐一比較分量，兩者都沒有涵蓋對方的計數，所以這兩個版本是並行(concurrent)的。合併後的歷史可以用 <code dir="ltr">{A:2,B:2}</code> 表示。</p>
-<p data-example-part="result"><b>這說明了什麼：</b>這項比較描述的是因果歷史，並不是問哪台機器的牆上時鐘走得比較前面。</p>
+<p data-example-part="result"><b>這說明了什麼：</b>這項比較描述的是因果歷史，並不是問哪台機器的牆上時鐘(wall clock)走得比較前面。</p>
 </div></div>
 <div class="en"><p><b>Happens-before</b> asks whether one write depends on another. If B was made after observing A, B can be an intentional update to A. If neither observed the other, the writes are <b>concurrent</b>.</p><p>Concurrent doesn't mean simultaneous on a physical clock. It means no causal order is established between them. Wall-clock timestamps alone don't reliably describe that dependency; Chapter 9 explains why.</p>
 <div class="callout" data-en-example="example-ch6-15">

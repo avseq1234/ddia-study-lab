@@ -180,3 +180,17 @@
 不變條件|invariant
 具體化衝突|materializing conflicts|materiali[sz]\w* conflict
 原子提交|atomic commit
+圍欄權杖|fencing token
+牆上時鐘|wall clock|wall[- ]clock
+不確定區間|uncertainty interval|uncertainty[- ]interval
+程序暫停|process pause
+殭屍|zombie
+拜占庭|Byzantine
+系統模型|system model
+安全性|safety
+活性|liveness
+模型檢查|model checking
+故障注入|fault injection
+確定性模擬測試|deterministic simulation testing
+閏秒|leap second
+冪等鍵|idempotency key

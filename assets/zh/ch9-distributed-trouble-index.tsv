@@ -1,0 +1,485 @@
+Chapter 9	第 9 章
+The Trouble with Distributed Systems	分散式系統的麻煩
+On one computer a program works or it doesn't; in a distributed system part breaks while the rest carries on — and you can't even tell which part! Here's the thing: you'll meet three sources of confusion — the <b>unreliable network</b> (no reply, but your request may've arrived), <b>lying clocks</b> (timestamps can fool you), and <b>sudden pauses</b> (GC, VM migration) that breed zombies. Then you'll learn to reason through the haze with <span1>quorum</span>, <span2>fencing tokens</span>, system models and <span3>safety/liveness</span>. Twelve diagrams: timelines, state machines, a UML class diagram, a decision tree, sequences and a dataflow.	在一台電腦上，程式不是能用就是不能用；在分散式系統中，一部分壞了，其餘卻繼續運作，而你甚至不知道是哪一部分！你會遇到三種混亂的來源：<b>不可靠的網路</b>（沒有回應，但請求可能已經送達）、<b>會說謊的時鐘</b>（時間戳記可能誤導你），以及<b>突然的暫停</b>（GC、VM 遷移），它會產生殭屍。接著你會學到如何在迷霧中推理，使用 <span1>quorum</span>、<span2>fencing token</span>、系統模型，以及 <span3>safety/liveness</span>。共有十二張圖：時間軸、狀態機、UML 類別圖、決策樹、循序圖和資料流。
+Theme: partial failure · timeouts · clock skew · leases · fencing · system models	主題：部分故障 · 逾時 · 時鐘偏差 · 租約 · 圍欄 · 系統模型
+1. Partial failure and the unreliable network	1. 部分故障與不可靠的網路
+1.1 Why distributed is inherently hard	1.1 為什麼分散式本質上就很難
+1.2 When no reply comes + Diagram 1	1.2 沒有回應的時候 + 圖 1
+1.3 The limits of TCP	1.3 TCP 的極限
+1.4 Network failure in practice + queues	1.4 實務中的網路故障 + 佇列
+1.5 Failure detection and choosing a timeout	1.5 故障偵測與選擇逾時
+2. Unknown outcomes and safe retry	2. 未知的結果與安全的重試
+2.1 A request's state machine + Diagram 2	2.1 請求的狀態機 + 圖 2
+2.2 The what-now decision tree + Diagram 3	2.2 「現在怎麼辦」的決策樹 + 圖 3
+3. Unreliable clocks	3. 不可靠的時鐘
+3.1 Four kinds of clock + Diagram 4	3.1 四種時鐘 + 圖 4
+3.2 NTP, drift and clock jumps	3.2 NTP、漂移與時鐘跳動
+3.3 Timestamp ordering and the LWW disaster + Diagram 5	3.3 用時間戳記排序與 LWW 的災難 + 圖 5
+3.4 Uncertainty intervals and Spanner + Diagram 6	3.4 不確定區間與 Spanner + 圖 6
+4. Process pauses, leases and fencing	4. 程序暫停、租約與圍欄
+4.1 Pauses at any execution point	4.1 在任何執行位置暫停
+4.2 Zombies and split brain + Diagram 7	4.2 殭屍與腦裂 + 圖 7
+4.3 fencing tokens in practice + Diagram 8	4.3 實務中的圍欄權杖 + 圖 8
+5. Knowledge, truth and lies	5. 知識、真相與謊言
+5.1 quorum and majority rule	5.1 法定人數與多數決
+5.2 Byzantine faults	5.2 拜占庭故障
+5.3 System models, safety and liveness + Diagram 9	5.3 系統模型、安全性與活性 + 圖 9
+6. How can we be sure?	6. 我們怎樣才能確定？
+7. Interview pack	7. 面試題組
+7.1 Everything at a glance	7.1 重點一覽
+7.2 Frequent questions	7.2 常見問題
+7.3 Common mistakes	7.3 常見錯誤
+7.4 Five-minute checklist	7.4 五分鐘檢查清單
+8. Hands-on exercises	8. 動手練習
+Try it: Timeout does not mean rollback	動手試：逾時不代表復原
+Try it: A paused client wakes up with an old lock	動手試：暫停的用戶端帶著舊的鎖醒來
+Try it: Slow or dead?	動手試：變慢還是死亡？
+مثال‌های فنی فصل ۹	第 9 章技術範例
+هر مثال سه‌تیکه‌ست: وضعیت اول، ترتیب عملیات، نتیجه. عددها فقط برای فهم‌ان؛ اسم ابزار هم فقط وقتی میاد که رفتار همون ابزار وسط بحثه.	每個範例都有三部分：最初的狀態、操作的順序、結果。數字只是為了幫助理解；只有在談到特定工具的行為時，才會出現工具名稱。
+timeout فقط یک مشاهده است	逾時只是一種觀察
+نیمی از سیستم هنوز کار می‌کند	系統的一半仍在運作
+سه سرنوشت همان درخواست	同一個請求的三種命運
+TCP ack، commit نیست	TCP 的 ack 不是 commit
+تأخیر در صف شبکه	網路佇列中的延遲
+timeout کوتاه، خطای تشخیص بیشتر	逾時越短，誤判越多
+حالتِ unknownِ عملیات	操作的 unknown 狀態
+عملیاتِ مناسبِ تکرار	適合重複的操作
+ساعت عقب می‌رود	時鐘往回走
+چهار ساعت، چهار سؤال	四種時鐘，四個問題
+اختلاف ساعت دو ماشین	兩台機器的時鐘差異
+LWW با ساعت جلو افتاده	時鐘超前時的 LWW
+بازهٔ زمان به‌جای نقطهٔ قطعی	用時間區間取代確切的時間點
+Pause در جای حساس	在關鍵位置暫停
+زامبی با مجوز قدیمی	拿著舊許可的殭屍
+بررسی توکن اتمیک است	權杖的檢查必須是原子的
+اکثریت هنگام جدایی شبکه	網路分割時的多數
+نودِ دروغ‌گو در برابر نودِ خاموش	會說謊的節點與沉默的節點
+درستی حتی هنگام توقف پیشرفت	即使停止前進，仍然正確
+آزمودن ترتیب نادر خرابی	測試罕見的故障順序
+برای بررسیِ رفتار ابزار: <a1>Spanner: مقالهٔ طراحی</a>.	查證工具的實際行為：<a1>Spanner：設計論文</a>。
+On one machine, failure means “everything stops”; in a distributed system, friend, failure means <b>“maybe”</b>: maybe your request arrived, maybe not; maybe that node's dead, maybe just slow; maybe the other side's clock runs ahead. Your art here is giving <b>certain guarantees</b> (safety) inside this world of “maybe”, and framing the rest as <b>“eventually happens”</b> (liveness) — that's the whole game.	在一台機器上，故障代表「一切停止」；在分散式系統中，故障代表<b>「也許」</b>：請求也許送達了，也許沒有；節點也許死了，也許只是很慢；對方的時鐘也許跑得比較快。你要做的，是在這個「也許」的世界中提供<b>確定的保證</b>（安全性），其餘則表述為<b>「終究會發生」</b>（活性）。
+مثال فنی: timeout فقط یک مشاهده است	範例：逾時只是一種觀察
+<b>وضعیت اولیه:</b> درخواست <code1>r7</code> به سرور می‌رود و کلاینت پس از <code2>2 s</code> پاسخی ندارد.	<b>情境：</b>請求 <code1>r7</code> 送往伺服器，用戶端在 <code2>2 s</code> 之後仍沒有收到回應。
+<b>اجرای مرحله‌به‌مرحله:</b> ممکن است درخواست نرسیده، در صف مانده، اجرا شده یا فقط پاسخ گم شده باشد.	<b>逐步說明：</b>請求可能沒有送達、還在佇列中、已經執行，或只是回應遺失了。
+<b>نتیجه و دلیل:</b> از سکوت، شکست قطعیِ اثر را نتیجه نمی‌گیریم؛ شناسهٔ عملیات و مسیر استعلام برای حل ابهام لازم‌اند.	<b>這說明了什麼：</b>不能從沉默推論作用一定失敗；要解決這種不確定，需要操作的識別碼和查詢的途徑。
+Source of confusion	混亂的來源
+What breaks	會出什麼問題
+Main fix in this chapter	本章的主要解法
+Async network	非同步網路
+Unbounded delay, lost packets, queues; “no reply” means zip — nothing!	延遲沒有上限、封包遺失、佇列；「沒有回應」什麼都不能證明！
+timeouts + <span1>idempotency</span> + bounded retry	逾時 + <span1>冪等性</span> + 有上限的重試
+Async clocks	非同步的時鐘
+Timestamps lie; causal order breaks; LWW swallows your data	時間戳記會說謊；因果順序被打亂；LWW 吞掉你的資料
+monotonic clocks, logical clocks, uncertainty intervals (<span1>TrueTime</span>)	單調時鐘、邏輯時鐘、不確定區間（<span1>TrueTime</span>）
+<b>Process pauses</b> (GC / VM)	<b>程序暫停</b>（GC / VM）
+You declare a live node “dead”; an old lease holder returns and writes	你宣告活著的節點「死亡」；舊的租約持有者回來並寫入
+<span1>fencing tokens</span> and conditional writes	<span1>圍欄權杖</span>和條件寫入
+Knowledge uncertainty	知識的不確定性
+No node can decide alone; the majority sets “truth”	沒有節點能獨自決定；由多數決定「真相」
+<span1>quorum</span> + system model + <span2>safety</span> proofs	<span1>法定人數</span> + 系統模型 + <span2>安全性</span>證明
+Chapter layout	本章的安排
+Sections 1–2 are your <b>network</b> and unknown outcomes; Section 3 dives into <b>clocks</b>; Section 4 mixes the two — <b>leases, zombies and fencing</b>; Section 5 asks “what can you actually know?” with the system model; and Section 6 hands you the validation tools — you've got this.	第 1–2 節談<b>網路</b>和未知的結果；第 3 節深入<b>時鐘</b>；第 4 節把兩者結合，談<b>租約、殭屍與圍欄</b>；第 5 節用系統模型問「你究竟能知道什麼？」；第 6 節則提供驗證的工具。
+Partial failure and the unreliable network	部分故障與不可靠的網路
+A program on a healthy single computer is <b>deterministic</b>: every run of an operation gives the same result. Broken hardware usually kills everything at once (kernel panic) — no ambiguity. But with several machines on a network, <b>part</b> of your system may break while the rest is fine; that's <span1>partial failure</span>, and worse, it's <b>non-deterministic</b>: the same operation sometimes works, sometimes doesn't — welcome to the real world.	在健康的單一電腦上，程式是<b>確定性</b>的：同一個操作每次執行，結果都相同。硬體壞掉時，通常一切同時停止（kernel panic），沒有模糊地帶。但當好幾台機器透過網路相連，你的系統可能有<b>一部分</b>壞了，其餘仍然正常；這就是<span1>部分故障</span>，更糟的是它<b>不具確定性</b>：同一個操作有時成功，有時失敗。
+مثال فنی: نیمی از سیستم هنوز کار می‌کند	範例：系統的一半仍在運作
+<b>وضعیت اولیه:</b> A نمی‌تواند با B ارتباط بگیرد، اما هر دو از کلاینت‌های محلی درخواست می‌گیرند.	<b>情境：</b>A 無法和 B 通訊，但兩者都還收到本地用戶端的請求。
+<b>اجرای مرحله‌به‌مرحله:</b> restart کردنِ A یا B الزاماً قطع ارتباط بین آن‌ها را حل نمی‌کند؛ ممکن است دو طرف هنوز نوشتن محلی انجام دهند.	<b>逐步說明：</b>重新啟動 A 或 B，不一定能解決兩者之間的斷線；兩邊可能都還在做本地寫入。
+<b>نتیجه و دلیل:</b> partial failure با خاموشی یک فرایند فرق دارد؛ پروتکل باید رفتار هر طرف در زمان جدایی را مشخص کند.	<b>這說明了什麼：</b>部分故障和單一程序停止不同；協定必須規定分割期間每一邊的行為。
+The good news: this same fault tolerance gives you <span1>rolling upgrades</span> — restart nodes one by one without downtime. You can build a reliable system from flaky parts — if you first learn exactly what can break. Most systems in this book are <span2>shared-nothing</span>: machines with their own memory and disk that talk only over the network.	好消息是：同樣的容錯能力帶來<span1>滾動升級</span>，可以逐一重新啟動節點而不停機。你可以用不可靠的零件建立可靠的系統，前提是先了解什麼會壞。本書中大多數系統都是 <span2>shared-nothing</span>：機器各有自己的記憶體和磁碟，只透過網路溝通。
+1.2 When no reply comes, you know nothing	1.2 沒有回應的時候，你什麼都不知道
+Think of Ethernet and the internet as <b>asynchronous packet networks</b>: they promise you nothing about delivery time — or delivery at all. You send a request, hear nothing back, and six identical-looking things may've happened:	乙太網路和網際網路是<b>非同步的封包網路</b>：它們完全不承諾送達的時間，甚至不承諾會送達。你送出請求，卻沒有得到回應，可能發生了六件看起來一模一樣的事：
+مثال فنی: سه سرنوشت یک تأیید	範例：同一次核准的三種命運
+<b>وضعیت اولیه:</b> <code1>ApproveRefund(p8)</code> ارسال شده و پاسخ timeout شده است.	<b>情境：</b><code1>ApproveRefund(p8)</code> 已送出，等待回應時逾時。
+<b>اجرای مرحله‌به‌مرحله:</b> حالت اول: نرسیده و تأییدی نیست؛ دوم: در حال اجراست؛ سوم: بازپرداخت ۵۵ ثبت شده اما پاسخ گم شده است.	<b>逐步說明：</b>第一種：沒有送達，也沒有核准；第二種：正在執行；第三種：55 的退款已經記錄，但回應遺失了。
+<b>نتیجه و دلیل:</b> retry با همان هویت باید این حالت‌ها را امن پوشش دهد؛ ساخت هویت تازه احتمالِ دو اثر را بالا می‌برد.	<b>這說明了什麼：</b>用同一個識別碼重試，必須能安全涵蓋這些情況；產生新的識別碼，會提高出現兩次作用的可能。
+Your request got lost in the network (someone yanked the cable).	請求在網路中遺失（有人拔掉了網路線）。
+Your request is stuck in a queue and shows up later (network or receiver's swamped).	請求卡在佇列中，稍後才會到達（網路或接收端過載）。
+The destination node crashed or it's powered off.	目的地節點當機或關機了。
+The node's zoned out for a bit (say, a long <span1>GC pause</span>) but it'll come back.	節點暫時沒有反應（例如長時間的 <span1>GC 暫停</span>），但之後會恢復。
+The node did your work but its <b>reply</b> got lost on the way back.	節點完成了工作，但<b>回應</b>在回程中遺失。
+The node did it and the reply's on its way — just running late.	節點完成了工作，回應正在路上，只是比較晚。
+Here's all you've got: “no reply yet.” Even you, the sender, can't tell if your packet arrived; only the receiver can tell you, and that news may get lost too. So a <span1>timeout</span> is a <b>guess</b>, not proof of failure — and your “abandoned” request may still show up later!	你手上只有一件事：「還沒有回應」。連你這個傳送者也不知道封包是否送達；只有接收者能告訴你，而那則消息也可能遺失。所以<span1>逾時</span>只是<b>猜測</b>，不是故障的證明；你「放棄」的請求，稍後仍可能到達！
+Diagram 1 — the timeout-ambiguity timeline	圖 1：逾時不確定性的時間軸
+Teacher narration — read Diagram 1 aloud	老師旁白：朗讀圖 1
+Picture this: three lines on top read: “if you send a request and no reply comes, you can't tell why.” Below sit three independent rows, each a small timeline. Row (a): the <span1>request</span> arrow from <span2>Client</span> to <span3>Remote Node</span> hits a pink cross mid-way, <span4>dropped</span> — your packet never arrived. Row (b): the request arrives, but the node carries a <span5>crashed / powered off</span> cross — maybe delivered, maybe not. Row (c): the nastiest case — <span6>request — applied successfully</span>, yet the reply arrow is <span7>lost</span> mid-way: the work got done, but you'll never know.	最上面三行寫著：“if you send a request and no reply comes, you can't tell why.”。下面有三列互相獨立的小時間軸。(a) 列：從 <span2>Client</span> 到 <span3>Remote Node</span> 的 <span1>request</span> 箭頭，在中途碰到粉紅色的叉 <span4>dropped</span>，封包從未送達。(b) 列：請求到達了，但節點上有 <span5>crashed / powered off</span> 的叉，也許處理了，也許沒有。(c) 列是最麻煩的情況：<span6>request — applied successfully</span>，但回應的箭頭在中途 <span7>lost</span>；工作完成了，你卻永遠不會知道。
+In all three rows the grey box says one line: <span1>no response yet</span> — different causes, identical look. The yellow box wraps up: a timeout's only a guess, and in case (c) a blind retry does your work twice.	三列的灰色方塊都寫著同一句話：<span1>no response yet</span>；原因不同，看起來卻一模一樣。黃色方塊總結：逾時只是猜測，而在 (c) 的情況，盲目重試會讓工作做兩次。
+<span1>TCP</span> is famous for “reliable delivery”: it resends lost packets, reorders shuffled ones, catches corruption with checksums and throttles itself with congestion control. But that “reliability” doesn't fix your problem:	<span1>TCP</span> 以「可靠傳送」聞名：它重送遺失的封包、重新排好順序、用檢查碼偵測損壞，並以壅塞控制自我節流。但這種「可靠」並不能解決你的問題：
+مثال فنی: TCP ack، commit نیست	範例：TCP 的 ack 不是 commit
+<b>وضعیت اولیه:</b> بایت‌های درخواست به TCP stack سرور رسیده و دریافت شبکه تأیید شده است.	<b>情境：</b>請求的位元組已到達伺服器的 TCP 堆疊，網路層也確認收到。
+<b>اجرای مرحله‌به‌مرحله:</b> برنامه ممکن است پیش از خواندن بایت‌ها crash کند یا پس از commit پاسخ ندهد.	<b>逐步說明：</b>應用程式可能在讀取位元組之前當機，也可能在提交之後沒有回應。
+<b>نتیجه و دلیل:</b> تضمین انتقالِ بایت، اجرای دستور یا پایداری تغییرِ برنامه را تأیید نمی‌کند؛ تأیید دامنه باید در لایهٔ برنامه تعریف شود.	<b>這說明了什麼：</b>位元組的傳輸保證，並不能確認命令已執行，或應用程式的變更已持久化；業務上的確認，必須在應用程式層定義。
+TCP can't tell your lost outbound packet from a lost returning acknowledgment; it just resends, and a pulled cable beats it completely.	TCP 分不出是送出的封包遺失，還是回來的確認遺失；它只會重送，而網路線如果被拔掉，它也無能為力。
+Dedup works only <b>inside one connection</b>; if the connection drops and your app reconnects and resends, data may duplicate.	去重只在<b>同一條連線內</b>有效；如果連線中斷，應用程式重新連線並重送，資料就可能重複。
+If a connection closes with an error, you can't tell exactly <b>how far</b> the other side got.	如果連線因錯誤而關閉，你無法得知對方究竟處理<b>到哪裡</b>。
+Even an ACK only means “the destination OS kernel got it”, not “your app did it”; for certainty you need the <b>application's own explicit reply</b>.	即使收到 ACK，也只代表「目的地的作業系統核心收到了」，不代表「你的應用程式處理了」；要確定，就需要<b>應用程式自己明確的回應</b>。
+Retransmission delay reaches you as <b>latency</b>, not an explicit error.	重送造成的延誤，對你來說表現為<b>延遲</b>，而不是明確的錯誤。
+TCP vs UDP	TCP 與 UDP
+When latency matters (think VoIP), folks pick <span1>UDP</span>, 'cause late data's worthless: dropped packets become silence and “retry” becomes a human job (“sorry, you cut out — say again”). That's an explicit <b>reliability-vs-stable-latency</b> trade-off — keep it in mind.	當延遲很重要時（例如 VoIP），會選擇 <span1>UDP</span>，因為遲到的資料沒有價值：遺失的封包變成無聲，「重試」則由人來做（「抱歉，剛剛斷了，請再說一次」）。這是<b>可靠性與穩定延遲</b>之間明確的取捨。
+1.4 Network failure in practice, and the main source of delay: queues	1.4 實務中的網路故障，以及延遲的主要來源：佇列
+You'd think networks got reliable by now — they didn't, friend. One mid-size datacenter logged ~<b>12 network failures a month</b> (half killing one machine, half a whole rack). Redundant gear helps less than you'd hope, 'cause <b>human error</b> (misconfigured switches) is the top failure path. WAN fiber met cows, beavers, even sharks (!), and cross-region round-trips hit <b>minutes</b> at high percentiles.	你可能以為網路現在已經很可靠了，其實沒有。一座中型資料中心每月記錄到約 <b>12 次網路故障</b>（一半影響單一機器，一半影響整個機櫃）。備援設備的幫助不如預期，因為<b>人為錯誤</b>（交換器設定錯誤）是最主要的故障原因。廣域網路的光纖遇過牛、海狸，甚至鯊魚（！），跨地區的來回時間在高百分位數可達<b>好幾分鐘</b>。
+مثال فنی: تأخیر در صف شبکه	範例：網路佇列中的延遲
+<b>وضعیت اولیه:</b> لینک <code1>100 MB/s</code> دارد و یک انتقال بزرگ صف خروجی را پر کرده است.	<b>情境：</b>連線的頻寬是 <code1>100 MB/s</code>，一次大型傳輸塞滿了輸出佇列。
+<b>اجرای مرحله‌به‌مرحله:</b> پیام heartbeat کوچک پشت داده‌های دیگر منتظر می‌ماند؛ بعد از <code1>500 ms</code> ممکن است failure detector آن را دیررس بداند.	<b>逐步說明：</b>小小的 heartbeat 訊息排在其他資料後面；超過 <code1>500 ms</code> 之後，故障偵測器可能認為它太晚了。
+<b>نتیجه و دلیل:</b> نود می‌تواند زنده باشد و پاسخ دیر برسد؛ timeout تنها به خرابی CPU یا فرایند اشاره نمی‌کند.	<b>這說明了什麼：</b>節點可能還活著，只是回應遲到；逾時不只代表 CPU 或程序故障。
+Stranger cases: asymmetric links — one-way communication where a node receives packets but cannot send (or the reverse); a NIC that silently drops only inbound packets is the concrete version of that. Short outages also linger <b>far longer than the outage</b> itself. So any network link can fail; there's no escape. And “tolerating” needn't mean “keeping going”: showing the user an error is a legit strategy — if you know how your software reacts and that it <b>recovers</b> once fixed.	更奇怪的情況：不對稱的連線，節點能接收封包卻無法送出（或相反）；例如網路卡只默默丟棄傳入的封包。短暫的中斷，影響也常常<b>遠比中斷本身更久</b>。所以任何網路連線都可能故障，無法避免。而「容忍」不一定代表「繼續運作」：向使用者顯示錯誤也是合理的策略，前提是你知道軟體會如何反應，並且在問題解決後能夠<b>恢復</b>。
+Honestly, delay mostly jitters 'cause of <b>queueing</b> — just like street traffic:	延遲的變動主要來自<b>排隊</b>，就像道路的交通：
+Several machines sending to one destination at once make the switch queue packets; a full queue <b>drops</b> packets, and you've got to resend them.	好幾台機器同時送往同一個目的地，交換器就得讓封包排隊；佇列滿了就<b>丟棄</b>封包，必須重送。
+Arriving at the destination with all CPUs busy, your request waits in the kernel queue — unknown delay.	到達目的地時所有 CPU 都忙碌，請求就在核心的佇列中等待；等多久無法預知。
+In virtual setups a VM may nap tens of milliseconds while packets pile up in the hypervisor buffer.	在虛擬化環境中，VM 可能暫停數十毫秒，封包則堆積在 hypervisor 的緩衝區。
+TCP itself throttles sending to protect the network (backpressure).	TCP 本身也會限制傳送速度來保護網路（背壓）。
+On multi-tenant clouds a <span1>noisy neighbor</span> grabs shared resources and jitters your latency.	在多租戶的雲端，<span1>noisy neighbor</span> 會搶走共用資源，讓你的延遲變得不穩定。
+Many systems must spot dead nodes on their own (a load balancer cutting one out, a follower replacing the leader). Sometimes you get explicit hints: an <span1>RST/FIN</span> reply when nothing listens, a crash-notification script (like HBase's), switch management, or an <span2>ICMP Destination Unreachable</span>. But none's reliable; in practice assume <b>no reply ever comes</b> and call the node “dead” after a timeout.	許多系統必須自動發現死亡的節點（負載平衡器把它移除，或由追隨者取代領導者）。有時你會得到明確的線索：沒有程式在監聽時的 <span1>RST/FIN</span> 回應、當機通知指令碼（例如 HBase 的）、交換器的管理介面，或 <span2>ICMP Destination Unreachable</span>。但沒有一種可靠；實務上要假設<b>永遠不會有回應</b>，並在逾時之後宣告節點「死亡」。
+مثال فنی: timeout کوتاه، خطای تشخیص بیشتر	範例：逾時越短，誤判越多
+<b>وضعیت اولیه:</b> معمولاً پاسخ در <code1>50 ms</code> می‌رسد، ولی گاهی pause یا صف آن را به <code2>800 ms</code> می‌رساند.	<b>情境：</b>回應通常在 <code1>50 ms</code> 內到達，但暫停或排隊有時會讓它達到 <code2>800 ms</code>。
+<b>اجرای مرحله‌به‌مرحله:</b> timeout برابر <code1>100 ms</code> بازیابی را زودتر شروع می‌کند، اما همین پاسخ‌های دیررس را هم خرابی می‌شمارد.	<b>逐步說明：</b><code1>100 ms</code> 的逾時能較早開始復原，但也把這些遲到的回應當成故障。
+<b>نتیجه و دلیل:</b> آستانه از توزیع تأخیر و هزینهٔ تشخیص غلط انتخاب می‌شود؛ timeout پایان عمر نود را اثبات نمی‌کند.	<b>這說明了什麼：</b>門檻要依延遲的分布和誤判的成本選擇；逾時並不能證明節點已死。
+timeout	逾時
+Benefit	優點
+Too short	太短
+Fast failure detection	快速偵測故障
+False positives: you call live nodes “dead”, load shifts → <b>cascading failure</b>	偽陽性：把活著的節點宣告「死亡」，負載轉移 → <b>連鎖故障</b>
+Too long	太長
+Fewer false alarms	較少誤報
+You keep users waiting, failover slows	讓使用者等待，容錯移轉變慢
+<b>Adaptive</b> (e.g. <span1>Phi Accrual</span>)	<b>自適應</b>（例如 <span1>Phi Accrual</span>）
+Follows the real RTT distribution	跟隨真實的 RTT 分布
+Harder for you to build; still no “certainty”	較難實作；仍然沒有「確定」
+The book's fantasy setup: if the network guaranteed max delay <code>d</code> and processing max <code>r</code>, a sane timeout'd be <code>2d + r</code>. But real networks have <b>unbounded</b> delay and servers promise no time ceiling; so timeouts have no “correct” value and you've got to measure <b>empirically</b>: watch the RTT distribution over time, then balance detection speed against premature-declaration risk.	書中的理想情況：如果網路保證最大延遲 <code>d</code>，處理時間最多 <code>r</code>，合理的逾時就是 <code>2d + r</code>。但真實網路的延遲<b>沒有上限</b>，伺服器也不承諾時間上限；所以逾時沒有「正確」的值，必須<b>依實驗</b>決定：長期觀察 RTT 的分布，再權衡偵測的速度和過早宣告的風險。
+Concept diagram · choosing a timeout — fast detection vs false alarms	概念圖 · 選擇逾時：快速偵測與誤報
+Read the three cards: TOO SHORT (fast detection, but false positives that shift load and chain into cascading failure), TOO LONG (rarely cries wolf, but slow failover and a burning SLO budget), and ADAPTIVE (tracking real RTT like Phi Accrual — the best default, yet still a guess, not a proof).	讀這三張卡片：TOO SHORT（偵測很快，但偽陽性會轉移負載，連鎖成大規模故障）、TOO LONG（很少誤報，但容錯移轉緩慢，並消耗 SLO 預算），以及 ADAPTIVE（像 Phi Accrual 那樣追蹤真實的 RTT；最好的預設，但仍是猜測，不是證明）。
+The bottom bar's the final verdict: there's no “correct” value — measure the RTT distribution and pick your tradeoff explicitly.	底部橫條是最後的結論：沒有「正確」的值；測量 RTT 的分布，並明確選擇你的取捨。
+Premature death announcements are dangerous	過早宣告死亡很危險
+If the “declared-dead” node's actually alive and mid-task (say, sending an email), its replacement does the same task again → <b>duplicate effect</b>. And the shifted load can chain death declarations till everyone calls everyone dead and the whole system halts.	如果「被宣告死亡」的節點其實還活著，而且正在工作（例如寄送電子郵件），接替者就會重做同樣的工作 → <b>重複的作用</b>。轉移的負載還可能引發一連串的死亡宣告，直到大家互相宣告死亡，整個系統停擺。
+Slow or dead?	變慢還是死亡？
+Unknown outcomes and safe retry	未知的結果與安全的重試
+2.1 A request’s state machine	2.1 請求的狀態機
+Combine “timeout means nothing” with “you've got to answer anyway” and every network request gets a <b>dangerous state</b>: <span1>outcome unknown</span>. You've got three moves there: retry, give up, or learn the state another way. The diagram below is one request's full state machine.	「逾時什麼都不能證明」，但「你還是得給出回答」；因此每個網路請求都有一個<b>危險的狀態</b>：<span1>outcome unknown</span>。這時有三種做法：重試、放棄，或用其他方式得知狀態。下圖是一個請求的完整狀態機。
+مثال فنی: حالتِ unknownِ عملیات	範例：操作的 unknown 狀態
+<b>وضعیت اولیه:</b> کلاینت درخواست را فرستاده و تایمر منقضی شده است.	<b>情境：</b>用戶端已送出請求，計時器到期了。
+<b>اجرای مرحله‌به‌مرحله:</b> حالت رابط کاربر به «در حال بررسی» می‌رود؛ استعلام <code1>GET /requests/r7</code> نتیجهٔ committed را به سفارش ۴۲ وصل می‌کند.	<b>逐步說明：</b>介面切換到「查詢中」的狀態；查詢 <code1>GET /requests/r7</code>，把 committed 的結果連到訂單 42。
+<b>نتیجه و دلیل:</b> نمایش «قطعاً ناموفق» پیش از حل وضعیت می‌تواند کاربر را به ثبت دوباره وادار کند.	<b>這說明了什麼：</b>在釐清狀態之前顯示「確定失敗」，可能會讓使用者重新下單。
+Diagram 2 — a request’s outcome state machine (lifecycle)	圖 2：請求結果的狀態機（生命週期）
+Teacher narration — read Diagram 2 aloud	老師旁白：朗讀圖 2
+Picture three horizontal lanes: <span1>Client request</span> (top), <span2>Retry path</span> (middle) and <span3>Outcomes</span> (bottom); time flows left to right. Your main path: <span4>Sent</span> reaches <span5>Awaiting Reply</span> via “in flight”; from there either “reply” to green <span6>Confirmed</span> (one effect, happy end) or red “timeout” to the <span7>Timed Out</span> diamond tagged <span8>unknown outcome</span>.	有三條水平泳道：<span1>Client request</span>（上）、<span2>Retry path</span>（中）和 <span3>Outcomes</span>（下）；時間由左到右。主要路徑：<span4>Sent</span> 經 “in flight” 到 <span5>Awaiting Reply</span>；從那裡，“reply” 到綠色的 <span6>Confirmed</span>（一次作用，圓滿結束），或紅色的 “timeout” 到菱形的 <span7>Timed Out</span>，標籤是 <span8>unknown outcome</span>。
+Three arrows leave Timed Out — your three famous moves: dashed “maybe applied” down to yellow <span1>Applied, Unconfirmed</span>, “retry” to <span2>Retry</span> (looping back via “try again” through the top channel to Awaiting — the retry loop), and from there “idempotent” to green <span3>Deduplicated</span> or red “not idempotent” to <span4>Duplicate Effect</span> tagged <span5>corruption</span>. The golden point: retry without idempotency drops from the middle state into the third disaster.	Timed Out 有三支箭頭離開，就是那三種做法：虛線的 “maybe applied” 往下到黃色的 <span1>Applied, Unconfirmed</span>；“retry” 到 <span2>Retry</span>（經上方通道以 “try again” 回到 Awaiting，也就是重試的迴圈）；再從那裡，“idempotent” 到綠色的 <span3>Deduplicated</span>，或紅色的 “not idempotent” 到 <span4>Duplicate Effect</span>，標籤是 <span5>corruption</span>。重點：沒有冪等性的重試，會讓不確定變成真正的損壞。
+2.2 Decision tree: what now?	2.2 決策樹：現在怎麼辦？
+After a timeout, don't guess — decide structurally. The tree below shows your thinking order: first ask whether the operation's safely repeatable at all, then whether you can read its state, and if not, whether your write needs a guard.	逾時之後，不要用猜的，要有結構地決定。下面的樹呈現思考的順序：先問操作能不能安全地重複，再問能不能讀取它的狀態；如果都不行，再問寫入是否需要防護。
+مثال فنی: عملیاتِ مناسبِ تکرار	範例：適合重複的操作
+<b>وضعیت اولیه:</b> خواندن قیمت timeout شده، ولی ثبت سفارش هم می‌تواند timeout شود.	<b>情境：</b>讀取價格時逾時了，而建立訂單也可能逾時。
+<b>اجرای مرحله‌به‌مرحله:</b> خواندن را می‌توان طبق سیاست بار تکرار کرد؛ برای ثبت، هویت ثابت و استعلام نتیجه لازم است و backoff جلوی retry storm را می‌گیرد.	<b>逐步說明：</b>讀取可以依負載政策重複；建立訂單則需要固定的識別碼和查詢結果的方式，並以退避防止重試風暴。
+<b>نتیجه و دلیل:</b> یک سیاست retry برای همهٔ عملیات مناسب نیست؛ بی‌اثر بودن تکرار و محدودیت بار باید بررسی شوند.	<b>這說明了什麼：</b>沒有一種重試政策適合所有操作；必須檢查重複是否沒有額外作用，以及負載的限制。
+Diagram 3 — the post-timeout recovery decision tree	圖 3：逾時之後的復原決策樹
+Teacher narration — read Diagram 3 aloud	老師旁白：朗讀圖 3
+One decision row (top) and three outcome rows (bottom). Start at <span1>Request Timed Out</span> (<span2>outcome unknown</span>). Decision 1 — <span3>Operation Idempotent?</span>: yes means <span4>Retry with Idem Key</span>; no leads to decision 2 — <span5>Outcome Queryable?</span> (can you ask “did you do it?”): yes means <span6>Read Back State</span>; no leads to decision 3 — <span7>Write Needs Guard?</span>: yes means <span8>Fencing Token Write</span> (<span9>storage rejects stale</span>); otherwise <span10>Fail the Request</span> — an explicit error beats a guess.	最上面一列是決策，下面三列是結果。從 <span1>Request Timed Out</span>（<span2>outcome unknown</span>）開始。決策 1 <span3>Operation Idempotent?</span>：yes 就是 <span4>Retry with Idem Key</span>；no 通往決策 2 <span5>Outcome Queryable?</span>（能不能問「你做了嗎？」）：yes 就是 <span6>Read Back State</span>；no 通往決策 3 <span7>Write Needs Guard?</span>：yes 就是 <span8>Fencing Token Write</span>（<span9>storage rejects stale</span>）；否則就是 <span10>Fail the Request</span>，明確的錯誤勝過猜測。
+Interview trick: bold horizontal arrows are the main path, faint vertical ones the “yes” branches. Memorize this: “idempotency first, then read the state, then guard the write, and finally fail explicitly.”	面試技巧：粗的水平箭頭是主要路徑，淡的垂直箭頭是 “yes” 分支。請記住：「先冪等，再讀取狀態，再防護寫入，最後明確失敗。」
+Section recap	小節回顧
+<span1>idempotency key</span>: every mutating request carries a unique key, and your server collapses repeats of that key into one effect.	<span1>冪等鍵</span>：每個會改變狀態的請求都帶有唯一的鍵，伺服器把同一個鍵的重複請求合併成一次作用。
+Keep retries <b>bounded</b> with <span1>backoff + jitter</span> so your clients don't attack in sync (thundering herd).	以 <span1>backoff + jitter</span> 讓重試<b>有上限</b>，避免用戶端同時湧入（thundering herd）。
+Reading the state back (read-back) is sometimes cheaper than fully bulletproofing your write.	讀回狀態（read-back），有時比讓寫入完全萬無一失更便宜。
+Timeout does not mean rollback	逾時不代表復原
+Unreliable clocks	不可靠的時鐘
+You use clocks for two kinds of questions: <b>durations</b> (how many seconds did your request take?) and <b>points in time</b> (when was this article published?). In a distributed system each machine has its own quartz clock differing from the rest, and links between machines aren't instant; so “event order” scrambles easily.	時鐘用來回答兩種問題：<b>時間長度</b>（請求花了幾秒？）和<b>時間點</b>（這篇文章何時發布？）。在分散式系統中，每台機器都有自己的石英時鐘，和其他機器不同，而且機器之間的通訊也不是瞬間完成；所以「事件的順序」很容易弄亂。
+مثال فنی: ساعت عقب می‌رود	範例：時鐘往回走
+<b>وضعیت اولیه:</b> فرایند شروع را با ساعت دیواری <code1>12:00:10</code> ثبت می‌کند؛ NTP زمان را به <code2>12:00:05</code> برمی‌گرداند.	<b>情境：</b>程序用牆上時鐘記錄開始時間 <code1>12:00:10</code>；NTP 把時間調回 <code2>12:00:05</code>。
+<b>اجرای مرحله‌به‌مرحله:</b> تفاضل دو ساعت دیواری ممکن است مدت منفی بدهد؛ سنجش elapsed time با monotonic clock مناسب‌تر است.	<b>逐步說明：</b>兩次牆上時鐘讀數相減，可能得到負的時間長度；測量經過的時間，應該用單調時鐘。
+<b>نتیجه و دلیل:</b> ساعتِ مناسبِ نمایش تاریخ با ساعتِ مناسبِ سنجش مدت یکی نیست؛ monotonic محلی هم ترتیب جهانی نمی‌سازد.	<b>這說明了什麼：</b>適合顯示日期的時鐘，和適合測量時間長度的時鐘不同；本地的單調時鐘也無法建立全域順序。
+3.1 Four kinds of clock	3.1 四種時鐘
+Your machine has at least two clocks: <span1>time-of-day</span> (wall clock, e.g. <span2>System.currentTimeMillis</span>) and <span3>monotonic</span> (stopwatch, e.g. <span4>System.nanoTime</span>). But ordering across machines gives you two more options: the logical clock and the uncertainty-interval clock. The diagram below lines all four up like a UML class diagram.	你的機器至少有兩種時鐘：<span1>time-of-day</span>（牆上時鐘，例如 <span2>System.currentTimeMillis</span>）和 <span3>monotonic</span>（像碼錶，例如 <span4>System.nanoTime</span>）。要在機器之間排序，還有另外兩個選項：邏輯時鐘和不確定區間時鐘。下圖以 UML 類別圖把四種並列。
+مثال فنی: چهار ساعت، چهار سؤال	範例：四種時鐘，四個問題
+<b>وضعیت اولیه:</b> برای درخواست هم تاریخ ثبت می‌خواهیم، هم مدت انتظار، هم ترتیب علّی و هم تشخیص هم‌زمانی.	<b>情境：</b>對一個請求，我們想知道記錄的日期、等待的時間長度、因果順序，以及是否並行。
+<b>اجرای مرحله‌به‌مرحله:</b> wall clock تاریخ می‌دهد؛ monotonic مدت محلی؛ Lamport ترتیب سازگار با علت؛ vector clock می‌تواند concurrent بودن را آشکار کند.	<b>逐步說明：</b>牆上時鐘給出日期；單調時鐘給出本地的時間長度；Lamport 時鐘給出符合因果的順序；向量時鐘則能看出兩件事是否並行。
+<b>نتیجه و دلیل:</b> جایگزین کردن همهٔ این نیازها با timestampِ دیواری یک قرارداد درست برای توزیع نمی‌سازد.	<b>這說明了什麼：</b>用牆上時鐘的時間戳記取代所有這些需求，無法為分散式系統建立正確的契約。
+Diagram 4 — the clock-types class diagram	圖 4：時鐘種類的類別圖
+Teacher narration — read Diagram 4 aloud	老師旁白：朗讀圖 4
+Think of this as a UML class diagram, not a flow. Top center sits the abstract <span1>Clock</span> class with three attributes (<code>read()</code>, instant/duration kind, known/hidden certainty) and below it a blue bus with a generalization arrow: four subclasses. Right to left: <span2>UncertaintyClock</span> (orange, <code>[earliest, latest]</code> output), <span3>LogicalClock</span> (purple, order only, no seconds), <span4>MonotonicClock</span> (teal, never jumps back, not comparable across nodes) and <span5>TimeOfDayClock</span> (blue, NTP-synced, can jump).	把它當成 UML 類別圖，而不是流程圖。上方中央是抽象的 <span1>Clock</span> 類別，有三個屬性（<code>read()</code>、時間點／時間長度的種類、已知／隱藏的確定性），下面是藍色匯流排和泛化箭頭，連到四個子類別。由右到左：<span2>UncertaintyClock</span>（橘色，輸出 <code>[earliest, latest]</code>）、<span3>LogicalClock</span>（紫色，只有順序，沒有秒數）、<span4>MonotonicClock</span>（藍綠色，從不往回跳，不能跨節點比較）和 <span5>TimeOfDayClock</span>（藍色，由 NTP 同步，可能跳動）。
+The two dashed boxes give you the practical verdicts: “a clock reading is not a point but an interval”, and “which clock for which job: timeouts with monotonic, deadlines with time-of-day, ordering with logical, global snapshots with uncertainty”. Closing line: the inheritance is about guarantees, not implementation.	兩個虛線方塊給出實務上的結論：「時鐘的讀數不是一個點，而是一個區間」，以及「哪種工作用哪種時鐘：逾時用單調時鐘，截止時間用牆上時鐘，排序用邏輯時鐘，全域快照用不確定區間」。最後一句：這裡的繼承談的是保證，不是實作。
+3.2 Synchronization, drift and clock jumps	3.2 同步、漂移與時鐘跳動
+Ordinary quartz drifts up to ~<b>200 ppm</b> (≈ 17 seconds a day at one sync per day); temperature messes with drift too.	一般石英的漂移可達約 <b>200 ppm</b>（每天同步一次時，約為一天 17 秒）；溫度也會影響漂移。
+A machine clock far from the NTP server may be <b>forcibly reset</b>, and your app sees time jump back!	如果機器的時鐘和 NTP 伺服器相差太遠，可能會<b>強制重設</b>，你的應用程式就會看到時間往回跳！
+One wrong firewall rule can cut NTP and nobody notices for ages; drift quietly piles up.	一條錯誤的防火牆規則就可能切斷 NTP，而且很久都沒有人發現；漂移默默累積。
+Public-internet NTP error is tens of milliseconds, over 100ms when busy; some NTP servers misreport too.	透過公用網際網路的 NTP 誤差是數十毫秒，壅塞時超過 100 毫秒；有些 NTP 伺服器本身也會回報錯誤的時間。
+A <b>leap second</b> makes a 59- or 61-second minute and breaks unprepared systems (practical fix: “smearing” the correction gradually). No more leap seconds after 2035.	<b>閏秒</b>會產生 59 秒或 61 秒的一分鐘，讓沒有準備的系統出錯（實務上的解法：把修正逐漸「抹平」）。2035 年之後將不再使用閏秒。
+On a VM, a pause looks to your app like a <b>sudden time jump</b>, and the in-VM NTP client never learns.	在 VM 上，暫停對你的應用程式來說就像<b>時間突然跳動</b>，而 VM 內的 NTP 用戶端並不知情。
+On unmanaged devices (the user's phone) never trust the hardware clock — some users shift it on purpose!	在不受管理的裝置（使用者的手機）上，絕不要信任硬體時鐘；有些使用者會故意調整！
+Clock error is silent	時鐘的錯誤是沉默的
+مثال فنی: اختلاف ساعت دو ماشین	範例：兩台機器的時鐘差異
+<b>وضعیت اولیه:</b> ساعت A سه ثانیه جلو و ساعت B دو ثانیه عقب است.	<b>情境：</b>A 的時鐘快三秒，B 的時鐘慢兩秒。
+<b>اجرای مرحله‌به‌مرحله:</b> رخداد بعدی روی B می‌تواند timestamp کوچک‌تری از رخداد قبلی A داشته باشد؛ اصلاح ساعت هم ممکن است جهش یا تغییر سرعت ایجاد کند.	<b>逐步說明：</b>B 上較晚的事件，時間戳記可能比 A 上較早的事件還小；校正時鐘也可能造成跳動或速度改變。
+<b>نتیجه و دلیل:</b> timestamp خام دو میزبان را بدون مدل خطا به ترتیب واقعی تبدیل نمی‌کنیم؛ عدم قطعیت بخشی از داده است.	<b>這說明了什麼：</b>沒有誤差模型，就不能把兩台主機的原始時間戳記轉換成真實的順序；不確定性本身就是資料的一部分。
+3.3 Ordering with timestamps and the LWW disaster	3.3 用時間戳記排序與 LWW 的災難
+Here's the most dangerous temptation: ordering writes by timestamp. In <span1>last-write-wins</span> (LWW), the write with the greatest timestamp wins. If two nodes' clocks skew slightly, a “newer” write may carry a smaller timestamp and vanish forever.	這是最危險的誘惑：用時間戳記為寫入排序。在 <span1>last-write-wins</span>（LWW）中，時間戳記最大的寫入勝出。如果兩個節點的時鐘稍有偏差，「較新」的寫入可能帶著較小的時間戳記，就此永遠消失。
+مثال فنی: LWW با ساعت جلو افتاده	範例：時鐘超前時的 LWW
+<b>وضعیت اولیه:</b> A مقدار <code1>v1</code> را با timestamp=105 ثبت می‌کند؛ B در زمان واقعیِ بعدی <code2>v2</code> را با timestamp=102 ثبت می‌کند.	<b>情境：</b>A 以 timestamp=105 寫入 <code1>v1</code>；在真實時間較晚的時候，B 以 timestamp=102 寫入 <code2>v2</code>。
+<b>اجرای مرحله‌به‌مرحله:</b> حل تعارضِ بزرگ‌ترین timestamp، v1 را نگه می‌دارد.	<b>逐步說明：</b>以最大時間戳記解決衝突，會保留 v1。
+<b>نتیجه و دلیل:</b> رویداد جدیدتر می‌تواند حذف شود؛ LWW فقط ترتیب timestampها را اجرا می‌کند، نه معنای درستِ آخرین ویرایش را.	<b>這說明了什麼：</b>較新的事件可能遭到刪除；LWW 只執行時間戳記的順序，並不代表真正的最後一次編輯。
+Diagram 5 — the clock-skew timeline and a lost write	圖 5：時鐘偏差的時間軸與遺失的寫入
+Teacher narration — read Diagram 5 aloud	老師旁白：朗讀圖 5
+Three object boxes on top: <span1>Node 1 · clock 42.004</span> (“client A writes x = 1”), <span2>Node 3 · clock 42.003</span> (“client B increments x = 2”, noted “skew under 3 ms — still wrong”), and <span3>Node 2 · receives both</span>, which executes LWW: “x = 1 (42.004) wins”, “x = 2 (42.003) is discarded”. Green arrows show replication.	上方有三個方塊：<span1>Node 1 · clock 42.004</span>（“client A writes x = 1”）、<span2>Node 3 · clock 42.003</span>（“client B increments x = 2”，註記 “skew under 3 ms — still wrong”），以及執行 LWW 的 <span3>Node 2 · receives both</span>：“x = 1 (42.004) wins”、“x = 2 (42.003) is discarded”。綠色箭頭是複寫。
+Now the heart of it: two bands below. Band ① “Real time”: blue circle “A writes x=1” left, green “B increments to x=2” right (B read A's value first, so B is causally later). Band ② “Timestamp order”: the same two events swapped — x=2 with the smaller stamp left (“LWW drops this one”), x=1 right (“LWW keeps this one”). The two orders disagree, and the pink box says “increment lost” with no error raised. The yellow box lists fixes: stamping above the current timestamp, logical clocks, or Spanner's wait past the uncertainty interval.	重點在下面的兩條橫條。橫條 ① “Real time”：左邊是藍色圓點 “A writes x=1”，右邊是綠色的 “B increments to x=2”（B 先讀了 A 的值，所以 B 在因果上較晚）。橫條 ② “Timestamp order”：同樣兩個事件的順序對調；帶較小時間戳記的 x=2 在左（“LWW drops this one”），x=1 在右（“LWW keeps this one”）。兩種順序不一致，粉紅色方塊寫著 “increment lost”，而且沒有任何錯誤。黃色方塊列出解法：讓時間戳記大於目前的值、邏輯時鐘，或像 Spanner 那樣等過不確定區間。
+3.4 Uncertainty intervals and the Spanner fix	3.4 不確定區間與 Spanner 的解法
+If your clock returns an <b>interval</b> instead of a number (<code>[earliest, latest]</code>), you can reason: non-overlapping intervals of two events mean their order is <b>certain</b>; only overlapping intervals leave you unsure which came first. Google Spanner's <span1>TrueTime</span> and Amazon's <span2>ClockBound</span> give you exactly this. So a transaction's timestamp can't violate causality — Spanner <b>waits out the interval's width</b> (commit wait), with GPS and atomic clocks in every datacenter shrinking the width to ~7ms.	如果時鐘傳回的是<b>區間</b>（<code>[earliest, latest]</code>）而不是一個數字，你就能推理：兩個事件的區間沒有重疊，順序就是<b>確定</b>的；只有重疊時，才不知道誰先誰後。Google Spanner 的 <span1>TrueTime</span> 和 Amazon 的 <span2>ClockBound</span> 提供的正是這個。為了讓交易的時間戳記不違反因果關係，Spanner 會<b>等過整個區間的寬度</b>（commit wait），並在每座資料中心使用 GPS 和原子鐘，把寬度縮小到約 7 毫秒。
+مثال فنی: بازهٔ زمان به‌جای نقطهٔ قطعی	範例：用時間區間取代確切的時間點
+<b>وضعیت اولیه:</b> API زمان را به‌شکل بازهٔ <code1>[100,106]</code> برمی‌گرداند و timestamp کامیت <code2>106</code> انتخاب شده است.	<b>情境：</b>API 以區間 <code1>[100,106]</code> 傳回時間，選定的提交時間戳記是 <code2>106</code>。
+<b>اجرای مرحله‌به‌مرحله:</b> در الگوی commit-wait، تأیید تا وقتی عقب می‌افتد که کران پایین زمان از ۱۰۶ عبور کند.	<b>逐步說明：</b>在 commit-wait 的模式中，要等到時間的下限超過 106，才會確認。
+<b>نتیجه و دلیل:</b> این ایدهٔ Spanner عدم قطعیتِ محدود را در قرارداد وارد می‌کند؛ ساعت دقیق بدون انتظار و replication به‌تنهایی کافی نیست.	<b>這說明了什麼：</b>Spanner 的這個想法，把有上限的不確定性納入契約；只有精確的時鐘，沒有等待和複寫，是不夠的。
+Diagram 6 — the timestamp-production path (dataflow)	圖 6：產生時間戳記的路徑（資料流）
+Teacher narration — read Diagram 6 aloud	老師旁白：朗讀圖 6
+You'll see four stages (<span1>Time Source</span>, <span2>Time Service</span>, <span3>Local Clock</span>, <span4>Using Time</span>) and two parallel paths. The upper (“best-effort”) path: <span5>GPS Receiver</span> → satellite time → <span6>NTP Servers</span> → NTP corrections → <span7>Wall Clock</span> → wall-clock stamps → red <span8>LWW Timestamps</span> (<span9>unsafe if skewed</span>) — the same dangerous path as Diagram 5.	有四個階段（<span1>Time Source</span>、<span2>Time Service</span>、<span3>Local Clock</span>、<span4>Using Time</span>）和兩條平行的路徑。上面（“best-effort”）那條：<span5>GPS Receiver</span> → satellite time → <span6>NTP Servers</span> → NTP corrections → <span7>Wall Clock</span> → wall-clock stamps → 紅色的 <span8>LWW Timestamps</span>（<span9>unsafe if skewed</span>）；這正是圖 5 的危險路徑。
+The lower (“bounded”) path: <span1>Atomic Clock</span> → disciplined signal → <span2>PTP + ClockBound</span> → reported error bound → <span3>Uncertainty</span> (<span4>earliest .. latest</span>) → wait out the width → <span5>Commit Wait</span> (<span6>Spanner snapshots</span>). Lesson: the upper path hides error, the lower measures and reports it — at the price of hardware and patience.	下面（“bounded”）那條：<span1>Atomic Clock</span> → disciplined signal → <span2>PTP + ClockBound</span> → reported error bound → <span3>Uncertainty</span>（<span4>earliest .. latest</span>）→ wait out the width → <span5>Commit Wait</span>（<span6>Spanner snapshots</span>）。重點：上面的路徑隱藏誤差，下面的則測量並回報誤差，代價是硬體和耐心。
+Process pauses, leases and fencing	程序暫停、租約與圍欄
+4.1 Any thread may pause at any point	4.1 任何執行緒都可能在任何位置暫停
+Suppose each shard has one leader and only the leader may write. How does it stay sure it's still leader? The usual answer is a <b>lease</b>: a lock with a timeout you must renew before expiry. Now look at this code:	假設每個分片有一個領導者，只有領導者可以寫入。它如何確定自己仍是領導者？常見的答案是<b>租約</b>：有期限的鎖，必須在到期之前續約。現在看這段程式碼：
+مثال فنی: Pause در جای حساس	範例：在關鍵位置暫停
+<b>وضعیت اولیه:</b> worker مجوز ۵ثانیه‌ای گرفته و پیش از نوشتن ۱۰ ثانیه متوقف می‌شود.	<b>情境：</b>工作者取得 5 秒的許可，在寫入之前暫停了 10 秒。
+<b>اجرای مرحله‌به‌مرحله:</b> worker دیگری پس از انقضای مجوز کار را می‌گیرد؛ worker اول از pause برمی‌گردد و هنوز خط بعدی کد را اجرا می‌کند.	<b>逐步說明：</b>許可到期後，另一個工作者接手；第一個工作者從暫停中恢復，仍繼續執行下一行程式碼。
+<b>نتیجه و دلیل:</b> چک کردن مجوز پیش از pause تضمین اعتبار هنگام اثر نیست؛ GC، تعلیق VM یا زمان‌بندی می‌تواند بین این دو رخ دهد.	<b>這說明了什麼：</b>暫停之前檢查許可，並不保證產生作用時仍然有效；GC、VM 暫停或排程，都可能發生在兩者之間。
+It's got two flaws: first it leans on a <b>synchronized clock</b> (expiry set by another machine, compared against the local clock); second and more importantly, it assumes little time passes between checking the clock and processing the request. Now picture that thread <b>pausing</b> for 15 seconds: the lease expires, another node becomes leader, and when the thread wakes it never knew it slept — executing the same unsafe request.	它有兩個缺陷：第一，它依賴<b>同步的時鐘</b>（到期時間由另一台機器設定，再和本地時鐘比較）；第二，也更重要，它假設檢查時鐘和處理請求之間只過了很短的時間。現在想像執行緒<b>暫停</b>了 15 秒：租約到期，另一個節點成為領導者；執行緒醒來時不知道自己睡過，仍然執行同樣不安全的請求。
+And these pauses aren't rare at all, friend:	而且這些暫停一點都不罕見：
+<b>GC</b>: “stop-the-world” pauses of old JVMs reached minutes; modern GCs are better but still noticeable.	<b>GC</b>：舊 JVM 的 “stop-the-world” 暫停可長達好幾分鐘；現代的 GC 較好，但仍看得出影響。
+<b>Live VM migration</b>: stalls whenever it wants, for however long it wants.	<b>VM 即時遷移</b>：可能在任何時候暫停，時間也不一定。
+<b>context switch</b> and hypervisor steal time; under heavy load your thread queues run long.	<b>情境切換（context switch）</b>和 hypervisor 的 steal time；負載很重時，執行緒的佇列會很長。
+<b>Synchronous I/O</b>, page faults and swap; under memory pressure your system thrashes.	<b>同步 I/O</b>、page fault 和 swap；記憶體不足時，系統會不斷換頁。
+A <span1>SIGSTOP</span> signal (say, an ops engineer's mistaken Ctrl-Z).	<span1>SIGSTOP</span> 訊號（例如維運工程師誤按 Ctrl-Z）。
+Thread-safe tools won’t save the distributed	執行緒安全的工具救不了分散式系統
+Mutexes, atomic counters and blocking queues are great on one machine, where you've got shared memory. Distributed systems give you only messages; so assume any thread can stall at <b>any point</b> while the rest of the world moves on and may declare you “dead”. (Hard real-time systems like airbags remove these stalls at great cost; not economical for your ordinary services.)	Mutex、原子計數器和阻塞佇列在一台機器上很好用，因為有共用的記憶體。分散式系統只有訊息；所以要假設任何執行緒都可能在<b>任何位置</b>停住，其他部分則繼續前進，甚至可能宣告你「死亡」。（安全氣囊之類的硬即時系統，以高昂成本消除這些停頓；對一般服務並不划算。）
+4.2 Zombies, split brain and the fencing fix	4.2 殭屍、腦裂與圍欄的解法
+An old lease holder that hasn't realized its lease ended and keeps writing is called a <b>zombie</b>. Two famous book scenarios (both really happened in HBase): (1) client 1 pauses, the lease expires, client 2 writes, then client 1 returns and writes the same file; (2) client 1 dies but its write request sticks in the network and arrives only after the lease moved on. Both leave two writers interleaving and corrupt your data.	租約已經結束，卻還沒發現而繼續寫入的舊持有者，稱為<b>殭屍</b>。書中有兩個著名的情境（都在 HBase 真實發生過）：（1）用戶端 1 暫停，租約到期，用戶端 2 寫入，然後用戶端 1 回來寫入同一個檔案；（2）用戶端 1 死亡，但它的寫入請求卡在網路中，在租約轉移之後才到達。兩者都會讓兩個寫入者交錯，損壞你的資料。
+مثال فنی: زامبی با مجوز قدیمی	範例：拿著舊許可的殭屍
+<b>وضعیت اولیه:</b> A توکن ۴۱ داشته و متوقف شده؛ B با توکن ۴۲ فایل را به‌روز کرده است.	<b>情境：</b>A 持有權杖 41，然後暫停；B 用權杖 42 更新了檔案。
+<b>اجرای مرحله‌به‌مرحله:</b> A برمی‌گردد و با ۴۱ می‌نویسد؛ مقصدی که آخرین توکن ۴۲ را نگه می‌دارد آن را رد می‌کند.	<b>逐步說明：</b>A 回來並以 41 寫入；記得最新權杖是 42 的目的地會拒絕它。
+<b>نتیجه و دلیل:</b> fencing باید در همان منبعِ اثر اعمال شود؛ صرفِ انتخاب رهبر تازه، درخواستِ درراهِ رهبر قدیمی را خنثی نمی‌کند.	<b>這說明了什麼：</b>圍欄必須在產生作用的資源上執行；只是選出新的領導者，並不能抵銷舊領導者還在途中的請求。
+The naive fix (killing the zombie over the network or via the hypervisor) isn't enough: it doesn't guard against scenario (2)'s long delay, everyone may kill everyone at once, and by the time you spot the zombie your data's corrupt. The right fix is a <b>fencing token</b>: every lock grant carries an increasing number, and the storage service accepts only writes whose token beats the last accepted one.	單純的解法（透過網路或 hypervisor 終止殭屍）並不夠：它防不了情境（2）的長延遲，大家可能同時互相終止，而等你發現殭屍時，資料已經損壞。正確的解法是<b>圍欄權杖</b>：每次授予鎖時附上遞增的數字，儲存服務只接受權杖不小於已見過最大值的寫入。
+Diagram 7 — the lease, zombie and fencing state machine	圖 7：租約、殭屍與圍欄的狀態機
+Teacher narration — read Diagram 7 aloud	老師旁白：朗讀圖 7
+Count four rows: <span1>Lease holder</span>, <span2>Lock service</span>, <span3>Storage guard</span> and <span4>Outcome</span>. Start at green <span5>Lease Held</span> (token 33): “renew” down to <span6>Renewals</span> (TTL countdown), “TTL ends” to <span7>Lease Expires</span>; meanwhile the holder pauses into <span8>Process Paused</span> (<span9>GC / VM suspend</span>). Three exits leave it: green “resumes” back to Renewals (the normal return), red “pause beats TTL” to Lease Expires (the stall outlived the lease), and red “wakes up” to <span10>Zombie Writer</span> (tagged “stale token 33”).	共有四列：<span1>Lease holder</span>、<span2>Lock service</span>、<span3>Storage guard</span> 和 <span4>Outcome</span>。從綠色的 <span5>Lease Held</span>（token 33）開始：“renew” 往下到 <span6>Renewals</span>（TTL 倒數），“TTL ends” 到 <span7>Lease Expires</span>；同時，持有者暫停而進入 <span8>Process Paused</span>（<span9>GC / VM suspend</span>）。它有三個出口：綠色的 “resumes” 回到 Renewals（正常恢復）、紅色的 “pause beats TTL” 到 Lease Expires（暫停比租約更久），以及紅色的 “wakes up” 到 <span10>Zombie Writer</span>（標籤是 “stale token 33”）。
+From Lease Expires, “new owner” reaches <span1>New Holder</span> (client 2, token 34) and “writes 34” lands in <span2>Write Token 34</span>; but the zombie's write (“delayed write 33”) travels the diagram's top channel — the metaphor of a late network request — into <span3>Write Token 33</span>. Two endings: red “rejected 33” to green <span4>Zombie Fenced</span> (“33 &lt; 34 rejected”, the token mechanism worked), or red “no token check” to <span5>Split Brain</span> (“interleaved writes”) — exactly the HBase disaster without token checks.	從 Lease Expires，“new owner” 到達 <span1>New Holder</span>（client 2，token 34），“writes 34” 到達 <span2>Write Token 34</span>；但殭屍的寫入（“delayed write 33”）走圖中上方的通道，代表遲到的網路請求，到達 <span3>Write Token 33</span>。有兩種結局：紅色的 “rejected 33” 到綠色的 <span4>Zombie Fenced</span>（“33 &lt; 34 rejected”，權杖機制有效），或紅色的 “no token check” 到 <span5>Split Brain</span>（“interleaved writes”），也就是 HBase 沒有檢查權杖時的災難。
+4.3 fencing tokens in practice	4.3 實務中的圍欄權杖
+The rule's simple: every storage write must carry the writer's current token, and storage remembers the greatest token seen. The diagram below retells Figure 9-6 of the book.	規則很簡單：每次寫入儲存服務都必須帶著寫入者目前的權杖，儲存服務則記住見過的最大權杖。下圖重述書中的圖 9-6。
+مثال فنی: بررسی توکن اتمیک است	範例：權杖的檢查必須是原子的
+<b>وضعیت اولیه:</b> storage بیشترین توکن پذیرفته‌شده را <code1>42</code> نگه می‌دارد.	<b>情境：</b>儲存服務記錄已接受的最大權杖是 <code1>42</code>。
+<b>اجرای مرحله‌به‌مرحله:</b> نوشتن با ۴۱ رد می‌شود؛ پذیرفتن ۴۳ باید همراه به‌روزرسانیِ بیشترین توکن و اعمال اثر، اتمیک باشد.	<b>逐步說明：</b>帶著 41 的寫入會遭到拒絕；接受 43 時，更新最大權杖和套用作用必須是同一個原子操作。
+<b>نتیجه و دلیل:</b> اگر بررسی و نوشتن جدا شوند، رقابت دوباره ایجاد می‌شود؛ توکن افزایشی بدون اجرای صحیح در مقصد کافی نیست.	<b>這說明了什麼：</b>如果檢查和寫入分開，競爭條件又會出現；只有遞增的權杖，而目的地沒有正確執行，是不夠的。
+Diagram 8 — rejecting the zombie write with a token (sequence)	圖 8：用權杖拒絕殭屍的寫入（循序圖）
+Teacher narration — read Diagram 8 aloud	老師旁白：朗讀圖 8
+Imagine a sequence with four participants (<span1>Client 1</span>, <span2>Lock Service</span>, <span3>Client 2</span>, <span4>Storage</span>) in three acts. Act one: “acquire lease” answered with “lease + token 33”, then “write x=1, token 33” answered “200 OK, stored 33” (the first write fences stale holders). Act two: Client 1's bar is cut (“client 1 here paused — a 15 s GC pause”); Client 2 takes “lease + token 34” (a bigger number!) and successfully writes “write x=2, token 34”.	這張循序圖有四個參與者（<span1>Client 1</span>、<span2>Lock Service</span>、<span3>Client 2</span>、<span4>Storage</span>），分成三幕。第一幕：“acquire lease” 得到 “lease + token 33”，接著 “write x=1, token 33” 得到 “200 OK, stored 33”（第一次寫入就擋住更舊的持有者）。第二幕：Client 1 的長條中斷（“client 1 here paused — a 15 s GC pause”）；Client 2 取得 “lease + token 34”（更大的數字！），並成功寫入 “write x=2, token 34”。
+Act three: Client 1's bar resumes with “write x=3, token 33” — the zombie write — rejected in red: “409 rejected: 33 &lt; 34”. The reading point: token order creates the safety, not clock time — which is why the same idea wears many names (<span1>sequencer</span> in Chubby, <span2>epoch</span> in Kafka, <span3>ballot/term</span> in Paxos/Raft).	第三幕：Client 1 的長條恢復，送出 “write x=3, token 33”，也就是殭屍的寫入，並以紅色遭到拒絕：“409 rejected: 33 &lt; 34”。重點：帶來安全的是權杖的順序，不是時鐘的時間；所以同樣的想法有許多名稱（Chubby 的 <span1>sequencer</span>、Kafka 的 <span2>epoch</span>、Paxos/Raft 的 <span3>ballot/term</span>）。
+A lease's safety isn't about “having exactly one holder” — nobody can guarantee that. What you can guarantee is that <b>stale writes take no effect</b>. That's exactly fencing: a strictly increasing order enforced by storage, even while zombies still walk.	租約的安全性，並不是「剛好只有一個持有者」，沒有人能保證這一點。你能保證的是<b>過時的寫入不會生效</b>。這正是圍欄：由儲存服務強制執行嚴格遞增的順序，即使殭屍仍在活動也一樣。
+A paused client wakes up with an old lock	暫停的用戶端帶著舊的鎖醒來
+Knowledge, truth and lies	知識、真相與謊言
+Here's the book's nightmare scenario: a node can <b>receive</b> every message while its outbound messages get lost. Everyone declares it dead after timeouts while it screams “I'm not dead!” — and nobody hears. Or: a node pauses a minute, everyone buries it, then it returns healthy and surprised!	書中的惡夢情境：節點能<b>收到</b>所有訊息，但送出的訊息都遺失了。大家在逾時之後宣告它死亡，它大喊「我沒有死！」，卻沒有人聽到。或者：節點暫停了一分鐘，大家都認定它已死，然後它健康地回來，一臉錯愕！
+مثال فنی: اکثریت هنگام جدایی شبکه	範例：網路分割時的多數
+<b>وضعیت اولیه:</b> پنج رأی‌دهنده به گروه‌های <code1>{A,B,C}</code> و <code2>{D,E}</code> تقسیم شده‌اند.	<b>情境：</b>五個投票者分成 <code1>{A,B,C}</code> 和 <code2>{D,E}</code> 兩組。
+<b>اجرای مرحله‌به‌مرحله:</b> فقط گروه سه‌عضوی می‌تواند اکثریت بگیرد؛ گروه دو‌عضوی برای عملیاتِ نیازمند quorum منتظر می‌ماند.	<b>逐步說明：</b>只有三個成員的那組能取得多數；兩個成員的那組，對需要法定人數的操作只能等待。
+<b>نتیجه و دلیل:</b> هر دو گروه اکثریت جدا نمی‌سازند؛ پروتکل epoch و رأی‌دهی هنوز باید مانع پذیرش هم‌زمانِ رهبران نامعتبر شود.	<b>這說明了什麼：</b>兩組不可能各自形成多數；但協定的 epoch 和投票，仍必須防止同時接受已失效的領導者。
+The lesson: <b>no node may trust its own judgment</b>. So distributed algorithms lean on <span1>quorum</span> (voting among nodes): decisions need a minimum of votes. Usually an absolute majority (over half) — 3 nodes tolerate 1 failure, 5 nodes tolerate 2. And crucially: <b>two contradictory majorities can't exist at once</b>. If a quorum declares you dead, step aside even if you're alive.	重點是：<b>沒有節點可以相信自己的判斷</b>。所以分散式演算法依靠<span1>法定人數</span>（由節點投票）：做決定需要最少的票數。通常是絕對多數（超過一半）：3 個節點容忍 1 個故障，5 個容忍 2 個。關鍵在於：<b>不可能同時存在兩個互相矛盾的多數</b>。如果法定人數宣告你死亡，即使你還活著，也要退出。
+So far you've assumed nodes are <b>unreliable but honest</b>: they may be slow or silent, but their answers never lie. If nodes can <b>lie</b> (forged messages, conflicting votes), your problem becomes the “Byzantine generals” — far harder.	到目前為止，我們假設節點<b>不可靠但誠實</b>：可能很慢或沉默，但回答從不說謊。如果節點會<b>說謊</b>（偽造訊息、投出互相矛盾的票），問題就變成「拜占庭將軍問題」，困難得多。
+مثال فنی: نودِ دروغ‌گو در برابر نودِ خاموش	範例：會說謊的節點與沉默的節點
+<b>وضعیت اولیه:</b> نود A به B می‌گوید نتیجه <code1>x</code> و به C می‌گوید نتیجه <code2>y</code>.	<b>情境：</b>節點 A 對 B 說結果是 <code1>x</code>，對 C 說結果是 <code2>y</code>。
+<b>اجرای مرحله‌به‌مرحله:</b> این رفتار با crash یا تأخیر متفاوت است؛ الگوریتمِ صرفاً crash-tolerant لزوماً چنین تناقضی را تحمل نمی‌کند.	<b>逐步說明：</b>這種行為和當機或延遲不同；只能容忍當機的演算法，不一定能容忍這種矛盾。
+<b>نتیجه و دلیل:</b> مدل اعتماد تعیین‌کننده است؛ checksum خطای تصادفی و امضای پیام، به‌تنهایی همهٔ رفتار بیزانسی را حل نمی‌کنند.	<b>這說明了什麼：</b>關鍵在於信任模型；檢查碼處理的是隨機錯誤，而訊息的簽章本身，也不能解決所有拜占庭行為。
+Where you truly need it: flight control (memory damage by radiation), multi-party systems with hostile sides (blockchain).	真正需要它的地方：飛行控制（輻射造成的記憶體損壞）、有敵對參與者的多方系統（區塊鏈）。
+Where you don't: your own datacenter with controlled nodes — Byzantine protocols are expensive and usually impractical.	不需要的地方：你自己的資料中心，節點都受你控制；拜占庭協定很昂貴，通常也不實際。
+If the bug's in the software and all nodes run the same version, Byzantine tolerance won't save you; that needs several independent implementations.	如果錯誤在軟體中，而所有節點執行同一個版本，拜占庭容錯也救不了你；那需要好幾個獨立的實作。
+Against attackers, authentication, encryption and firewalls remain your main shield.	面對攻擊者，身分驗證、加密和防火牆仍是主要的防護。
+Take <b>weak forms of lying</b> seriously: app-layer checksums, input validation, and multi-server NTP clients dropping outliers.	要認真看待<b>較弱形式的謊言</b>：應用程式層的檢查碼、輸入驗證，以及查詢多個伺服器並排除離群值的 NTP 用戶端。
+5.3 System models, safety and liveness	5.3 系統模型、安全性與活性
+To talk about your algorithm's “correctness” you must first write down its assumed world: the <b>system model</b>. The model has two dimensions: timing assumptions (synchronous, partially synchronous, asynchronous) and failure assumptions (crash-stop, crash-recovery, partial slowness, Byzantine). The diagram below maps this space like a class diagram.	要談演算法的「正確性」，必須先寫下它所假設的世界：<b>系統模型</b>。模型有兩個面向：時間的假設（同步、部分同步、非同步）和故障的假設（crash-stop、crash-recovery、部分變慢、拜占庭）。下圖以類別圖呈現這個空間。
+مثال فنی: درستی حتی هنگام توقف پیشرفت	範例：即使停止前進，仍然正確
+<b>وضعیت اولیه:</b> قانون سیستم «یک صندلی به دو نفر فروخته نشود» است و شبکه دوپاره شده است.	<b>情境：</b>系統的規則是「一個座位不賣給兩個人」，而網路分割成兩半。
+<b>اجرای مرحله‌به‌مرحله:</b> توقف فروش در اقلیت می‌تواند safety را حفظ کند، ولی تکمیل درخواست‌های آن بخش را موقتاً عقب بیندازد.	<b>逐步說明：</b>少數那邊停止銷售，可以維持安全性，但會暫時延後完成那一邊的請求。
+<b>نتیجه و دلیل:</b> safety می‌گوید چه نتیجهٔ بدی هرگز رخ ندهد؛ liveness می‌گوید تحت فرض‌های پیشرفت، کار بالاخره انجام شود.	<b>這說明了什麼：</b>安全性說明哪些壞結果絕不會發生；活性則說明在能夠前進的假設下，工作終究會完成。
+Diagram 9 — the system-model space and safety/liveness	圖 9：系統模型的空間與 safety/liveness
+Teacher narration — read Diagram 9 aloud	老師旁白：朗讀圖 9
+Picture two UML generalization trees. Left, the abstract <span1>TimingModel</span> with three subclasses: blue <span2>Synchronous</span> (a stated ceiling for everything), highlighted orange <span3>PartiallySynchronous</span> (usually bounded, sometimes not) and teal <span4>Asynchronous</span> (no timing assumption, not even a clock). Right, the abstract <span5>FaultModel</span> with four subclasses: <span6>CrashStop</span>, highlighted orange <span7>CrashRecovery</span> (returns but lost memory), <span8>Limping (fail-slow)</span> (answers health checks yet does no work — harder than a clean crash) and <span9>Byzantine</span> (may lie).	想像兩棵 UML 泛化樹。左邊是抽象的 <span1>TimingModel</span>，有三個子類別：藍色的 <span2>Synchronous</span>（一切都有明確上限）、以橘色強調的 <span3>PartiallySynchronous</span>（通常有上限，有時沒有），以及藍綠色的 <span4>Asynchronous</span>（沒有任何時間假設，連時鐘都沒有）。右邊是抽象的 <span5>FaultModel</span>，有四個子類別：<span6>CrashStop</span>、以橘色強調的 <span7>CrashRecovery</span>（會回來，但失去記憶體的內容）、<span8>Limping (fail-slow)</span>（會回應健康檢查，卻不做事；比乾脆當機更難處理），以及 <span9>Byzantine</span>（可能說謊）。
+The dashed yellow box in the middle is your practical pick: <b>partially synchronous + crash-recovery</b>. The bottom row defines the two correctness properties. Blue <b>Safety</b>: “nothing bad ever happens” — its violation has a specific moment and is irreparable (a replayed token). Teal <b>Liveness</b>: “something good eventually happens” — possibly false now, true later; “eventually” in a definition marks it (eventual consistency is liveness too). Safety must hold in all conditions, but liveness may assume recovery (“if the network returns and a majority survives, answers come”). And never forget the line under the diagram: models simplify — a wiped disk can break the model itself.	中間的黃色虛線方塊是實務上的選擇：<b>部分同步 + crash-recovery</b>。最下面一列定義兩種正確性性質。藍色的 <b>Safety</b>：「壞事絕不會發生」；違反時有明確的時間點，而且無法挽回（例如重複使用權杖）。藍綠色的 <b>Liveness</b>：「好事終究會發生」；現在可能不成立，之後會成立；定義中的 “eventually” 就是它的標記（最終一致性也是活性）。安全性必須在所有情況下成立，活性則可以假設會恢復（「如果網路恢復而且多數存活，就會得到回答」）。也別忘了圖下方的那句話：模型是簡化的；磁碟被清空，就可能打破模型本身。
+How can we be sure? (validation methods)	我們怎樣才能確定？（驗證方法）
+With this many possible states, how do you know your algorithm's right? The book's answer: combine <b>theoretical analysis</b> with <b>empirical testing</b>. Neither alone cuts it.	有這麼多可能的狀態，怎麼知道演算法是對的？書中的答案：結合<b>理論分析</b>和<b>實際測試</b>。只有其中一種都不夠。
+مثال فنی: آزمودن ترتیب نادر خرابی	範例：測試罕見的故障順序
+<b>وضعیت اولیه:</b> سناریو شامل pause رهبر، انتخاب رهبر تازه، commit و برگشت رهبر قدیمی است.	<b>情境：</b>情境包含領導者暫停、選出新的領導者、提交，以及舊領導者回來。
+<b>اجرای مرحله‌به‌مرحله:</b> model checker حالت‌های محدود مدل را می‌کاود؛ شبیه‌سازی قطعی همین زمان‌بندی را با seed مشخص بازتولید می‌کند؛ fault injection پیاده‌سازی واقعی را تحت اختلال می‌برد.	<b>逐步說明：</b>模型檢查器探索模型中有限的狀態；確定性模擬以指定的 seed 重現同樣的時序；故障注入則讓真正的實作承受干擾。
+<b>نتیجه و دلیل:</b> هر روش بخشی از شواهد است؛ مدلِ ناقص یا حالت آزموده‌نشده همچنان می‌تواند خطا را پنهان کند.	<b>這說明了什麼：</b>每種方法都是部分的證據；不完整的模型或沒有測試到的狀態，仍可能藏著錯誤。
+What it does	做什麼
+Examples and limits	例子與限制
+Formal proof	形式證明
+You write the algorithm as math and prove properties	把演算法寫成數學，並證明其性質
+Misses your real implementation; but exposes hidden timing assumptions	看不到真正的實作；但能揭露隱藏的時間假設
+<b>Model checking</b> (<span1>TLA+</span>, FizzBee)	<b>模型檢查</b>（<span1>TLA+</span>、FizzBee）
+Systematically tries every possible model state in your model	有系統地嘗試模型中每種可能的狀態
+State space is infinite, so approximate or cap message counts; CockroachDB and Kafka use it	狀態空間是無限的，所以要近似或限制訊息數；CockroachDB 和 Kafka 都使用它
+Fault injection / Chaos	故障注入 / Chaos
+Injects real failures into your system: kill, umount, firewall cuts	把真實的故障注入系統：kill、umount、防火牆切斷
+Chaos Monkey kills instances at random to test availability; Jepsen partitions the network and checks recorded histories against consistency claims; both take work to build	Chaos Monkey 隨機終止執行個體，測試可用性；Jepsen 分割網路，並依一致性的宣稱檢查記錄的歷程；兩者都要花力氣建立
+Deterministic simulation testing	確定性模擬測試
+Mocks network, I/O and clocks for your deterministic, repeatable runs	模擬網路、I/O 和時鐘，讓執行具有確定性而且可以重複
+you've got to control <b>every</b> nondeterminism source	你必須控制<b>每一個</b>不確定性的來源
+Property-based / fuzz testing	以性質為基礎的測試（property-based）/ fuzz 測試
+Random inputs to find your forgotten corners	用隨機輸入找出你忘記的邊角情況
+Rounds out the above; AWS and TigerBeetle combine them	補足以上各種方法；AWS 和 TigerBeetle 會結合使用
+Concept diagram · proving correctness — theory plus experiment	概念圖 · 證明正確性：理論加上實驗
+Read the five cards left to right: formal proof (math on paper, blind to real code), model checking (walking every model state with TLA+, but the state space is infinite), fault injection (Chaos Monkey kills instances, Jepsen partitions and checks histories, but no fine control), deterministic DST simulation (real code on mocked network and clocks, bit-for-bit repeatable — but you've got to control every nondeterminism source), and fuzz/property testing (finding forgotten corners, but no guarantees).	由左到右讀五張卡片：形式證明（紙上的數學，看不到真正的程式碼）、模型檢查（用 TLA+ 走遍模型的狀態，但狀態空間是無限的）、故障注入（Chaos Monkey 終止執行個體，Jepsen 分割網路並檢查歷程，但無法精細控制）、確定性模擬 DST（在模擬的網路和時鐘上執行真正的程式碼，可以逐位元重現，但必須控制每個不確定性的來源），以及 fuzz／property 測試（找出忘記的邊角情況，但沒有保證）。
+The bottom bar's the common thread: determinism — replayable logs, deterministic workflows, simulated time.	底部橫條是共同的主軸：確定性，也就是可重播的日誌、確定性的工作流程、模擬的時間。
+The power of determinism	確定性的力量
+All this chapter's pain flows from <b>non-determinism</b>: delay, pauses, clock jumps, crashes. Make your system deterministic and everything simplifies. You've seen the idea before: deterministic event-log replay in event sourcing, deterministic workflow definitions in durable execution, and deterministic transaction execution in state machine replication. But watch out: even a hash table's iteration order or memory limits can reintroduce non-determinism.	本章所有的痛苦都來自<b>不確定性</b>：延遲、暫停、時鐘跳動、當機。讓系統具有確定性，一切都會變簡單。你已經見過這個想法：事件溯源中確定性地重播事件日誌、持久執行中確定性的工作流程定義，以及狀態機複寫中確定性的交易執行。但要小心：連雜湊表的走訪順序或記憶體限制，都可能重新帶來不確定性。
+Chapter 9 map — distributed trouble at a glance	第 9 章地圖：分散式的麻煩一覽
+Chapter 9 map · trouble at the center, doubt and shields on the edges	第 9 章地圖 · 麻煩在中心，疑惑與防護在四周
+Take the center node (Distributed Trouble): confusion sources on top (partial failure, timeouts, clocks), shields on the sides (fencing against zombies, quorum against self-judgment), and dangers plus tools below (LWW, the two safety/liveness properties, and validation).	從中心節點（Distributed Trouble）開始：上方是混亂的來源（部分故障、逾時、時鐘），兩側是防護（以圍欄對付殭屍、以法定人數取代自我判斷），下方是危險和工具（LWW、safety/liveness 兩種性質，以及驗證）。
+The whole chapter in one sentence: network, clocks and stalled pauses manufacture “doubt”; quorum, fencing and proofs restore “certainty”.	用一句話總結本章：網路、時鐘和暫停製造「疑惑」；法定人數、圍欄和證明則恢復「確定」。
+Concept	概念
+Interview note	面試重點
+partial failure	部分故障
+Part of your system broken, the rest fine — non-deterministically	系統的一部分壞了，其餘正常，而且不具確定性
+The defining trait of distributed systems	分散式系統的決定性特徵
+asynchronous network	非同步網路
+Your packet delay and delivery have no ceiling	封包的延遲和送達都沒有上限
+A timeout means “heard nothing”, not “it's broken”	逾時代表「什麼都沒聽到」，不是「它壞了」
+Your informed guess at ending the wait	對何時停止等待的合理猜測
+Too short = false positives and cascading failure; too long = slow failover	太短 = 偽陽性和連鎖故障；太長 = 容錯移轉緩慢
+idempotency	冪等性
+Repeat an operation, same effect for you	重複操作，作用相同
+Your idempotency key is the safe-retry tool	冪等鍵是安全重試的工具
+monotonic clock	單調時鐘
+Only moves forward; use it for measuring durations	只會往前；用來測量時間長度
+Not comparable across your machines	不能在機器之間比較
+time-of-day clock	牆上時鐘（time-of-day clock）
+Wall clock; may jump back on you	顯示日期時間；可能往回跳
+Dangerous for ordering across nodes	用來跨節點排序很危險
+logical clock	邏輯時鐘
+A counter recording only order (that's it)	只記錄順序的計數器
+Lamport and version vectors; no seconds	Lamport 和版本向量；沒有秒數
+clock skew	時鐘偏差
+Your two machines' clock difference	兩台機器時鐘的差異
+With LWW can silently drop your newer write	使用 LWW 時，可能默默丟棄較新的寫入
+uncertainty interval	不確定區間
+Your clock returns an interval, not a number	時鐘傳回區間，而不是一個數字
+TrueTime/ClockBound; Spanner with commit wait	TrueTime/ClockBound；Spanner 使用 commit wait
+process pause	程序暫停
+An arbitrary, unknown stall of your thread	執行緒任意而長度不明的停頓
+GC, VM migration, swap, SIGSTOP	GC、VM 遷移、swap、SIGSTOP
+lease	租約
+A lock with an expiry you've got to renew	有期限的鎖，必須續約
+Its holder may not know it lost it (scary, right?)	持有者可能不知道自己已經失去它
+zombie	殭屍
+An old holder that keeps writing	仍在寫入的舊持有者
+“Shooting it” isn't enough; you've got to neutralize it	只「終止」它並不夠，還必須讓它的寫入失效
+fencing token	圍欄權杖
+An increasing number per lock grant	每次授予鎖時遞增的數字
+Your storage rejects stale writes (33 &lt; 34)	儲存服務拒絕過時的寫入（33 &lt; 34）
+quorum	法定人數
+Decisions by a minimum vote of your nodes	由節點以最少票數做決定
+Two contradictory majorities can't coexist	不可能同時存在兩個矛盾的多數
+Byzantine fault	拜占庭故障
+A node may lie	節點可能說謊
+Unneeded in ordinary datacenters; expensive	一般資料中心不需要；昂貴
+system model	系統模型
+Your set of timing and failure assumptions	對時間和故障的一組假設
+Realistic: partially synchronous + crash-recovery	最貼近現實：部分同步 + crash-recovery
+safety	安全性（safety）
+Nothing bad ever happens on your watch (violation = one moment)	壞事絕不會發生（違反 = 某個時間點）
+Must hold in all conditions, no excuses	必須在所有情況下成立
+liveness	活性（liveness）
+Something good eventually happens	好事終究會發生
+“eventually” marks it; eventual consistency is liveness, friend	“eventually” 是它的標記；最終一致性屬於活性
+fail-slow / limping	fail-slow / limping
+A node answers you but does no work	節點會回應，卻不做事
+Harder for you than a clean crash	比乾脆當機更難處理
+DST	DST
+Deterministic, repeatable testing of your real code	對真正的程式碼做確定性、可重複的測試
+full control of nondeterminism	完全控制不確定性
+7.2 Frequent interview questions	7.2 常見的面試問題
+1. After sending a request and getting a timeout, what exactly may have happened?	1. 送出請求後逾時，究竟可能發生了什麼？
+Six states, friend: request lost in the network; queued; destination node crashed; node paused mid-work; node applied it but the reply got lost; reply still on its way. All six look identical from the client's side, so a timeout proves nothing about failure.	六種狀態：請求在網路中遺失、在佇列中、目的地節點當機、節點在工作途中暫停、節點已套用但回應遺失、回應還在路上。從用戶端看來六種完全相同，所以逾時不能證明故障。
+2. Why doesn’t “TCP is reliable” solve the problem?	2. 為什麼「TCP 是可靠的」無法解決問題？
+TCP's “reliable delivery” is scoped to one connection: dedup and retransmit stop at a reconnect, and you can't tell how far the other side got. An ACK only means the destination OS kernel received the packet, not that your app did the work. For certainty you need the app's own explicit reply.	TCP 的「可靠傳送」只限於一條連線：重新連線之後，去重和重送都不再適用，你也無法得知對方處理到哪裡。ACK 只代表目的地的作業系統核心收到了封包，不代表應用程式完成了工作。要確定，就需要應用程式自己明確的回應。
+3. How long should a good timeout be?	3. 好的逾時應該多長？
+Start from the delay distribution, not a constant: measure the 99th-percentile RTT over a rolling window and add a margin for pauses and queueing. Then weigh that wait against the user's latency budget and the cost of false failure detection; too short breeds pointless retries, too long delays recovery.	從延遲的分布開始，而不是固定的常數：在滾動視窗內測量 RTT 的第 99 百分位數，再為暫停和排隊加上餘裕。然後把等待時間和使用者的延遲預算、誤判故障的成本相權衡；太短會造成無謂的重試，太長則延後復原。
+4. Why is prematurely declaring a node dead dangerous?	4. 為什麼過早宣告節點死亡很危險？
+A live node may still be mid-task: declaring it dead and handing the work to a replacement repeats the effect. The sudden load shift can then chain more death declarations into a cascading failure.	活著的節點可能還在工作：宣告它死亡並把工作交給接替者，作用就會重複。突然的負載轉移，還可能引發更多死亡宣告，形成連鎖故障。
+5. What’s the difference between a monotonic and a time-of-day clock, and what is each good for?	5. 單調時鐘和 time-of-day 時鐘有何不同？各適合什麼？
+Monotonic never jumps back and suits measuring durations (timeout, latency) on one machine; its absolute value is meaningless. Time-of-day (wall clock) suits dates and deadlines but can jump via NTP or leap seconds, so it is dangerous for cross-node ordering.	單調時鐘從不往回跳，適合測量一台機器上的時間長度（逾時、延遲）；它的絕對值沒有意義。Time-of-day（牆上時鐘）適合日期和截止時間，但可能因 NTP 或閏秒而跳動，所以用來跨節點排序很危險。
+6. Why can’t timestamps order writes correctly?	6. 為什麼時間戳記無法正確地為寫入排序？
+Skew means a causally later write can carry a smaller timestamp and get dropped by LWW. LWW also can't tell “sequential” from “truly concurrent” writes, and equal timestamps happen too. Fixes: logical clocks / version vectors, increasing monotonic stamps, or uncertainty intervals.	時鐘偏差使得因果上較晚的寫入，可能帶著較小的時間戳記，而被 LWW 丟棄。LWW 也分不出「循序」和「真正並行」的寫入，時間戳記還可能相同。解法：邏輯時鐘／版本向量、單調遞增的時間戳記，或不確定區間。
+7. What does “reading the clock is an interval” mean?	7. 「時鐘的讀數是一個區間」是什麼意思？
+A clock reading is a range [earliest, latest], not a point: quartz drift and NTP error put the true time somewhere inside it. Non-overlapping ranges give certain order; overlapping ones leave it unknown — which is why TrueTime and ClockBound report the bounds explicitly.	時鐘的讀數是範圍 [earliest, latest]，不是一個點：因為石英漂移和 NTP 的誤差，真正的時間在其中某處。範圍不重疊時順序確定，重疊時則無法得知；所以 TrueTime 和 ClockBound 會明確回報上下限。
+8. How does Spanner use clocks for global snapshots?	8. Spanner 如何用時鐘建立全域快照？
+Spanner stamps every transaction with a TrueTime reading and waits out the uncertainty width before the write becomes visible. That is why a read at time T sees every write committed before T and none after it: the global snapshot follows from that certain order. GPS receivers and atomic clocks only shrink the width and the wait, not the rule.	Spanner 用 TrueTime 的讀數為每筆交易加上時間戳記，並等過不確定的寬度，才讓寫入可見。因此在時間 T 的讀取，會看到 T 之前提交的所有寫入，而看不到之後的；全域快照就來自這個確定的順序。GPS 接收器和原子鐘只縮短寬度和等待，並不改變規則。
+9. How does a live node get declared “dead” and come back?	9. 活著的節點如何被宣告「死亡」，然後又回來？
+A long pause — GC, VM migration, swap — looks exactly like death from the outside, so the others time out and appoint a replacement. When the thread wakes it never knew it slept and, without an explicit check, writes as a zombie.	長時間的暫停（GC、VM 遷移、swap）從外面看和死亡一模一樣，所以其他節點逾時並指派接替者。執行緒醒來時不知道自己睡過，如果沒有明確的檢查，就會以殭屍的身分寫入。
+10. What is a lease, and why is the chapter’s sample code buggy?	10. 什麼是租約？本章的範例程式碼為什麼有錯？
+A lease is a lock with an expiry you must renew before it lapses. The sample has two flaws: it compares an expiry set by another machine against the local clock, and its check and effect are separate steps — any pause between <code>isValid()</code> and <code>process()</code> can invalidate the lease while the code still trusts its old answer. The fix is to have the resource itself check a fencing token, not the process's memory.	租約是有期限的鎖，必須在到期之前續約。範例有兩個缺陷：它把另一台機器設定的到期時間，和本地時鐘比較；而且檢查和作用是分開的步驟，<code>isValid()</code> 和 <code>process()</code> 之間的任何暫停，都可能讓租約失效，程式碼卻仍相信舊的回答。解法是由資源本身檢查圍欄權杖，而不是靠程序的記憶體。
+11. What exactly makes a zombie harmless?	11. 究竟是什麼讓殭屍無害？
+Fencing tokens: each lock grant carries an increasing number, and storage accepts only writes with a greater token. So the zombie's write with the smaller token gets rejected. The newcomer must also send its first write with the new token right away, fencing zombies at once.	圍欄權杖：每次授予鎖時附上遞增的數字，儲存服務拒絕權杖小於已見過最大值的寫入。所以殭屍帶著較小權杖的寫入會遭到拒絕。新的持有者也必須立刻用新權杖送出第一次寫入，才能馬上擋住殭屍。
+12. Is “shooting the zombie” (STONITH) enough?	12. 「終止殭屍」（STONITH）就夠了嗎？
+No. Killing the old owner can be one layer, but a request already in flight may still land after it dies. Fencing authority must be arbitrated (often by a quorum), or both sides kill each other, and by the time you spot the zombie your data is corrupt. Fencing closes that gap at the storage layer and is permanent, unlike OCC, which can retry.	不夠。終止舊擁有者可以是其中一層防護，但已經在途中的請求，仍可能在它死亡之後到達。終止的權力必須經過仲裁（通常由法定人數決定），否則兩邊會互相終止；而且等你發現殭屍時，資料已經損壞。圍欄在儲存層補上這個缺口；它的拒絕是永久的，不像 OCC 可以重試。
+13. What guarantee does quorum give?	13. 法定人數提供什麼保證？
+Decisions need a minimum vote so no single node is load-bearing. With an absolute majority, two contradictory decisions can't coexist, and 2f+1 nodes tolerate f failures. A quorum's verdict rules even for “who died”: the node must step aside.	做決定需要最少的票數，所以不依賴任何單一節點。採用絕對多數時，兩個矛盾的決定不可能並存，2f+1 個節點能容忍 f 個故障。連「誰死了」也由法定人數決定：該節點必須退出。
+14. What is a Byzantine fault, and when should we worry?	14. 什麼是拜占庭故障？什麼時候需要擔心？
+A Byzantine fault is a node that may lie, forge messages or cast conflicting votes. In your own datacenter with trusted nodes it's usually unnecessary (expensive, needs a two-thirds majority). It matters in multi-party/blockchain systems and flight control. And if the bug's in the software, you need multiple independent implementations — not just a Byzantine algorithm.	拜占庭故障是指節點可能說謊、偽造訊息或投出矛盾的票。在自己的資料中心、節點都可信任時，通常不需要處理（昂貴，而且需要超過三分之二的誠實節點）。它在多方／區塊鏈系統和飛行控制中很重要。如果錯誤在軟體裡，你需要的是好幾個獨立的實作，而不只是拜占庭演算法。
+15. What’s the difference between safety and liveness, and why does it matter?	15. 安全性和活性有何不同？為什麼重要？
+The split is simple: safety means nothing bad ever happens; its violation has a specific moment and is irreparable (token replay, lost writes). Liveness means something good eventually happens (request answered, eventual consistency). Safety must hold in all conditions; liveness may assume recovery. The split makes reasoning in hard models possible.	區別很簡單：安全性是壞事絕不會發生；違反時有明確的時間點，而且無法挽回（重複使用權杖、遺失寫入）。活性是好事終究會發生（請求得到回答、最終一致性）。安全性必須在所有情況下成立，活性可以假設會恢復。這樣區分，才能在困難的模型中推理。
+16. What is a system model, and which fits the real world?	16. 什麼是系統模型？哪一種符合真實世界？
+The formal set of assumptions your algorithm is proven in: the time dimension (synchronous/partially synchronous/asynchronous) and the failure dimension (crash-stop/crash-recovery/limping/Byzantine). The most realistic mix: partially synchronous + crash-recovery. But remember models simplify: a wiped disk can break the “stable storage” assumption itself.	它是證明演算法時所用的一組正式假設：時間面向（同步／部分同步／非同步）和故障面向（crash-stop／crash-recovery／limping／拜占庭）。最貼近現實的組合是部分同步 + crash-recovery。但要記得模型是簡化的：磁碟被清空，就會打破「穩定儲存」這個假設本身。
+17. Why is a fail-slow (limping) node harder than a crash?	17. 為什麼 fail-slow（limping）節點比當機更難處理？
+A limping node answers health checks (so it looks “alive”) while doing no real work: a NIC degraded to 1Kb/s, a process mostly GC-ing, a worn SSD. Detecting and removing it isn't as simple as a clean crash, and it can inflate queues and timeouts.	Limping 的節點會回應健康檢查（所以看起來「活著」），卻沒有真正做事：網路卡降到 1Kb/s、程序大部分時間都在 GC、SSD 磨損。偵測並移除它，不像乾脆的當機那麼簡單，而且它會讓佇列和逾時膨脹。
+18. What does model checking help with, and what are its limits?	18. 模型檢查有什麼幫助？限制是什麼？
+You write the algorithm's spec in a language like TLA+ and the tool systematically walks the possible orderings of a bounded model looking for a rule violation. The result is only as good as the model's correctness and limits: it does not automatically cover all your code and the real environment.	你用 TLA+ 之類的語言寫下演算法的規格，工具有系統地走過有限模型中可能的順序，尋找違反規則的情況。結果的好壞取決於模型是否正確，以及它的界限：它不會自動涵蓋你所有的程式碼和真實環境。
+19. How does deterministic simulation testing differ from fault injection?	19. 確定性模擬測試和故障注入有何不同？
+Deterministic simulation testing (DST) runs your real code on a mocked network, disk and clock and pins the event order with a seed, so a failure replays byte for byte. Fault injection sends the same code into a real environment under kill, partition or I/O cut and observes how real components behave. They complement each other: one makes the cause repeatable, the other adds reality.	確定性模擬測試（DST）在模擬的網路、磁碟和時鐘上執行真正的程式碼，並以 seed 固定事件的順序，所以失敗可以逐位元組重現。故障注入則把同樣的程式碼送進真實環境，施加 kill、分割或切斷 I/O，觀察真實元件的行為。兩者互補：一個讓原因可以重現，另一個加入現實。
+20. If you had to say one sentence from this chapter in an interview, which?	20. 如果面試時只能說本章的一句話，你會說哪一句？
+“In a distributed system, no reply doesn't mean failure; so I either make operations idempotent, or read the state back, or neutralize stale writes with fencing tokens.” Then I write my guarantees as safety and liveness, so the interviewer can see which failures are excluded and which are only promised eventually.	「在分散式系統中，沒有回應不代表失敗；所以我要嘛讓操作冪等，要嘛讀回狀態，要嘛用圍欄權杖使過時的寫入失效。」然後我會把保證寫成安全性和活性，讓面試官看出哪些故障已經排除、哪些只承諾終究會完成。
+7.3 Common interview mistakes	7.3 面試常見錯誤
+❌ “timeout means the server is broken.” → ✅ timeout only means “no reply arrived in this window”; your write may've applied.	❌「逾時代表伺服器壞了。」→ ✅ 逾時只代表「在這段時間內沒有收到回應」；你的寫入可能已經套用。
+❌ “TCP delivers reliably, so no duplicates.” → ✅ after your reconnects and app-level retransmits, repeats are fully possible.	❌「TCP 可靠傳送，所以不會重複。」→ ✅ 在重新連線和應用程式層的重送之後，重複完全可能發生。
+❌ “We sync clocks with NTP, so timestamps are valid.” → ✅ skew always exists and NTP errs too; LWW can silently drop your data.	❌「我們用 NTP 同步時鐘，所以時間戳記有效。」→ ✅ 偏差永遠存在，NTP 也會出錯；LWW 可能默默丟棄你的資料。
+❌ “We use a distributed lock, so there's exactly one writer.” → ✅ without fencing, a zombie can still write concurrently.	❌「我們使用分散式鎖，所以剛好只有一個寫入者。」→ ✅ 沒有圍欄時，殭屍仍可能同時寫入。
+❌ “nondeterminism is only about race conditions.” → ✅ network delay, pauses and clock jumps are nondeterminism too.	❌「不確定性只和競爭條件有關。」→ ✅ 網路延遲、暫停和時鐘跳動也都是不確定性。
+❌ “For safety we retry without limit.” → ✅ your retries need a budget and backoff, or they become the attack.	❌「為了安全，我們無上限地重試。」→ ✅ 重試需要預算和退避，否則重試本身就變成攻擊。
+❌ “The system tolerates faults, so it tolerates network faults.” → ✅ spell out explicitly which faults and by what measure (f nodes? how many zones?).	❌「系統能容錯，所以能容忍網路故障。」→ ✅ 明確說出能容忍哪些故障、程度為何（f 個節點？幾個可用區？）。
+❌ “We use the monotonic clock to order events.” → ✅ monotonic is meaningful on your one machine only.	❌「我們用單調時鐘為事件排序。」→ ✅ 單調時鐘只在一台機器上有意義。
+7.4 Five-minute pre-interview checklist	7.4 面試前五分鐘檢查清單
+Name your three confusion sources: network, clocks, process pauses.	說出三種混亂的來源：網路、時鐘、程序暫停。
+Review the six “no reply” states and say why they're indistinguishable.	複習「沒有回應」的六種狀態，並說明為什麼無法區分。
+Sketch Diagram 2 from memory: Sent → Awaiting → (Confirmed | Timed Out) → Retry → (Deduplicated | Duplicate).	憑記憶畫出圖 2：Sent → Awaiting → (Confirmed | Timed Out) → Retry → (Deduplicated | Duplicate)。
+Say the fencing rule: 33 &lt; 34, and storage decides.	說出圍欄的規則：33 &lt; 34，由儲存服務決定。
+Your two clocks' difference and uses + why timestamps are dangerous for ordering.	兩種時鐘的差別和用途 + 為什麼用時間戳記排序很危險。
+Define safety and liveness, and which one eventual consistency is (liveness).	定義安全性和活性，並說出最終一致性屬於哪一種（活性）。
+Your realistic system model: partially synchronous + crash-recovery.	貼近現實的系統模型：部分同步 + crash-recovery。
+One sentence on idempotency and one on quorum.	用一句話說明冪等性，再用一句話說明法定人數。
+Exercise 1 — the timeout-ambiguity simulator	練習 1：逾時不確定性的模擬器
+Don&#x27;t stop at timeout ambiguity — add your overload-aware retry policies too.	不要只停在逾時的不確定性，還要加上能察覺過載的重試政策。
+Picture this — you&#x27;ve got a counter or payment where the request, commit or reply can vanish. Trace each history. Design request ID, result lookup, payload binding and retention, then add deadlines, backoff with jitter and your retry budget.	想像你有一個計數器或付款功能，請求、提交或回應都可能消失。追蹤每種歷程。設計請求 ID、結果查詢、內容綁定和保存期限，再加上截止時間、帶有 jitter 的退避，以及重試預算。
+You keep timeout indeterminate, not failed	把逾時視為不確定，而不是失敗
+You preserve caller intent in your request ID	在請求 ID 中保留呼叫者的意圖
+Your layered retries don&#x27;t multiply load	各層的重試不會讓負載倍增
+You&#x27;ve got three layers each making up to three attempts. What&#x27;s your maximum downstream attempts?	你有三層，每層最多嘗試三次。下游最多會收到幾次嘗試？
+Write a simple service bumping a counter plus a client sending requests. Randomly simulate one of Diagram 1's three states (lost request, crashed server, lost reply). Now add retry and show the counter over-increments without idempotency. <b>Question:</b> which protocol change neutralizes your repeats?	撰寫一個遞增計數器的簡單服務，和一個送出請求的用戶端。隨機模擬圖 1 的三種狀態之一（請求遺失、伺服器當機、回應遺失）。再加上重試，並示範沒有冪等性時計數器會多加。<b>問題：</b>協定要如何改變，才能讓重複失效？
+Exercise 2 — clock skew and measurement uncertainty	練習 2：時鐘偏差與測量的不確定性
+Measure your CLOCK_REALTIME offset across independent hosts/VMs with uncertainty; your CLOCK_MONOTONIC only measures durations on one host.	在獨立的主機／VM 之間測量 CLOCK_REALTIME 的偏移，並附上不確定性；CLOCK_MONOTONIC 只能測量一台主機上的時間長度。
+Here&#x27;s the thing — you&#x27;ve got wall and monotonic clocks to sort out. Compare them for durations, deadlines and LWW. Inject skew with independent hosts/VMs or an explicitly mocked clock. Report your sampling uncertainty and show how a future timestamp hides a later real write.	重點是：你要弄清楚牆上時鐘和單調時鐘。比較它們用於時間長度、截止時間和 LWW 的情況。用獨立的主機／VM，或明確標示的模擬時鐘注入偏差。回報取樣的不確定性，並示範未來的時間戳記如何蓋掉真正較晚的寫入。
+You never compare monotonic clocks across hosts	從不跨主機比較單調時鐘
+You label real versus mock skew	標明是真實還是模擬的偏差
+You&#x27;ve covered clock steps and sampling uncertainty	涵蓋時鐘的跳動和取樣的不確定性
+NTP steps your wall clock. Which clock should your timeouts and TTL durations use?	NTP 讓你的牆上時鐘跳動。逾時和 TTL 的時間長度應該用哪種時鐘？
+On two independent-clock hosts/VMs, record your CLOCK_REALTIME samples and local CLOCK_MONOTONIC durations. Estimate the second wall clock's offset using timestamp exchange and RTT; document processing and asymmetric-delay uncertainty and your assumptions behind RTT/2. Never subtract monotonic timestamps from different hosts: their origins differ. Two containers on one Linux host normally share CLOCK_REALTIME. Without infrastructure inject +250ms into a mock clock and label every output simulated. Show wall-clock LWW discarding a genuinely later write; you've no need to change the user's real system clock.	在兩台時鐘獨立的主機／VM 上，記錄 CLOCK_REALTIME 的樣本和本地 CLOCK_MONOTONIC 的時間長度。用交換時間戳記和 RTT 估計第二個牆上時鐘的偏移；記錄處理時間和不對稱延遲造成的不確定性，以及 RTT/2 背後的假設。絕不要把不同主機的單調時間戳記相減，因為它們的起點不同。同一台 Linux 主機上的兩個容器，通常共用 CLOCK_REALTIME。沒有這些基礎設施時，就在模擬時鐘注入 +250ms，並把所有輸出標示為模擬。示範牆上時鐘的 LWW 丟棄真正較晚的寫入；不需要更改使用者真正的系統時鐘。
+Exercise 3 — fencing tokens in practice	練習 3：實務中的圍欄權杖
+Your epoch increases per lease; your storage atomically rejects values below its highest accepted epoch. Your independent op_id spots retries.	每份租約的 epoch 都遞增；儲存服務以原子方式拒絕低於已接受最大 epoch 的值。獨立的 op_id 則用來辨認重試。
+Think of it — owner A pauses at token 7, B grabs token 8 and writes, then A wakes up. Enforce atomic stale-epoch rejection in storage. Distinguish multiple legitimate same-epoch writes from duplicate operations and pin down token allocation plus highest-token durability.	想像擁有者 A 在權杖 7 時暫停，B 取得權杖 8 並寫入，然後 A 醒來。請在儲存服務中以原子方式拒絕過時的 epoch。區分同一個 epoch 內多次合法的寫入和重複的操作，並確定權杖如何分配，以及最大權杖如何持久化。
+You don&#x27;t trust lease expiry alone against stale writes	不只依靠租約到期來防止過時的寫入
+You separate epoch identity from operation identity	把 epoch 的識別和操作的識別分開
+You&#x27;ve got storage-enforced durable fencing	由儲存服務強制執行持久化的圍欄
+Your storage restarts and forgets the highest fencing token. What failure becomes possible?	你的儲存服務重新啟動，忘了最大的圍欄權杖。這時可能出現什麼故障？
+Build your lease/epoch service and durable storage. In one transaction reject epoch below highest_epoch and persist a newer epoch with the effect. A new op_id in the same epoch is valid; retrying an old op_id is a no-op. Pause A at epoch 7; B installs epoch 8 at storage and performs two distinct writes; resume A and reject it. Issuing the lease alone doesn't activate your storage fence until storage observes it. Assert behavior across storage restart, operation retries and reordered messages.	建立租約／epoch 服務和持久化的儲存服務。在一筆交易中，拒絕低於 highest_epoch 的 epoch，並把較新的 epoch 和作用一起持久化。同一個 epoch 中新的 op_id 是有效的；重試舊的 op_id 則不做任何事。讓 A 在 epoch 7 暫停；B 在儲存服務建立 epoch 8，並執行兩次不同的寫入；恢復 A 並拒絕它。只有核發租約，並不會啟動儲存服務的圍欄，要等儲存服務看到它才算。對儲存服務重新啟動、操作重試和訊息順序調換的情況，斷言其行為。
+Exercise 4 — safety/liveness	練習 4：安全性／活性
+Don&#x27;t promise progress for free — you&#x27;ve got to state your recovery, network and capacity assumptions.	不要無條件地承諾會有進展；必須說明你對恢復、網路和容量的假設。
+Honestly, you&#x27;ve got a queue to reason about. Define no duplicate application effects as safety and eventual valid-message effects under recovery as liveness. Cover permanent partitions, redelivery and missing dedup state. Give a counterexample and an explicit timing assumption for each claim.	你有一個佇列要推理。把「應用程式的作用不重複」定義為安全性，把「在恢復的情況下，有效訊息終究會產生作用」定義為活性。涵蓋永久的分割、重新遞送和遺失去重狀態。為每項宣稱提供反例和明確的時間假設。
+You separate delivery from your application effects	把遞送和應用程式的作用分開
+You don&#x27;t promise liveness without network/capacity assumptions	沒有網路／容量的假設，就不承諾活性
+You&#x27;ve got independent safety/liveness counterexamples	為安全性和活性各準備獨立的反例
+Your service rejects every message. Which property can still look healthy?	你的服務拒絕所有訊息。哪種性質看起來仍然健康？
+For a simple queue-based service, write two properties — one safety, one liveness (e.g. “each message is delivered at most once” and “each sent message is eventually delivered”). Then design a network failure breaking liveness but not safety. <b>Is the reverse possible?</b>	為一個以佇列為基礎的簡單服務寫下兩種性質，一種安全性，一種活性（例如「每則訊息最多遞送一次」和「每則送出的訊息終究會遞送」）。再設計一種會破壞活性、但不破壞安全性的網路故障。<b>反過來可能嗎？</b>
+Closing note	結語
+This chapter deliberately shows only the “trouble”. Chapter 10 solves the same problems with <span1>consensus</span>, <span2>linearizability</span> and log-based replication. So if everything feels fragile right now, that's exactly the right feeling — the next chapter is the cure.	本章刻意只呈現「麻煩」。第 10 章會用<span1>共識</span>、<span2>線性一致性</span>和以日誌為基礎的複寫解決同樣的問題。所以如果現在覺得一切都很脆弱，這正是該有的感覺；下一章就是解藥。
+← Chapter 8: Transactions	← 第 8 章：交易
+Chapter 10: Consensus and Consistency →	第 10 章：一致性與共識 →
+Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 9 · Diagrams with Archify	內容根據《Designing Data-Intensive Applications》第 2 版 · 第 9 章 · 圖表以 Archify 製作
+DDIA Chapter 9: The Trouble with Distributed Systems	DDIA 第 9 章：分散式系統的麻煩
+A broken CPU stops the system outright and you notice instantly. But a broken quartz clock or NTP leaves everything <b>silently</b> “healthy” while data corrupts <b>quietly</b>. If your software leans on synchronized clocks, watch the <b>offset between cluster clocks</b> and cut out drifting nodes.	壞掉的 CPU 會直接讓系統停止，你馬上就會發現。但石英時鐘或 NTP 壞掉時，一切<b>表面上</b>都很「健康」，資料卻在<b>默默</b>損壞。如果你的軟體依賴同步的時鐘，就要監控<b>叢集各時鐘之間的偏移</b>，並移除漂移過大的節點。
