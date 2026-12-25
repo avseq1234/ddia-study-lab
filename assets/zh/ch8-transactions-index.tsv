@@ -1,0 +1,619 @@
+Chapter 8	第 8 章
+Transactions	交易
+Real systems fail all the time, friend: the database dies mid-write, the network blinks, two clients stomp one row, races breed gremlins. A <b>transaction</b> bundles reads and writes into one unit — <b>all</b> or <b>nothing</b>. Two halves ahead: <b>concurrency control</b> (<span1>read committed</span> to <span2>snapshot isolation</span> to <span3>serializability</span>) and <b>distributed atomic commit</b> (<span4>two-phase commit</span>). Twelve diagrams, each walked through, plus an interview pack.	真實的系統經常故障：資料庫在寫到一半時當機、網路中斷、兩個用戶端同時改同一列，競爭條件也造成各種難解的錯誤。<b>交易</b>把好幾個讀寫包成一個單位：<b>全部</b>成功，或<b>全部</b>不算。本章分成兩半：<b>並行控制</b>（從<span1>讀取已提交</span>到<span2>快照隔離</span>，再到<span3>可序列化</span>）和<b>分散式原子提交</b>（<span4>兩階段提交</span>）。共有十二張圖，每張都逐步解說，並附面試題組。
+12 diagrams with step-by-step narration	12 張圖表，附逐步旁白
+Theme: ACID · isolation levels · MVCC · write skew · serializability · 2PC	主題：ACID · 隔離層級 · MVCC · 寫入偏斜 · 可序列化 · 2PC
+1. Transactions and the real meaning of ACID	1. 交易與 ACID 的真正意義
+1.1 What is a transaction, and why?	1.1 什麼是交易？為什麼需要它？
+1.2 What the four ACID letters really mean	1.2 ACID 四個字母的真正意義
+1.3 Single-object vs multi-object + errors and retry	1.3 單一物件與多物件，以及錯誤與重試
+1.4 The transaction state machine + Diagram 6	1.4 交易的狀態機 + 圖 6
+2. Weak isolation levels	2. 弱隔離層級
+2.1 read committed	2.1 讀取已提交
+2.2 snapshot isolation and MVCC + Diagram 1	2.2 快照隔離與 MVCC + 圖 1
+2.3 Name confusion: repeatable read	2.3 名稱混亂：可重複讀取
+2.4 The MVCC class view + Diagram 7	2.4 MVCC 的類別圖 + 圖 7
+3. Lost update, write skew and phantoms	3. 更新遺失、寫入偏斜與幻讀
+3.1 Lost updates and four remedies	3.1 更新遺失與四種解法
+3.2 write skew + Diagram 2	3.2 寫入偏斜 + 圖 2
+3.3 phantoms and materializing conflicts + Diagram 3	3.3 幻讀與具體化衝突 + 圖 3
+4. Serializability and three implementations	4. 可序列化與三種實作
+4.2 Serial execution and stored procedures	4.2 循序執行與預存程序
+4.3 two-phase locking	4.3 兩階段鎖定
+4.4 SSI and comparing the three	4.4 SSI 與三者比較
+5. Distributed transactions and 2PC	5. 分散式交易與 2PC
+5.1 The atomic-commit problem + Diagram 5	5.1 原子提交問題 + 圖 5
+5.2 in-doubt, coordinator failure and XA	5.2 存疑、協調者故障與 XA
+5.3 exactly-once and idempotency	5.3 恰好一次與冪等性
+5.4 The 2PC participant state machine + Diagram 8	5.4 2PC 參與者的狀態機 + 圖 8
+6.2 Frequent questions	6.2 常見問題
+6.3 Common mistakes	6.3 常見錯誤
+6.4 Five-minute checklist	6.4 五分鐘檢查清單
+Try it: Two buyers, one last seat	動手試：兩位買家，最後一個座位
+Try it: Read a transfer that never happened	動手試：讀到從未發生的轉帳
+Try it: The coordinator dies after prepare	動手試：協調者在 prepare 之後當機
+مثال‌های فنی فصل ۸	第 8 章技術範例
+دو تغییر که باید یک نتیجه بدهند	必須產生同一個結果的兩個變更
+Rollback بعد از خطای درج	新增失敗後的 rollback
+چهار تضمین روی رزرو	一筆預訂的四項保證
+شمارندهٔ پیام خوانده‌نشده	未讀訊息計數器
+انتقال بین دو ظرفیت	在兩個名額之間轉移
+Retry کل تصمیم با همان هویت	以同一個識別碼重試整個決定
+Commit نامعلوم از دید کلاینت	從用戶端看來結果不明的提交
+داخل تراکنش، هنوز رقابت هست	在交易裡，競爭仍然存在
+دو خواندن در Read Committed	讀取已提交之下的兩次讀取
+گزارش ثابت با MVCC	用 MVCC 產生穩定的報表
+نام یکسان، قرارداد را بخوان	名稱相同，仍要讀契約
+دو نسخهٔ یک ردیف	同一列的兩個版本
+دو کاهش، فقط یکی ثبت می‌شود	兩次扣減，只記錄一次
+دو پزشک، دو ردیف، یک قانون	兩位醫師、兩列、一條規則
+رزروِ بازه‌ای که هنوز ردیف ندارد	預訂還沒有任何列的時段
+نتیجهٔ معادل اجرای یکی‌یکی	結果等同於逐一執行
+کار کوتاه روی مسیر سریالی	在循序路徑上的短工作
+قفلِ ردیفِ مشترک	鎖定共同的列
+SSI کدام وابستگی را می‌بیند؟	SSI 看到哪些相依關係？
+2PC روی دو منبع	跨兩個資源的 2PC
+Prepared و بی‌خبر از تصمیم	已 prepared，卻不知道決定
+تکرار پیام، یک اثر	訊息重複，作用一次
+چرخهٔ participant در 2PC	2PC 參與者的生命週期
+برای بررسیِ رفتار ابزار: <a1>PostgreSQL: قرارداد سطوح isolation</a>.	查證工具的實際行為：<a1>PostgreSQL：隔離層級的契約</a>。
+A <b>transaction</b> is a beautiful lie, friend: your app pretends whole families of concurrency and crash problems don’t exist. A pile of errors collapses into one move — <b>abort and retry</b>. But “ACID” today is half marketing; every database paints it differently, and <b>isolation</b> is its foggiest letter.	<b>交易</b>是一種實用的抽象：你的應用程式可以假裝一整類並行和當機問題不存在。一大堆錯誤都收斂成一個動作：<b>中止並重試</b>。但今天的「ACID」有一半是行銷用語；每個資料庫的解釋都不同，而<b>隔離性</b>是其中最模糊的字母。
+مثال فنی: دو تغییر که باید یک نتیجه بدهند	範例：必須產生同一個結果的兩個變更
+<b>وضعیت اولیه:</b> فرض کن صندلی <code1>S7</code> آزاده و برای درخواست <code2>r7</code> هنوز هیچ رزروی نداری. همه‌چی تمیزه.	<b>情境：</b>假設座位 <code1>S7</code> 是空的，請求 <code2>r7</code> 還沒有任何預訂。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا تراکنش رو ببین: وضعیت صندلی رو رزروشده می‌کنه و ردیف رزرو رو می‌سازه. اگه درج رزرو وسط راه بترکه، تغییر وضعیت هم باید برگرده سر جاش.	<b>逐步說明：</b>現在看這筆交易：它把座位狀態改成已預訂，並建立預訂的列。如果新增預訂時在中途失敗，座位狀態的變更也必須復原。
+<b>نتیجه و دلیل:</b> پس رزروِ بی‌صندلی و صندلیِ بی‌رزرو هر دو نصفه‌کاره‌ان. یادت باشه دعوای دو خریدار سر یه صندلی هم یه درد جداست که باید جدا مهارش کنی.	<b>這說明了什麼：</b>沒有座位的預訂和沒有預訂的座位，都是只完成一半的結果。請記住，兩位買家搶同一個座位是另一個問題，必須另外處理。
+So, two halves. First: <b>concurrency control</b> — which races can bite (dirty reads and writes, read skew, lost updates, phantoms, write skew) and which level stops which. Second: <b>distributed atomicity</b> — one transaction across nodes, all commit or none, via <span1>two-phase commit</span>.	所以有兩半。第一：<b>並行控制</b>，哪些競爭可能出事（髒讀和髒寫、讀取偏斜、更新遺失、幻讀、寫入偏斜），以及哪個層級能防止哪些。第二：<b>分散式原子性</b>，一筆交易橫跨好幾個節點，全部提交或全部不提交，透過<span1>兩階段提交</span>達成。
+Five ideas run this whole chapter:	本章圍繞的五個概念：
+<b>Real ACID:</b> atomicity = “you can abort it”, not thread magic; consistency = your app’s own invariants.	<b>真正的 ACID：</b>原子性 =「可以中止」，和執行緒無關；一致性 = 你的應用程式自己的不變條件。
+<b>Levels and anomalies:</b> each weak level leaves some races standing and hands the mop to your app.	<b>層級與異常：</b>每個弱層級都留下一些競爭，交給你的應用程式收拾。
+<b>MVCC:</b> snapshot isolation’s engine room — several versions per row, filtered by visibility rules.	<b>MVCC：</b>快照隔離的核心機制；每一列有好幾個版本，由可見性規則篩選。
+<b>Three roads up:</b> run it serially, two-phase locking (2PL), serializable snapshot isolation (SSI).	<b>三條通往可序列化的路：</b>循序執行、兩階段鎖定（2PL）、可序列化快照隔離（SSI）。
+<b>Distributed:</b> the atomic-commit headache, the 2PC dance, the in-doubt trap, and why idempotency usually beats XA.	<b>分散式：</b>原子提交的難題、2PC 的流程、存疑的陷阱，以及為什麼冪等性通常勝過 XA。
+Terminology traps	術語陷阱
+<b>2PL ≠ 2PC:</b> <span1>2PL</span> (two-phase locking) buys serializable isolation; <span2>2PC</span> (two-phase commit) buys atomic commit across nodes. The names rhyme — the jobs don’t!	<b>2PL ≠ 2PC：</b><span1>2PL</span>（兩階段鎖定）提供可序列化的隔離；<span2>2PC</span>（兩階段提交）提供跨節點的原子提交。名稱相似，工作完全不同！
+<b>“atomic” wears two hats:</b> threads: “nobody sees halves”; ACID: “all or nothing, abortable”. Even “atomic increment” was misnamed — blame history, call it “serializable increment”.	<b>「atomic」有兩種意思：</b>在執行緒中是「沒有人看到一半」；在 ACID 中是「全有或全無，可以中止」。連「atomic increment」這個名稱都不精確，這是歷史因素；更貼切的說法是「可序列化的遞增」。
+<b>“consistency” has five cousins:</b> replica convergence, consistent snapshots, consistent hashing, CAP linearizability, your app’s own ACID invariants. Same name, ask which one.	<b>「consistency」有五種意思：</b>複本收斂、一致的快照、一致性雜湊、CAP 的線性一致性，以及應用程式自己的 ACID 不變條件。名稱相同，要先問是哪一種。
+<b>“repeatable read” everywhere the same? Nope:</b> PostgreSQL = snapshot isolation, MySQL = weaker, Db2 = serializability. Same label, different drinks.	<b>「repeatable read」在各處都一樣嗎？不一樣：</b>PostgreSQL = 快照隔離，MySQL = 較弱，Db2 = 可序列化。標籤相同，內容不同。
+The golden line: transactions shrink the failure states living in your head — not to zero, but plenty. Second: even “ACID” databases usually run weak isolation; “use ACID for money stuff” is not an answer — know your exact level and which anomalies still lurk.	本章的金句：交易減少了你必須考慮的故障狀態；不是減到零，但減少很多。第二點：即使是「ACID」資料庫，通常也以弱隔離執行；「處理金錢就用 ACID」不算答案，你要知道自己確切的層級，以及還有哪些異常可能發生。
+Transactions and the real meaning of ACID	交易與 ACID 的真正意義
+Real systems break in creative ways, friend: the database dies mid-sentence, your app keels over mid-errand, the network slices app from DB and node from node, clients stomp each other’s rows, somebody reads half-painted data. Races breed gremlins.	真實系統的故障方式千變萬化：資料庫在寫到一半時死亡、應用程式在工作途中當機、網路切斷應用程式與資料庫或節點之間的連線、用戶端互相覆寫資料列、有人讀到只更新一半的資料。競爭條件還會造成難以理解的錯誤。
+مثال فنی: Rollback بعد از خطای درج	範例：新增失敗後的 rollback
+<b>وضعیت اولیه:</b> فرض کن موجودی <code1>P7=10</code> ـه و سفارش ۴۲ هنوز ثبت نشده.	<b>情境：</b>假設庫存是 <code1>P7=10</code>，訂單 42 還沒有記錄。
+<b>اجرای مرحله‌به‌مرحله:</b> داخل <code1>BEGIN</code> موجودی می‌شه ۹. حالا درج سفارش خطا می‌ده و <code2>ROLLBACK</code> مقدار رو برمی‌گردونه به ۱۰. انگار هیچی نشده.	<b>逐步說明：</b>在 <code1>BEGIN</code> 之內，庫存變成 9。現在新增訂單失敗，<code2>ROLLBACK</code> 把值恢復成 10，就像什麼都沒發生。
+<b>نتیجه و دلیل:</b> پس atomicity یعنی اثر نصفه نمونه — یا همه یا هیچی. ولی یادت باشه پیامکی که بیرون دیتابیس فرستادی با rollback پس گرفته نمی‌شه!	<b>這說明了什麼：</b>原子性就是不留下只做一半的結果：全部，或什麼都沒有。但請記住，你在資料庫之外送出的簡訊，並不會因 rollback 而收回！
+A <b>transaction</b> bundles reads and writes into one parcel: on paper it all runs as a single move; either everything lands (<span1>commit</span>) or it faceplants (<span2>abort</span>/<span3>rollback</span>) and your app calmly tries again. Error handling gets a haircut — no more lying awake over partial failure, where some chores done and some aren’t.	<b>交易</b>把讀寫包成一包：概念上全部當成一個操作執行；要嘛全部生效（<span1>commit</span>），要嘛失敗（<span2>abort</span>／<span3>rollback</span>），應用程式可以安全地重試。錯誤處理因此大幅簡化，不必再擔心部分故障，也就是有些工作做了、有些沒做。
+Transactions aren’t physics, friend; humans invented them to make coding livable. Not every app wants them, and loosening guarantees for speed or uptime is sometimes the smart trade. But transaction-free means every horror scenario is personally yours — plus the brutal testing bill. A precise case: a ledger that commits each side of a transfer separately; a crash between the two commits records one side and loses the other — exactly what a multi-row atomic transaction prevents.	交易不是自然法則，而是人類為了讓寫程式變簡單而發明的。並非每個應用程式都需要，有時為了速度或可用性而放寬保證，是明智的取捨。但沒有交易，就代表每種故障情境都由你自己處理，還有龐大的測試成本。一個具體的例子：帳本把轉帳的兩邊分開提交；兩次提交之間當機，就會記下一邊而遺失另一邊，這正是多列原子交易所防止的。
+Härder and Reuter minted the acronym in 1983 to nail the vocabulary. But one shop’s ACID is another’s ACID-ish — isolation especially is fog. Non-ACID camps sometimes fly the <span1>BASE</span> flag (Basically Available, Soft state, Eventual consistency), vaguer still; honestly the only working definition of BASE is “not ACID”!	Härder 和 Reuter 在 1983 年提出這個縮寫，希望統一用詞。但一家的 ACID 未必等於另一家的，隔離性尤其模糊。非 ACID 陣營有時使用 <span1>BASE</span>（Basically Available、Soft state、Eventual consistency），更加含糊；老實說，BASE 唯一可用的定義就是「不是 ACID」！
+مثال فنی: چهار تضمین روی رزرو	範例：一筆預訂的四項保證
+<b>وضعیت اولیه:</b> فرض کن برای صندلی <code1>S7</code> یه رزرو و یه تغییر وضعیت توی همون پایگاه داده داری.	<b>情境：</b>假設在同一個資料庫中，座位 <code1>S7</code> 有一筆預訂和一次狀態變更。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا حروف رو ببین: A هر دو تغییر رو با هم قبول می‌کنه؛ C با قید درست قانون رو نگه می‌داره؛ I دعوا رو طبق سطحی که انتخاب کردی کنترل می‌کنه؛ D هم تغییر تأییدشده رو طبق تنظیم دوام نگه می‌داره.	<b>逐步說明：</b>現在逐一看這些字母：A 讓兩個變更一起成立；C 用正確的約束維持規則；I 依照你選擇的層級控制競爭；D 則依持久性的設定，保住已確認的變更。
+<b>نتیجه و دلیل:</b> پس نوشتن ACID روی جعبه یعنی همه قانون‌های برنامه خودکار اجرا شدن؟ نه عزیز! قید و سطح isolation و سیاست دوام رو باید خودت مشخص کنی.	<b>這說明了什麼：</b>產品上寫著 ACID，就代表應用程式的所有規則都自動執行嗎？並不是！約束、隔離層級和持久性政策，都必須由你指定。
+Letter	字母
+Real meaning	真正的意義
+What it is <i>not</i>	它<i>不是</i>什麼
+A — Atomicity	A：Atomicity（原子性）
+Error mid-write? The transaction aborts and everything so far <b>rolls back</b>; all-or-nothing with a safe retry ticket	寫到一半出錯？交易中止，到目前為止的一切都<b>復原</b>；全有或全無，而且可以安全重試
+Zero to do with thread-level atomicity (that’s isolation’s turf). Somebody should’ve named it <span1>abortability</span> — too late now	和執行緒層級的 atomic 無關（那是隔離性的範圍）。更好的名稱其實是 <span1>abortability</span>，但現在太遲了
+C — Consistency	C：Consistency（一致性）
+<b>Your app’s own invariants</b> always hold; e.g. in the ledger, debits hug credits forever	<b>應用程式自己的不變條件</b>永遠成立；例如帳本中的借方和貸方永遠平衡
+Replica hugs, consistent snapshots, consistent hashing, linearizability — same word, other lives. Don’t mix them.	複本收斂、一致的快照、一致性雜湊、線性一致性；同一個字，完全不同的意思，不要混淆
+I — Isolation	I：Isolation（隔離性）
+Concurrent transactions mustn’t trip each other; classically that’s <b>serializability</b> — the ending matches a serial run	並行的交易不能互相干擾；傳統定義就是<b>可序列化</b>：結果等同於循序執行
+In practice most databases deal weaker levels and swallow some anomalies — eyes-open compromise	實務上，大多數資料庫提供較弱的層級，並容許某些異常；這是有意識的妥協
+D — Durability	D：Durability（持久性）
+After a good commit, data never forgets; single box via <span1>fsync</span> and WAL, spread out via copies on several nodes	成功提交之後，資料不會遺失；單機靠 <span1>fsync</span> 和 WAL，分散式則靠好幾個節點上的副本
+Not a blood oath; if every disk and backup dies holding hands, no database on earth helps — apocalypse voids warranty	不是絕對的保證；如果所有磁碟和備份同時毀壞，任何資料庫都幫不上忙
+C in ACID is different	ACID 的 C 不一樣
+The database covers the other three letters; <b>consistency</b> is on YOU writing the app right. Declare invariants as schema <code>constraint</code>s (foreign keys, unique, check) and the database plays bouncer; but gnarly ones (“at least one doctor on call, always”) won’t fit ordinary constraints. Undeclared invariant? The database waves bad data right through — you never told it.	資料庫負責其他三個字母；<b>一致性</b>則要靠你把應用程式寫對。把不變條件宣告成綱要的 <code>constraint</code>（外鍵、唯一、check），資料庫就會幫你把關；但複雜的條件（「任何時候至少有一位醫師值班」）無法用一般的約束表達。沒有宣告的不變條件，資料庫就會直接放行壞資料，因為你從沒告訴它。
+Concept diagram · ACID letter by letter — what each promise really means	概念圖 · 逐一看 ACID 的字母：每項承諾的真正意義
+Read each card top-down, friend: fat letter, name, four “means” lines, two “is not” lines, one verdict sticker. Card A: atomicity = “everything lands or everything rolls back, retry freely” — thread atomicity who? Card C: consistency = YOUR app’s invariants, declared or unenforced. Card I: warning, most shops sell weaker than serializability. Card D: durability = commit is the point of no return (mostly).	由上到下讀每張卡片：大字母、名稱、四行 “means”、兩行 “is not”，最後是一個結論標籤。A 卡：原子性 =「全部生效或全部復原，可以放心重試」，和執行緒無關。C 卡：一致性 = 應用程式自己的不變條件，沒有宣告就不會執行。I 卡：警告，大多數產品提供的都比可序列化弱。D 卡：持久性 = 提交是（幾乎）無法回頭的點。
+Bottom bar = your interview mic-drop: ACID is marketing-speak — ask which isolation level is actually ON and which anomalies still roam free. Say it, watch them grin.	底部橫條是面試時的重點：ACID 是行銷用語；要問的是實際開啟了哪個隔離層級，以及還有哪些異常可能發生。
+Atomicity and isolation assume you want to change several <b>objects</b> (rows, documents, records) at once. Classic example: an email app keeping the unread count in a separate denormalized field. Each new mail means both inserting the row and bumping the counter. If the two aren't seen together, the user sees an unread message with a zero counter — exactly what isolation prevents, and atomicity rolls both back if an error strikes mid-way.	原子性和隔離性假設你想同時更改好幾個<b>物件</b>（列、文件、紀錄）。經典的例子：電子郵件應用程式把未讀數存在另一個反正規化的欄位。每封新郵件都要新增一列，並遞增計數器。如果兩者沒有一起出現，使用者會看到未讀訊息，計數器卻是零；隔離性防止的正是這件事，而如果中途出錯，原子性會把兩者一起復原。
+مثال فنی: شمارندهٔ پیام خوانده‌نشده	範例：未讀訊息計數器
+<b>وضعیت اولیه:</b> فرض کن یه پیام تازه برای کاربر ۱۷ اومده؛ باید درج بشه و <code1>unread_count</code> از ۲ بره به ۳.	<b>情境：</b>假設使用者 17 收到新訊息；必須新增訊息，並讓 <code1>unread_count</code> 從 2 變成 3。
+<b>اجرای مرحله‌به‌مرحله:</b> اگه فقط درج پیام موفق بشه، شمارنده هنوز ۲ مونده — دروغ می‌گه. تراکنش چندرکوردی هر دو اثر رو یکجا commit یا rollback می‌کنه.	<b>逐步說明：</b>如果只有新增訊息成功，計數器仍停在 2，數字就是錯的。涉及多筆紀錄的交易，會把兩個作用一起 commit 或 rollback。
+<b>نتیجه و دلیل:</b> پس اتمی بودن تک‌ردیف برای سازگاری رابطهٔ دو ردیف کافی نیست. اینو یادت نره.	<b>這說明了什麼：</b>單列的原子性，不足以維持兩列之間關係的一致性。
+A real taste of this pain: on a big sale night, a shop does two things per cart — first <span1>reserve</span> (hold the items for a few minutes), then <span2>claim</span> (deduct from the inventory ledger once payment succeeds). Split across two systems with no shared commit, you get oversell (charged, never deducted) or undersell (deducted, never freed).	這個問題的實例：大型特賣的夜晚，商店對每個購物車做兩件事：先 <span1>reserve</span>（保留商品幾分鐘），付款成功後再 <span2>claim</span>（從庫存帳本扣除）。如果分在兩個沒有共同提交的系統，就會超賣（已收款卻從未扣除）或少賣（已扣除卻從未釋出保留量）。
+A multi-object transaction needs to know its own members; relationally that’s usually the TCP connection (between <code>BEGIN TRANSACTION</code> and <code>COMMIT</code>), while NoSQL land often has no such concept. Even a multi-key API (hi, <span1>multi-put</span>) may promise nothing transactional — some keys land, some faceplant.	多物件交易必須知道自己包含哪些操作；在關聯式資料庫中，通常是同一條 TCP 連線（從 <code>BEGIN TRANSACTION</code> 到 <code>COMMIT</code>），許多 NoSQL 系統則沒有這種概念。即使有多鍵的 API（例如 <span1>multi-put</span>），也可能完全不提供交易保證：有些鍵成功，有些失敗。
+Atomicity and isolation count at the <b>single-object</b> level too: network dies mid-write of a 20 KB JSON doc? No rotten half-document gets stored; a nosy concurrent reader never sees halves. Storage engines nearly always promise one-object-one-box atomicity and isolation (log for comebacks, object lock for privacy). <b>Atomic increments</b> and <b>conditional writes</b> (CAS) help — but they ain’t “transactions” as the word goes (Cassandra’s <span1>lightweight transactions</span> vouch for exactly one object).	原子性和隔離性在<b>單一物件</b>的層級也很重要：寫入 20 KB 的 JSON 文件到一半時網路中斷？不會存下半份文件；同時讀取的人也不會看到一半。儲存引擎幾乎都承諾單一物件的原子性和隔離性（用日誌復原，用物件鎖隔離）。<b>原子遞增</b>和<b>條件寫入</b>（CAS）很有用，但不是一般所說的「交易」（Cassandra 的 <span1>lightweight transactions</span> 只保證單一物件）。
+When do you need a multi-object transaction?	什麼時候需要多物件交易？
+مثال فنی: انتقال بین دو ظرفیت	範例：在兩個名額之間轉移
+<b>وضعیت اولیه:</b> فرض کن سانس A ظرفیت ۱ داره و سانس B ظرفیت ۰؛ رزرو باید از B بره به A.	<b>情境：</b>假設場次 A 還有 1 個名額，場次 B 有 0 個；預訂必須從 B 改到 A。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا ببین: ظرفیت A یکی کم و B یکی زیاد می‌شه و رکورد رزرو هم عوض می‌شه. اگه وسط راه خطا بیاد، همه باید برگردن سر جاشون.	<b>逐步說明：</b>A 的名額減一，B 加一，預訂紀錄也要更改。如果中途出錯，全部都必須恢復原狀。
+<b>نتیجه و دلیل:</b> پس این قانون به چند ردیف وصله. سه تا نوشتن جدا ممکنه ظرفیت رو گم یا اضافه کنه — ظرفیت هوا نمی‌شه.	<b>這說明了什麼：</b>這條規則牽涉好幾列。三次個別的寫入，可能讓名額憑空減少或增加。
+<b>Cross-table references:</b> foreign keys, graph edges — inserting a dependent family must land as one.	<b>跨資料表的參照：</b>外鍵、圖的邊；新增一組互相依賴的紀錄時，必須一起生效。
+<b>denormalization:</b> duplicated info across docs must refresh in lockstep (hey, email counter).	<b>反正規化：</b>重複存在好幾份文件中的資訊，必須同步更新（例如郵件計數器）。
+<b>Secondary indexes:</b> every value flip must refresh the indexes too; unisolated, a record squats in one index and ghosts the other.	<b>次級索引：</b>每次更改值，也必須更新索引；沒有隔離時，一筆紀錄可能出現在某個索引，卻不在另一個。
+Retrying an aborted transaction — five traps	重試已中止的交易：五個陷阱
+مثال فنی: Retry کل تصمیم با همان هویت	範例：以同一個識別碼重試整個決定
+<b>وضعیت اولیه:</b> فرض کن تراکنش ثبت درخواست <code1>r7</code> به خاطر تعارض abort می‌شه.	<b>情境：</b>假設登記請求 <code1>r7</code> 的交易因衝突而中止。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا از اول با دادهٔ تازه می‌خونی و کل تراکنش رو با همون شناسه تکرار می‌کنی. backoff و سقف تلاش هم داری و اثر بیرونی تکراری رو مهار می‌کنی.	<b>逐步說明：</b>現在從頭讀取最新的資料，用同一個識別碼重做整筆交易。同時設定退避和重試上限，並控制重複的外部作用。
+<b>نتیجه و دلیل:</b> پس فقط SQL آخر رو تکرار نکن — تصمیم قبلی ممکنه با دادهٔ تازه غلط باشه. timeout موقع commit هم یعنی «نمی‌دونم»، نه abort قطعی.	<b>這說明了什麼：</b>不要只重試最後一句 SQL；依新的資料，先前的決定可能已經不對。提交時逾時的意思是「不知道」，不是確定中止。
+Committed for real but the reply got lost? Retry = encore — unless app-level <b>deduplication</b> stands guard. Otherwise, double show.	其實已經提交，但回應遺失了？重試就會再執行一次，除非應用程式層級有<b>去重</b>把關。
+Overload or contention behind the error? Retries pour gasoline; cap the count, add <span1>exponential backoff</span> — leash it.	錯誤的原因是過載或競爭？重試只會讓情況惡化；限制次數，並加上<span1>指數退避</span>。
+Retry only the <b>mayflies</b> (deadlock, isolation hiccup, brief outage, failover); never the corpses (constraint violations) — don’t kick the dead.	只重試<b>暫時性</b>的錯誤（死結、隔離衝突、短暫中斷、容錯移轉）；永久性的錯誤（違反約束）絕不重試。
+Side effects outside the DB (looking at you, email)? Abort can’t unsend. You need 2PC or idempotent habits — sent is sent.	資料庫之外的副作用（例如電子郵件）？中止無法把它收回。你需要 2PC 或冪等的做法。
+If the client itself keels over mid-retry, its unsent letter dies with it — the data never even left home.	如果用戶端自己在重試途中當機，它還沒送出的資料就跟著消失。
+Practically: most ORMs do not retry	實務上：大多數的 ORM 不會重試
+Famous ORMs (Rails ActiveRecord, Django) refuse to retry aborted transactions; the error pops as an exception and the user’s input hits the bin. Tragic — safe retry is rollback’s entire raison d’être! The philosophy abandoned you; the chore is yours.	知名的 ORM（Rails ActiveRecord、Django）不會重試已中止的交易；錯誤以例外拋出，使用者的輸入就此丟棄。這很可惜，因為能夠安全重試正是 rollback 存在的理由！這項工作得由你自己做。
+Concept diagram · safe retry — which failures deserve another try	概念圖 · 安全的重試：哪些故障值得再試一次
+Read the green card: deadlock, isolation conflict, brief network outage, failover and lock timeout — all five vanish on their own, and retrying usually succeeds. The pink card lists five traps: a lost reply with a won commit (re-executed without dedup), overload (retry is a hammer), permanent errors (fix, don't retry), side effects outside the database (email already sent?), and the client itself dying mid-retry.	讀綠色卡片：死結、隔離衝突、短暫的網路中斷、容錯移轉和等待鎖逾時；這五種都會自行消失，重試通常會成功。粉紅色卡片列出五個陷阱：提交成功但回應遺失（沒有去重就會重複執行）、過載（重試會加重負擔）、永久性錯誤（要修正，不要重試）、資料庫之外的副作用（電子郵件已經送出？），以及用戶端自己在重試途中死亡。
+The bottom bar is the retry contract: bounded count, exponential backoff with jitter, transient errors only. And the bitter note: most ORMs never retry at all.	底部橫條是重試的契約：有限的次數、指數退避加上 jitter，只針對暫時性錯誤。還有一個殘酷的提醒：大多數的 ORM 完全不重試。
+The classic “transaction states” model — the state diagram from database textbooks — is the best mental map for atomicity: every transaction starts <span1>Active</span> and ends <span2>Committed</span> or <span3>Aborted</span>. The fateful moment sits exactly between “everything finished” and “not yet durable”: where the storage engine is making writes persistent on disk.	經典的「交易狀態」模型（資料庫教科書中的狀態圖）是理解原子性最好的心智模型：每筆交易從 <span1>Active</span> 開始，結束於 <span2>Committed</span> 或 <span3>Aborted</span>。關鍵時刻正好在「一切都做完」和「還沒持久」之間：儲存引擎把寫入持久化到磁碟的時候。
+مثال فنی: Commit نامعلوم از دید کلاینت	範例：從用戶端看來結果不明的提交
+<b>وضعیت اولیه:</b> فرض کن دیتابیس commit سفارش ۴۲ رو پایدار کرده، ولی قبل از رسیدن جواب اتصال قطع شده. بدشانسی!	<b>情境：</b>假設資料庫已經把訂單 42 的提交持久化，但回應送達之前連線就中斷了。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا کلاینت با <code1>request_id=r7</code> نتیجه رو استعلام می‌کنه یا درخواست رو با همون شناسه تکرار می‌کنه. شناسهٔ تازه نساز!	<b>逐步說明：</b>現在用戶端以 <code1>request_id=r7</code> 查詢結果，或用同一個識別碼重送請求。不要產生新的識別碼！
+<b>نتیجه و دلیل:</b> پس تراکنش توی سرور committed ـه، ولی کلاینت خبر نداره. خطای اتصال مجوز ساخت سفارش تازه نیست — وگرنه دو تا سفارش داری.	<b>這說明了什麼：</b>交易在伺服器上已經提交，只是用戶端不知道。連線錯誤並不代表可以建立新訂單，否則就會有兩筆訂單。
+Diagram 6 · Lifecycle — a transaction’s state machine	圖 6 · 生命週期：交易的狀態機
+Teacher narration of Diagram 6	圖 6 的老師旁白
+The figure has four lanes: <span1>Transaction</span>, <span2>Durability work</span>, <span3>Undo and retry</span> and <span4>Terminal</span>. From <span5>Active</span> (nothing durable yet) the <span6>COMMIT</span> arrow reaches <span7>Partially Committed</span> (statements done, not yet durable), then <span8>make writes durable</span> leads to <span9>Flushing to Disk</span> (the fateful moment: WAL and fsync), and <span10>commit record written</span> reaches <span11>Committed</span> (no way back).	圖中有四條泳道：<span1>Transaction</span>、<span2>Durability work</span>、<span3>Undo and retry</span> 和 <span4>Terminal</span>。從 <span5>Active</span>（還沒有任何東西持久化）經 <span6>COMMIT</span> 箭頭到 <span7>Partially Committed</span>（陳述式都做完，但還沒持久）；接著 <span8>make writes durable</span> 通往 <span9>Flushing to Disk</span>（關鍵時刻：WAL 和 fsync）；最後 <span10>commit record written</span> 到達 <span11>Committed</span>（無法回頭）。
+Now the error path: <span1>error or ROLLBACK</span> goes to <span2>Failed</span>, then <span3>undo the writes</span> to <span4>Aborted</span>; and a mid-flush crash takes <span5>crash mid-flush</span> to <span6>In Doubt</span>, which the log resolves on restart (commit record found means Committed, absent means Aborted). The <span7>application retries</span> arrow loops from Aborted back to Active: abort means “nothing happened; try again”. The lesson: order is everything — data first, commit record second; this same machine underlies 2PC.	再看錯誤路徑：<span1>error or ROLLBACK</span> 到 <span2>Failed</span>，接著 <span3>undo the writes</span> 到 <span4>Aborted</span>；如果在寫入磁碟途中當機，<span5>crash mid-flush</span> 到 <span6>In Doubt</span>，重新啟動時由日誌判定（找到提交紀錄就是 Committed，沒有就是 Aborted）。<span7>application retries</span> 箭頭從 Aborted 回到 Active：中止的意思是「什麼都沒發生，再試一次」。重點：順序就是一切，資料在先，提交紀錄在後；2PC 的底層也是同一台狀態機。
+Weak isolation levels	弱隔離層級
+Two transactions on separate toys, or both just looking? Parallel is perfectly safe, friend. Trouble starts when one reads what the other is scribbling, or both grab the same pen. These races hide from tests (timing ghosts), so databases sell <b>isolation</b> to hide the circus from you. But serializability charges rent, so most shops settle for weaker levels — murkier waters, sneakier bugs.	兩筆交易處理不同的資料，或都只是讀取？平行執行完全安全。當一筆讀取另一筆正在更改的資料，或兩筆都想更改同一份資料，問題就來了。這些競爭很難測試出來（取決於時機），所以資料庫提供<b>隔離性</b>，把並行問題藏起來。但可序列化有代價，因此大多數系統採用較弱的層級，情況更難理解，錯誤也更隱密。
+مثال فنی: داخل تراکنش، هنوز رقابت هست	範例：在交易裡，競爭仍然存在
+<b>وضعیت اولیه:</b> فرض کن دو تا تراکنش هر دو با <code1>SELECT</code> موجودی ۱۰ رو می‌خونن.	<b>情境：</b>假設兩筆交易都用 <code1>SELECT</code> 讀到庫存 10。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا هر دو توی برنامه ۱ کم می‌کنن و عدد ثابت ۹ رو می‌نویسن. توی سطحی که جلوی این الگو رو نگیره، هر دو commit می‌شن!	<b>逐步說明：</b>現在兩者都在應用程式中減 1，再寫入固定的數字 9。在不防止這種模式的層級，兩者都會提交！
+<b>نتیجه و دلیل:</b> <code1>BEGIN/COMMIT</code> به‌تنهایی جلوی lost update رو نمی‌گیره. شکل update و سطح isolation تعیین‌کننده‌ان — این دام معروفه.	<b>這說明了什麼：</b>單靠 <code1>BEGIN/COMMIT</code> 並不能防止更新遺失。決定結果的是更新的寫法和隔離層級；這是很常見的陷阱。
+The starter level (default in Oracle, PostgreSQL, SQL Server) makes two promises — listen up:	最基本的層級（Oracle、PostgreSQL、SQL Server 的預設）做出兩項承諾：
+مثال فنی: دو خواندن در Read Committed	範例：讀取已提交之下的兩次讀取
+<b>وضعیت اولیه:</b> فرض کن T1 قیمت <code1>P7</code> رو ۱۰۰ می‌خونه؛ T2 اون رو می‌کنه ۱۲۰ و commit می‌شه.	<b>情境：</b>假設 T1 讀到 <code1>P7</code> 的價格是 100；T2 把它改成 120 並提交。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا <code1>SELECT</code> بعدی T1 توی PostgreSQL Read Committed می‌تونه ۱۲۰ رو ببینه. ولی مقدار commitنشدهٔ T2 توی کوئری اول دیده نمی‌شه — dirty read ممنوع.	<b>逐步說明：</b>在 PostgreSQL 的 Read Committed 中，T1 的下一個 <code1>SELECT</code> 可能看到 120。但第一個查詢看不到 T2 尚未提交的值；髒讀是禁止的。
+<b>نتیجه و دلیل:</b> پس dirty read ندیدن با ثابت موندن جواب چند کوئری فرق داره. snapshot این سطح برای هر statement تازه می‌شه؛ تعجب نکن.	<b>這說明了什麼：</b>看不到髒讀，和好幾個查詢的回答保持不變，是兩回事。這個層級的快照會在每個陳述式更新。
+Picking the level from habit can hurt: refilling an empty pool table under MySQL's default <span1>REPEATABLE READ</span>, a locking read takes gap locks — even on the supremum pseudo-record — blocking the refiller's <span2>INSERTs</span> into deadlock. <span3>READ COMMITTED</span> takes no such gap locks, so the refill proceeds. And with the filter columns in the primary key, one lock per row instead of two.	依習慣選擇層級可能會出事：在 MySQL 預設的 <span1>REPEATABLE READ</span> 之下，重新填滿空的庫存池資料表時，鎖定讀取會取得間隙鎖，甚至鎖住 supremum 虛擬紀錄，擋住補貨者的 <span2>INSERT</span>，造成死結。<span3>READ COMMITTED</span> 不會取得這種間隙鎖，所以補貨可以進行。而且當篩選欄位在主鍵中，每列只需要一把鎖，而不是兩把。
+<b>No dirty reads:</b> committed data only; a flying transaction’s scribbles stay invisible till commit, then pop in all at once.	<b>沒有髒讀：</b>只讀得到已提交的資料；進行中的交易所寫的內容，在提交之前都看不到，提交後則一次全部出現。
+<b>No dirty writes:</b> committed data only under your pen; two writers, one row? Second one waits for the first’s commit or abort. Queue up.	<b>沒有髒寫：</b>只能覆寫已提交的資料；兩個寫入者寫同一列時，第二個要等第一個提交或中止。
+Dirty writes get stopped by a <b>row lock</b> held till commit — simple. Dirty reads? Two doors: a read lock (nasty in practice — one slow writer stalls the whole reading room) or the popular trick — keep <b>two versions</b> of the row: grandpa’s committed value plus the flyer’s draft; till commit, everybody reads grandpa.	髒寫由持有到提交為止的<b>列鎖</b>防止，很簡單。髒讀則有兩種做法：讀取鎖（實務上很糟，一個緩慢的寫入者就擋住所有讀取者），或更常見的技巧：保留該列的<b>兩個版本</b>，舊的已提交值和進行中的新值；在提交之前，大家都讀舊值。
+But read committed waves plenty through: the counter saga (two concurrent increments) still breaks, because write two lands <i>after</i> write one commits — no dirty write involved. Meet <b>lost update</b>, coming right up. And yes, there’s a weaker basement: <span1>read uncommitted</span> even shrugs at dirty reads (only dirty writes stay banned).	但讀取已提交仍放過很多問題：計數器的例子（兩個並行的遞增）還是會出錯，因為第二次寫入發生在第一次提交<i>之後</i>，並沒有髒寫。這就是稍後會談的<b>更新遺失</b>。還有一個更弱的層級：<span1>讀取未提交</span>連髒讀都允許（只禁止髒寫）。
+Read committed has a famous crack: <b>read skew</b>. Picture two accounts, A=100 and B=0, with 20 units mid-flight from A to B. Peek at both balances mid-move and you might catch the receiver before its deposit (B=0) and the sender after its withdrawal (A=80) — poof, 20 units vanished into air! That’s read skew, a <span1>nonrepeatable read</span>, officially “meh, acceptable” at this level.	讀取已提交有個著名的漏洞：<b>讀取偏斜</b>。想像兩個帳戶 A=100、B=0，正有 20 從 A 轉到 B。如果在轉帳途中查看兩個餘額，可能看到入帳之前的收款方（B=0）和扣款之後的付款方（A=80）；20 就憑空消失了！這就是讀取偏斜，又稱<span1>不可重複讀取（nonrepeatable read）</span>，在這個層級視為可以接受。
+مثال فنی: گزارش ثابت با MVCC	範例：用 MVCC 產生穩定的報表
+<b>وضعیت اولیه:</b> فرض کن قبل از انتقال حساب A برابر ۱۰۰ و B برابر ۰ ـه؛ یه تراکنش ۲۰ واحد جابه‌جا می‌کنه.	<b>情境：</b>假設轉帳之前，帳戶 A 是 100，B 是 0；一筆交易移動 20。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا گزارش روی snapshot قبل از انتقال A=100 و B=0 رو می‌بینه؛ گزارش روی snapshot بعد A=80 و B=20 رو می‌بینه. هر گزارش یه دنیای سازگار.	<b>逐步說明：</b>使用轉帳前快照的報表看到 A=100、B=0；使用轉帳後快照的報表看到 A=80、B=20。每份報表都是一致的狀態。
+<b>نتیجه و دلیل:</b> پس snapshot درست نصفه‌قبل و نصفه‌بعد رو قاطی نمی‌کنه. MVCC نسخه‌های لازم برای خوانندهٔ قدیمی رو نگه می‌داره.	<b>這說明了什麼：</b>正確的快照不會把一半的之前和一半的之後混在一起。MVCC 會保留舊讀取者需要的版本。
+For backups and marathon analytical queries? Intolerable: an hours-long backup must never blend eras. Enter <b>snapshot isolation</b>: every transaction reads its own consistent snapshot — everything committed at kickoff, deaf to latecomers. Standard engine: <b>MVCC</b> — several committed versions per row, visibility rules playing bouncer. Golden rule: <span1>readers never block writers, writers never block readers</span> — eternal peace.	對備份和長時間的分析查詢來說，這無法接受：花上好幾小時的備份，絕不能混雜不同時間的資料。這時就需要<b>快照隔離</b>：每筆交易都讀取自己的一致快照，也就是交易開始時所有已提交的資料，之後的變更一概看不到。標準的實作是 <b>MVCC</b>：每一列保留好幾個已提交的版本，由可見性規則決定看得到哪個。黃金法則：<span1>讀取者絕不擋住寫入者，寫入者也絕不擋住讀取者</span>。
+Diagram 1 · Dataflow — MVCC: row versions, visibility rules and cleanup	圖 1 · 資料流：MVCC，列的版本、可見性規則與清理
+Two four-station rows up there (<span1>Write the Change</span>, <span2>Keep Versions</span>, <span3>Read a Snapshot</span>, <span4>Clean Up</span>); upstairs is MVCC (PostgreSQL style), downstairs copy-on-write. An “update” is secretly <span5>Delete + Insert</span>: grandpa gets stamped <span6>deleted_by = 13</span>, junior arrives with <span7>inserted_by = 13</span>, the whole family lives in the <span8>Version Chain</span> (a heap boarding house).	圖中有兩條線，各有四個階段（<span1>Write the Change</span>、<span2>Keep Versions</span>、<span3>Read a Snapshot</span>、<span4>Clean Up</span>）；上面是 MVCC（PostgreSQL 的做法），下面是寫入時複製（copy-on-write）。「更新」其實是 <span5>Delete + Insert</span>：舊版本標上 <span6>deleted_by = 13</span>，新版本帶著 <span7>inserted_by = 13</span> 出現，所有版本都放在 <span8>Version Chain</span>（在 heap 中）。
+The reader <span1>strolls the version list</span> hunting its visible twin in the <span2>Txid Filter</span>: tx 12 still sees A=100, though 13 rewrote it to 80; the rejects ride <span3>keep only visible rows</span> to <span4>Garbage Collection</span>. Downstairs, <span5>Copy Changed Pages</span> climbs <span6>copy path to the root</span> to a <span7>New Tree Root</span>, and <span8>Snapshot = Root</span> means each root IS a snapshot — txid filter need not apply; leftovers slide via <span9>drop orphaned pages</span> to <span10>Compaction</span>.	讀取者<span1>走訪版本串列</span>，在 <span2>Txid Filter</span> 中尋找自己看得到的版本：交易 12 仍看到 A=100，雖然 13 已把它改成 80；看不到的版本則經 <span3>keep only visible rows</span> 到 <span4>Garbage Collection</span>。下面那條，<span5>Copy Changed Pages</span> 沿著 <span6>copy path to the root</span> 到 <span7>New Tree Root</span>，而 <span8>Snapshot = Root</span> 表示每個根就是一個快照，不需要 txid 篩選；剩下的舊頁則經 <span9>drop orphaned pages</span> 到 <span10>Compaction</span>。
+Moral of the figure: writes never scribble over — they birth a fresh version or a fresh page — and “old” is just a pair of glasses. Write, don’t erase.	這張圖的重點：寫入從不就地覆寫，而是產生新版本或新頁面；「舊」只取決於你用哪個快照來看。
+Visibility rules (four rules in short)	可見性規則（四條規則的摘要）
+At kickoff, snapshot the in-flight crowd; their scribbles stay invisible <b>even if they commit later</b>. No late entries.	開始時記下進行中的交易；它們寫的內容一律看不到，<b>即使之後提交也一樣</b>。
+Bigger txids (latecomers) get ignored, committed or not — newcomers don’t vote.	忽略 txid 較大（較晚開始）的交易，不論是否提交。
+Aborted scribbles stay invisible forever (no rush to sweep; GC takes out the trash later).	已中止的交易所寫的內容，永遠看不到（不必急著清理，稍後由 GC 處理）。
+Everything else? Visible. Welcome in.	其他的一切？都看得到。
+Same rule, remix: a row shows itself if (1) at your start its writer had already committed, and (2) no committed delete stamps it. That’s the whole bouncer’s checklist.	同樣的規則換個說法：一列可見的條件是（1）你開始時，寫入它的交易已經提交，而且（2）沒有已提交的刪除標記。全部的檢查就這兩項。
+Name used	使用的名稱
+What it really gives	真正提供的是什麼
+repeatable read	可重複讀取
+snapshot isolation	快照隔離
+Oracle	Oracle
+serializable	可序列化
+snapshot isolation (not genuine serializability!)	快照隔離（不是真正的可序列化！）
+MySQL/InnoDB	MySQL/InnoDB
+MVCC with weaker guarantees than snapshot isolation	保證比快照隔離弱的 MVCC
+IBM Db2	IBM Db2
+serializability	可序列化
+Blame the SQL standard’s amnesia: written against 1975’s System R, it never met snapshot isolation, and its <span1>repeatable read</span> is vague unto useless. Net: nobody truly knows what “repeatable read” means! Talk <i>behavior</i>, never names — names lie.	問題出在 SQL 標準：它依照 1975 年的 System R 寫成，當時還沒有快照隔離，而且對 <span1>repeatable read</span> 的定義含糊到幾乎沒有用。結果就是：沒有人真正知道 “repeatable read” 是什麼意思！要談的是<i>行為</i>，絕不是名稱。
+مثال فنی: نام یکسان، قرارداد را بخوان	範例：名稱相同，仍要讀契約
+<b>وضعیت اولیه:</b> فرض کن T1 توی PostgreSQL Repeatable Read یه کوئری می‌زنه؛ T2 یه ردیف تازهٔ مطابق شرط درج و commit می‌کنه.	<b>情境：</b>假設 T1 在 PostgreSQL 的 Repeatable Read 中執行查詢；T2 新增一列符合條件的資料並提交。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا تکرار کوئری توی snapshot ـی T1 ردیف تازه رو نشون نمی‌ده. ولی write skew بین دو تراکنش هنوز ممکنه — خیالت راحت نباشه.	<b>逐步說明：</b>T1 在自己的快照中重複查詢，看不到新的列。但兩筆交易之間仍可能發生寫入偏斜，不能就此放心。
+<b>نتیجه و دلیل:</b> پس از روی اسم Repeatable Read قرارداد همهٔ موتورها رو حدس نزن! phantom ندیدن لزوماً serializable بودن نیست.	<b>這說明了什麼：</b>不要從 Repeatable Read 這個名稱猜測所有引擎的契約！看不到幻讀，不一定就是可序列化。
+Diagram 1 walked the data; this one x-rays the “organs”: which classes live in an MVCC engine, their fields, their hookups — pure UML class-diagram territory. Right side? An “object diagram”: the same classes stuffed with the real accounts saga.	圖 1 追蹤的是資料，這張圖則剖析「零件」：MVCC 引擎中有哪些類別、它們的欄位和關聯，也就是標準的 UML 類別圖。右邊是「物件圖」：把同樣的類別填入真實的帳戶例子。
+مثال فنی: دو نسخهٔ یک ردیف	範例：同一列的兩個版本
+<b>وضعیت اولیه:</b> فرض کن نسخهٔ قیمت ۱۰۰ برای خوانندهٔ قدیمی هنوز معتبره؛ تراکنش تازه قیمت ۱۲۰ رو commit کرده.	<b>情境：</b>假設價格 100 的版本對舊的讀取者仍然有效；新的交易已經提交價格 120。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا reader قدیمی از snapshot خودش ۱۰۰ می‌خونه و reader تازه ۱۲۰. نسخهٔ قدیمی تا وقتی لازم باشه پاک نمی‌شه.	<b>逐步說明：</b>現在舊的讀取者從自己的快照讀到 100，新的讀取者讀到 120。只要還有人需要，舊版本就不會清除。
+<b>نتیجه و دلیل:</b> پس MVCC نویسنده رو معطل خواننده‌ها نمی‌کنه. ولی یادت باشه snapshot طولانی پاک‌سازی نسخه‌ها رو عقب می‌ندازه — انبار نسخه باد می‌کنه.	<b>這說明了什麼：</b>MVCC 不會讓寫入者等待讀取者。但請記住，長時間的快照會延後版本清理，讓保留的版本越積越多。
+Diagram 7 · UML — MVCC classes and versions (class + object diagram)	圖 7 · UML：MVCC 的類別與版本（類別圖 + 物件圖）
+Teacher narration of Diagram 7	圖 7 的老師旁白
+Left half, three classes on parade: <span1>RowVersion</span> (<span2>inserted_by / deleted_by</span>, <span3>next_older / next_newer</span> — the version chain), <span4>Transaction</span> (<span5>txid</span>, <span6>snapshot</span> — the active-txid crowd), and <span7>IndexEntry</span>, pointing at exactly one version (<span8>points_to : one RowVersion</span>). A one-to-many tie called <span9>writes / marks</span> knots them, and the green arrow <span10>finds the visible version by walking the chain</span> — that’s the index’s whole job description.	左半邊有三個類別：<span1>RowVersion</span>（<span2>inserted_by / deleted_by</span>、<span3>next_older / next_newer</span>，也就是版本鏈）、<span4>Transaction</span>（<span5>txid</span>、<span6>snapshot</span>，也就是進行中的 txid 集合），以及 <span7>IndexEntry</span>，它剛好指向一個版本（<span8>points_to : one RowVersion</span>）。它們之間有一條叫 <span9>writes / marks</span> 的一對多關聯，而綠色箭頭 <span10>finds the visible version by walking the chain</span> 就是索引的全部工作。
+Right half: the object photo of “account 2’s versions”: v3 holding <span1>balance = 400</span>, stamped <span2>invisible to tx 12</span>; v2 with <span3>balance = 500</span>, <span4>deleted_by = 13</span>, stamped <span5>visible to tx 12</span> (deleted = merely stamped by 13, see?). Yellow box replays the four visibility rules. Lesson: MVCC is a concrete little data model — recite these three classes from memory and every “how does MVCC work?” bows to you. Promise.	右半邊是「帳戶 2 的版本」的物件圖：v3 是 <span1>balance = 400</span>，標記為 <span2>invisible to tx 12</span>；v2 是 <span3>balance = 500</span>、<span4>deleted_by = 13</span>，標記為 <span5>visible to tx 12</span>（所謂刪除，只是由 13 標上記號）。黃色方塊重述四條可見性規則。重點：MVCC 是一個具體的小型資料模型；記住這三個類別，就能回答「MVCC 如何運作？」。
+Read a transfer that never happened	讀到從未發生的轉帳
+Lost update, write skew and phantoms	更新遺失、寫入偏斜與幻讀
+<b>lost update</b> is the <span1>read-modify-write</span> boomerang: read it, tweak it, write it back. Two transactions boomeranging together lose one throw (second write buries the first). Usual suspects: bumping a counter, nudging a balance, appending inside a JSON doc, two souls saving one wiki page.	<b>更新遺失</b>發生在 <span1>read-modify-write</span> 循環：讀取、修改、寫回。兩筆交易同時這樣做，就會遺失其中一次（第二次寫入蓋掉第一次）。常見的情況：遞增計數器、調整餘額、在 JSON 文件中附加內容、兩個人同時儲存同一個 wiki 頁面。
+مثال فنی: دو کاهش، فقط یکی ثبت می‌شود	範例：兩次扣減，只記錄一次
+<b>وضعیت اولیه:</b> فرض کن موجودی ۱۰ ـه؛ T1 و T2 هر دو ۱۰ رو می‌خونن و توی برنامه ۹ حساب می‌کنن.	<b>情境：</b>假設庫存是 10；T1 和 T2 都讀到 10，並在應用程式中算出 9。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا T1 مقدار ۹ رو می‌نویسه و بعد T2 هم ۹ می‌نویسه. نتیجه ۹ ـه، ولی بعد دو فروش باید ۸ باشه! یه فروش گم شد.	<b>逐步說明：</b>現在 T1 寫入 9，接著 T2 也寫入 9。結果是 9，但賣出兩次之後應該是 8！遺失了一次銷售。
+ترتیبِ خطای lost update؛ دو فروش از موجودی ۱۰	更新遺失的錯誤順序：庫存 10，賣出兩次
+گام	步驟
+T1	T1
+T2	T2
+موجودیِ ثبت‌شده	記錄的庫存
+۱۰ را می‌خواند	讀到 10
+۹ می‌نویسد و commit می‌کند	寫入 9 並提交
+هنوز بر اساسِ ۱۰ تصمیم دارد	仍依據 10 做決定
+تمام شده	已結束
+۹؛ باید ۸ می‌شد	9；應該是 8
+برای همین کاهشِ ساده در PostgreSQL، هر درخواست می‌تواند این دستور را اجرا کند و موفقیت را از ردیفِ برگشتی بفهمد:	這種簡單的扣減，在 PostgreSQL 中每個請求可以執行以下陳述式，並從傳回的列得知是否成功：
+در Read Committed، دو تغییرِ رقیب روی همین ردیف هماهنگ می‌شوند؛ اگر موجودی ابتدا ۱۰ باشد، دو کاهشِ موفق آن را به ۸ می‌رسانند. اگر هیچ ردیفی برنگردد، برنامه نباید فروش را موفق اعلام کند. ثبت سفارش و کاهش موجودی، در صورت نیاز، در همان تراکنش قرار می‌گیرند.	在 Read Committed 中，同一列上互相競爭的兩個變更會協調進行；如果庫存一開始是 10，兩次成功的扣減會讓它變成 8。如果沒有傳回任何列，應用程式就不能宣稱銷售成功。需要時，把建立訂單和扣減庫存放在同一筆交易中。
+<b>نتیجه و دلیل:</b> پس با <code1>SET qty=qty-1</code> و شرط مناسب، یا قفل read-modify-write، یا CAS جلوش رو بگیر. نوشتن عدد ثابتِ حساب‌شده از خواندن قدیمی علت خطاست — همین.	<b>這說明了什麼：</b>用 <code1>SET qty=qty-1</code> 加上適當的條件、鎖住 read-modify-write，或用 CAS 來防止。錯誤的原因，就是寫入依舊讀取結果算出的固定數字。
+At scale, hundreds of buyers hammering one counter row queue on a single lock. The way out: one row per unit, but only a bounded ready-pool (say 1,000), consumed with <span1>SELECT ... FOR UPDATE SKIP LOCKED</span> — locked rows are skipped, never waited on. If the pool drains, one transaction refills it while the rest wait: empty means “wait”, not “sold out”.	規模大時，數百位買家同時打同一列計數器，全部排在一把鎖後面。解法是：每個單位一列，但只保留有上限的備用池（例如 1,000 列），用 <span1>SELECT ... FOR UPDATE SKIP LOCKED</span> 取用；已鎖定的列直接略過，絕不等待。如果池子空了，由一筆交易補滿，其他的則等待：空的意思是「等一下」，不是「售完」。
+Remedy	解法
+When good / when not	適合／不適合的情況
+Built-in atomic op	內建的原子操作
+<code>UPDATE counters SET value = value + 1 WHERE key = 'foo'</code> — the cycle never starts, one shot	<code>UPDATE counters SET value = value + 1 WHERE key = 'foo'</code>；讀取和寫回的循環根本不會出現，一次完成
+Best seat when the logic fits; watch out — ORMs sneakily write read-modify-write behind your back!	邏輯能這樣表達時是最佳選擇；注意 ORM 常在背後偷偷產生 read-modify-write！
+Explicit lock	明確的鎖
+<code>SELECT ... FOR UPDATE</code> — leash the returned rows, then change	<code>SELECT ... FOR UPDATE</code>；先鎖住傳回的列，再更改
+When app brains (game rules, say) must think mid-flight; deadlock-and-retry toll included	當應用程式必須在中間執行邏輯（例如遊戲規則）；要付出死結和重試的代價
+Auto-detect + retry	自動偵測 + 重試
+Let both sprint; if the ref spots a lost update, the loser gets aborted	讓兩者都執行；如果資料庫偵測到更新遺失，就中止較晚的那筆
+PostgreSQL (RR), Oracle (serializable), SQL Server (snapshot) play ref; MySQL/InnoDB doesn’t — no ref, no game.	PostgreSQL（RR）、Oracle（serializable）、SQL Server（snapshot）會偵測；MySQL/InnoDB 不會。
+conditional write / CAS	條件寫入／CAS
+Write only if untouched since you read it; or a <code>version</code> column (optimistic locking) — check before takeoff	只有在讀取之後沒有改變時才寫入；或使用 <code>version</code> 欄位（樂觀鎖定）
+For transaction-free zones (key-value land); one MVCC flavor pardons WHERE	適合沒有交易的環境（鍵值儲存庫）；要注意有些 MVCC 實作的 WHERE 會讀到舊快照
+The replication trap	複寫的陷阱
+Locks and CAS dream of one fresh copy. In multi-leader or leaderless land, concurrent writes birth squabbling siblings (versions) demanding a later family reunion (CRDTs for commutative chores). The default LWW in many such shops? A lost-update machine wearing a trench coat.	鎖和 CAS 假設只有一份最新的副本。在多領導者或無領導者的系統中，並行寫入會產生互相衝突的並存版本，之後需要合併（可交換的操作可以用 CRDT）。許多這類系統的預設 LWW，本身就會造成更新遺失。
+Suppose you're writing hospital on-call scheduling: the rule is <b>at least one</b> doctor stays on call, but any doctor may take leave if a colleague covers. Aaliyah and Bryce both fall ill and press “I'm off call” nearly simultaneously. Each transaction first checks (2 doctors on call — fine) then updates its own record. Both commit — and now nobody is on call!	假設你在寫醫院的值班排班系統：規則是<b>至少一位</b>醫師值班，但有同事頂替時，任何醫師都可以請假。Aaliyah 和 Bryce 都生病了，幾乎同時按下「我不值班」。每筆交易都先檢查（兩位醫師值班，沒問題），再更新自己的紀錄。兩者都提交了，現在沒有任何人值班！
+مثال فنی: دو پزشک، دو ردیف، یک قانون	範例：兩位醫師、兩列、一條規則
+<b>وضعیت اولیه:</b> فرض کن <code1>A.on_call=true</code> و <code2>B.on_call=true</code> ـه؛ قانون می‌گه حداقل ۱ پزشک باید کشیک باشه.	<b>情境：</b>假設 <code1>A.on_call=true</code>，<code2>B.on_call=true</code>；規則是至少要有 1 位醫師值班。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا T1 و T2 هر دو count=2 می‌خونن؛ T1 فقط A و T2 فقط B رو false می‌کنن. توی snapshot isolation چون روی یه ردیف دعوا ندارن، هر دو commit می‌شن!	<b>逐步說明：</b>T1 和 T2 都讀到 count=2；T1 只把 A 改成 false，T2 只把 B 改成 false。在快照隔離中，因為它們沒有爭用同一列，兩者都會提交！
+ترتیبِ write skew در snapshot isolation	快照隔離中寫入偏斜的順序
+T1 برای پزشک A	醫師 A 的 T1
+T2 برای پزشک B	醫師 B 的 T2
+۱. خواندن	1. 讀取
+دو پزشک حاضرند: count=2	有兩位醫師在：count=2
+۲. تصمیم	2. 決定
+«B می‌ماند، پس من می‌روم»	「B 會留下，所以我可以離開」
+«A می‌ماند، پس من می‌روم»	「A 會留下，所以我可以離開」
+۳. نوشتن	3. 寫入
+فقط ردیف A را false می‌کند	只把 A 那一列改成 false
+فقط ردیف B را false می‌کند	只把 B 那一列改成 false
+۴. نتیجه	4. 結果
+نوشتن‌ها روی دو ردیف جدا هستند؛ هر دو می‌توانند commit شوند و count نهایی صفر شود.	兩次寫入在不同的列上；兩者都可以提交，最後 count 變成零。
+در این الگو هیچ‌کس مقدارِ نوشته‌شدهٔ دیگری را بازنویسی نکرده است؛ تصمیم هرکدام به خواندنِ ردیفی وابسته بود که دیگری تغییرش داد. در PostgreSQL Serializable، این رقابت باید با مدیریتِ خطای serialization و تکرارِ کل تصمیم پوشش داده شود.	在這個模式中，沒有人覆寫對方寫入的值；問題在於，各自的決定都依賴自己讀到、而對方更改了的那一列。在 PostgreSQL Serializable 中，必須處理 serialization 錯誤並重試整個決定，才能應付這種競爭。
+<b>نتیجه و دلیل:</b> پس count نهایی صفره — قانون شکست! اسمش write skew ـه. Serializable با retry یا قفل روی منبع مشترک قانون جلوش رو می‌گیره.	<b>這說明了什麼：</b>最後的 count 是零，違反了規則！這就叫寫入偏斜。Serializable 加上重試，或鎖定規則的共同資源，就能防止。
+Meet <b>write skew</b>: not dirty write, not lost update — two transactions, two different objects. Sharpest definition: a <b>lost update wearing a costume</b> — decided on stale data whose premise expired before the ink dried.	這就是<b>寫入偏斜</b>：不是髒寫，也不是更新遺失；兩筆交易更改了兩個不同的物件。最精準的定義：<b>更新遺失的一般化形式</b>，也就是依過時的資料做決定，而決定的前提在寫入之前就已失效。
+Diagram 2 · Sequence — write skew: two doctors, zero on call	圖 2 · 循序圖：寫入偏斜，兩位醫師，零人值班
+Four columns on stage (<span1>Tx: Aaliyah</span>, <span2>Tx: Bryce</span>, a snapshot-isolated <span3>Database</span>, the <span4>Invariant</span> judge) and three acts: <span5>Both read the premise</span>, <span6>Both act on the premise</span>, <span7>Both commit — the invariant breaks</span>. Act one: both chant <span8>SELECT doctors on call</span>, both see “2 doctors” — each from its private snapshot.	共有四欄（<span1>Tx: Aaliyah</span>、<span2>Tx: Bryce</span>、使用快照隔離的 <span3>Database</span>，以及負責判定的 <span4>Invariant</span>）和三幕：<span5>Both read the premise</span>、<span6>Both act on the premise</span>、<span7>Both commit — the invariant breaks</span>。第一幕：兩者都送出 <span8>SELECT doctors on call</span>，都看到「2 位醫師」，各自來自自己的快照。
+Act two: each scribbles only its own row (<span1>UPDATE Aaliyah/Bryce set on_call = false</span>); no dirty write, no lock in sight. Act three: both <span2>COMMIT</span> (<span3>locks only Aaliyah's row</span>, <span4>no conflict detected here</span>) and the dashed <span5>0 doctors on call</span> arrow stabs the Invariant. Moral: write skew nests in decision logic, not in a row’s value — object locks shrug, lost-update radar misses; only serializability catches it. Golden rule of this act.	第二幕：各自只更改自己的列（<span1>UPDATE Aaliyah/Bryce set on_call = false</span>）；沒有髒寫，也沒有鎖的衝突。第三幕：兩者都 <span2>COMMIT</span>（<span3>locks only Aaliyah's row</span>、<span4>no conflict detected here</span>），虛線的 <span5>0 doctors on call</span> 箭頭打破了 Invariant。重點：寫入偏斜藏在決策邏輯中，而不是某一列的值；物件鎖擋不住，更新遺失的偵測也看不到，只有可序列化能抓到它。
+Almost every write-skew example follows a three-step pattern:	幾乎所有寫入偏斜的例子都遵循三步驟的模式：
+مثال فنی: رزروِ بازه‌ای که هنوز ردیف ندارد	範例：預訂還沒有任何列的時段
+<b>وضعیت اولیه:</b> فرض کن برای اتاق ۷ و بازهٔ <code1>[10:00,11:00)</code> هیچ رزروی نیست. سالن خالیه.	<b>情境：</b>假設 7 號會議室在 <code1>[10:00,11:00)</code> 沒有任何預訂。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا T1 و T2 هر دو کوئری هم‌پوشانی رو خالی می‌بینن و هرکدوم یه ردیف تازه درج می‌کنن. <code1>FOR UPDATE</code> روی نتیجهٔ خالی چیزی برای قفل نداره — هوا رو که نمی‌شه قفل کرد!	<b>逐步說明：</b>T1 和 T2 的重疊查詢都是空的，於是各新增一列。對空的結果執行 <code1>FOR UPDATE</code>，沒有任何東西可以鎖！
+برای دو تا بازهٔ نیمه‌باز، شرط هم‌پوشانی اینه:	兩個半開區間重疊的條件是：
+اگر نتیجه خالی باشد، این دستور هیچ ردیف رزروی را قفل نمی‌کند. یک راهِ مشخص در Read Committed این است که همهٔ مسیرهای رزرو، پیش از این query ردیفِ موجودِ اتاق ۷ در جدولِ اتاق‌ها را قفل کنند و تا درج و commit نگه دارند؛ یا قیدِ معتبرِ جلوگیری از overlap و روش مناسبِ isolation طراحی شود.	如果結果是空的，這個陳述式不會鎖住任何預訂的列。在 Read Committed 中，一種明確的做法是：所有預訂路徑在執行這個查詢之前，都先鎖住會議室資料表中既有的 7 號那一列，並持有到新增並提交為止；或設計有效的約束來防止重疊，並搭配適當的隔離方式。
+<b>نتیجه و دلیل:</b> پس قید exclusion برای overlap، یا Serializable، یا قفل روی ردیف مشترک اتاق لازمه. unique ساده روی ساعت شروع همهٔ هم‌پوشانی‌ها رو نمی‌گیره.	<b>這說明了什麼：</b>需要防止重疊的 exclusion 約束、Serializable，或鎖住共同的會議室那一列。只對開始時間設 unique，無法擋住所有重疊。
+Step one, the bouncer <code>SELECT</code>: requirement holding? (two doctors on call? room free in this slot? chess square empty? username taken? funds enough?).	第一步，負責把關的 <code>SELECT</code>：條件成立嗎？（有兩位醫師值班？這個時段會議室空著？棋盤的格子是空的？使用者名稱還沒被用？餘額足夠？）
+App verdict: go or no-go.	應用程式決定：繼續或放棄。
+Go? Then write (INSERT/UPDATE/DELETE) and commit. Three beats, every time.	繼續？就寫入（INSERT/UPDATE/DELETE）並提交。每次都是這三步。
+But that same write murders step 2’s premise: rerun the SELECT, different answer. One transaction’s ink smudging another’s search? That’s a <b>phantom</b> — the wandering ghost. Snapshot isolation exorcises phantoms from read-only queries — but writing transactions stay haunted.	但這次寫入同時破壞了第 2 步的前提：重新執行 SELECT，答案就不同了。一筆交易的寫入改變了另一筆的搜尋結果，就叫<b>幻讀</b>。快照隔離能防止唯讀查詢中的幻讀，但會寫入的交易仍然受影響。
+Sneaky bit: the doctors’ changed row came back in the SELECT — so <code>SELECT ... FOR UPDATE</code> had something to grab. But the other tales check an <i>absence</i>, and the write <i>invents</i> the rule-breaking row; SELECT returns thin air, FOR UPDATE grips thin air! Can’t lock the sky.	微妙之處在於：醫師例子中更改的列，本來就在 SELECT 的結果裡，所以 <code>SELECT ... FOR UPDATE</code> 有東西可以鎖。但其他例子檢查的是<i>不存在</i>，而寫入則<i>建立</i>了違反規則的列；SELECT 沒有傳回任何列，FOR UPDATE 也就沒有任何東西可以鎖！
+Diagram 3 · Workflow — choosing a guard against race conditions	圖 3 · 流程圖：選擇競爭條件的防護方式
+Top row: the <span1>Decision</span> trail; below, three bodyguards (<span2>Atomic Operations</span>, <span3>Explicit Locking</span>, <span4>Detect and Retry</span>). Start at <span5>Race Condition Found</span>: gate one, <span6>Expressible as Atomic Op?</span> — yes hires <span7>Atomic Write or CAS</span> (VIP option); no knocks on gate two, <span8>Rows Known in Advance?</span> — yes hires <span9>Explicit Locking</span> with <span10>SELECT ... FOR UPDATE</span> (mind the deadlocks).	最上面一排是 <span1>Decision</span> 路徑，下面是三種防護（<span2>Atomic Operations</span>、<span3>Explicit Locking</span>、<span4>Detect and Retry</span>）。從 <span5>Race Condition Found</span> 開始：第一關 <span6>Expressible as Atomic Op?</span>，yes 就用 <span7>Atomic Write or CAS</span>（最佳選項）；no 則到第二關 <span8>Rows Known in Advance?</span>，yes 就用 <span9>Explicit Locking</span> 搭配 <span10>SELECT ... FOR UPDATE</span>（小心死結）。
+No row to leash (hello, phantom)? Gate three: <span1>Conflict Auto-Detected?</span> — database aborts losers itself? Hire <span2>Detect and Retry</span>; otherwise, terminus: <span3>Serializable Isolation</span>, stamped <span4>materialize conflicts last</span>. Climb from the cheapest guard upward; the pink card growls: materialize conflicts dead last.	沒有列可以鎖（幻讀）？第三關：<span1>Conflict Auto-Detected?</span>，資料庫會自己中止衝突的交易嗎？會的話就用 <span2>Detect and Retry</span>；否則就到終點：<span3>Serializable Isolation</span>，標記為 <span4>materialize conflicts last</span>。從最便宜的防護開始往上選；粉紅色卡片警告：具體化衝突永遠是最後的手段。
+materializing conflicts — the last resort	具體化衝突：最後的手段
+Phantom’s complaint is “ain’t nothin’ to lock”? Then <b>build</b> something lockable: a “room × 15-minute slot” table, pre-stuffed for six months. Booking grabs its row with <code>SELECT ... FOR UPDATE</code>, then writes the booking. The table knows nothing about bookings — pure padlocks. Ugly? Sure. Works? Yup. But it leaks concurrency plumbing into your data model — mops belong in closets.	幻讀的問題是「沒有東西可以鎖」？那就<b>建立</b>可以鎖的東西：一張「會議室 × 15 分鐘時段」的資料表，預先填入六個月的資料。預訂時先用 <code>SELECT ... FOR UPDATE</code> 鎖住對應的列，再寫入預訂。這張表不含任何預訂資訊，純粹是一組鎖。不優雅？的確。有用？有。但它讓並行控制的機制滲入你的資料模型。
+Anomaly-by-isolation matrix (Table 8-1)	異常與隔離層級對照表（表 8-1）
+Every anomaly so far, one table — the chapter’s most-quoted interview cheat sheet:	把目前為止的所有異常放在一張表裡，這是本章面試時最常引用的速查表：
+Isolation level	隔離層級
+Dirty reads	髒讀
+Read skew	讀取偏斜
+Phantom reads	幻讀
+Lost updates	更新遺失
+Write skew	寫入偏斜
+Read uncommitted	讀取未提交
+✗ possible	✗ 可能發生
+Read committed	讀取已提交
+✓ prevented	✓ 已防止
+Snapshot isolation	快照隔離
+? depends	? 視情況而定
+Serializable	可序列化
+Reading notes: <b>dirty writes</b> aren't in the table because nearly every implementation (with row locks) prevents them; the lost-updates column carries “?” because some snapshot-isolation implementations (PostgreSQL) detect them and others (MySQL/InnoDB) don't; and write skew is closed only by genuine serializability.	閱讀說明：表中沒有<b>髒寫</b>，因為幾乎所有實作都（用列鎖）防止；更新遺失那一欄是「?」，因為有些快照隔離的實作（PostgreSQL）會偵測，有些（MySQL/InnoDB）不會；寫入偏斜則只有真正的可序列化能防止。
+One-line definitions (end-of-chapter recap)	一行定義（章末複習）
+<b>Dirty reads:</b> another client reads a not-yet-committed write — read committed and above stop them.	<b>髒讀：</b>另一個用戶端讀到尚未提交的寫入；讀取已提交和更高的層級會防止。
+<b>Dirty writes:</b> another client overwrites a not-yet-committed write — nearly everyone stops them.	<b>髒寫：</b>另一個用戶端覆寫尚未提交的寫入；幾乎所有實作都會防止。
+<b>Read skew:</b> a client sees parts of the database at different moments (a nonrepeatable read) — cure: snapshot isolation with MVCC.	<b>讀取偏斜：</b>用戶端看到資料庫不同部分在不同時刻的狀態（不可重複讀取）；解法是用 MVCC 的快照隔離。
+<b>Phantom reads:</b> another's write changes a transaction's search result — snapshot isolation stops its read-only version; phantoms in write skew need index-range locks and the like.	<b>幻讀：</b>別人的寫入改變了某筆交易的搜尋結果；快照隔離能防止唯讀的情況，寫入偏斜中的幻讀則需要索引範圍鎖之類的機制。
+<b>Lost updates:</b> two clients read-modify-write concurrently and one covers the other's change — some snapshot isolations stop it themselves, others need <code>SELECT FOR UPDATE</code>.	<b>更新遺失：</b>兩個用戶端並行地 read-modify-write，其中一個蓋掉另一個的變更；有些快照隔離會自行防止，其他則需要 <code>SELECT FOR UPDATE</code>。
+<b>Write skew:</b> a transaction decides on what it read and writes, but the decision's premise is void by write time — only serializability stops it.	<b>寫入偏斜：</b>交易依讀到的內容做決定並寫入，但寫入時決定的前提已經失效；只有可序列化能防止。
+Two buyers, one last seat	兩位買家，最後一個座位
+Serializability and three implementations	可序列化與三種實作
+The mess we’re in, friend: isolation levels are slippery and inconsistent, proving your code safe at one is genuinely hard, and no tool hunts races for you (testing them is a coin toss). Since the 1970s researchers have had one clean answer: <b>serializable isolation</b> — the ending always matches a lonely serial run, every race stopped cold. So why isn’t everyone on it? One word: cost. Three techniques split the bill today.	目前的困境是：隔離層級難以理解，各家又不一致；要證明程式碼在某個層級下安全非常困難，也沒有工具能替你找出競爭條件（測試則要看運氣）。自 1970 年代以來，研究者一直有一個乾淨的答案：<b>可序列化隔離</b>；結果永遠等同於循序執行，所有競爭條件都不會發生。那為什麼不是人人都用？因為成本。今天有三種技術可以實作它。
+مثال فنی: نتیجهٔ معادل اجرای یکی‌یکی	範例：結果等同於逐一執行
+<b>وضعیت اولیه:</b> فرض کن موجودی فقط ۱ واحد ـه؛ دو تراکنش هرکدوم می‌خوان «اگه موجودی مثبته، یه سفارش بساز».	<b>情境：</b>假設庫存只有 1 個；兩筆交易都想要「如果庫存大於零，就建立一筆訂單」。
+<b>اجرای مرحله‌به‌مرحله:</b> توی اجرای serial، اولی موجودی رو صفر می‌کنه و دومی دیگه سفارش نمی‌سازه. نتیجهٔ concurrent ـی serializable هم باید با یه ترتیب serial جور باشه.	<b>逐步說明：</b>循序執行時，第一筆把庫存變成零，第二筆就不會再建立訂單。可序列化的並行執行，結果也必須符合某種循序的順序。
+<b>نتیجه و دلیل:</b> پس دو سفارش موفق با موجودی منفی معادل هیچ ترتیب serial نیست. ممکنه یکیش abort بشه و از اول retry بشه — ناراحت نشو، طبیعیه.	<b>這說明了什麼：</b>兩筆都成功而庫存變成負數，不等同於任何循序的順序。其中一筆可能遭到中止並從頭重試，這很正常。
+Diagram 4 · Architecture — three roads to serializability	圖 4 · 架構圖：通往可序列化的三條路
+From <span1>OLTP Workload</span> (short, snappy transactions) three arrows sprint to three boxes: <span2>run one at a time</span> to <span3>Serial Execution</span> (e.g. VoltDB, Redis), <span4>lock before access</span> to <span5>Two-Phase Locking</span> (e.g. MySQL, SQL Server), and <span6>proceed, check at commit</span> to <span7>Serializable Snapshot</span> (e.g. PostgreSQL, CockroachDB) — all three framed together: “full serializability, all three; only the bill differs” — three roads, one town.	從 <span1>OLTP Workload</span>（簡短快速的交易）有三支箭頭到三個方塊：<span2>run one at a time</span> 到 <span3>Serial Execution</span>（例如 VoltDB、Redis）、<span4>lock before access</span> 到 <span5>Two-Phase Locking</span>（例如 MySQL、SQL Server），以及 <span6>proceed, check at commit</span> 到 <span7>Serializable Snapshot</span>（例如 PostgreSQL、CockroachDB）。三者放在同一個外框：都是完整的可序列化，只是代價不同。
+Right column, three price tags: <span1>Single-Core Ceiling</span> (one slowpoke stalls the parade), <span2>Waits and Deadlocks</span> (jittery latency under fire), <span3>Aborts Under Contention</span> (sunny retries). Moral: all roads reach Rome; you only pick your pain.	右欄是三種代價：<span1>Single-Core Ceiling</span>（一筆緩慢的交易擋住全部）、<span2>Waits and Deadlocks</span>（高負載時延遲不穩定）、<span3>Aborts Under Contention</span>（樂觀執行，需要重試）。重點：三條路都到得了，你只是在選擇付出哪種代價。
+Simplest concurrency cure ever: delete concurrency. One transaction, one thread — nothing to detect, serializable by definition. Crackpot idea until the 2000s, when two things changed: RAM got cheap (the whole hot dataset fits upstairs) and OLTP transactions got tiny. Long analytical reads? Read-only anyway — let them picnic outside the serial loop on a snapshot.	最簡單的並行解法：取消並行。一個執行緒，一次一筆交易；沒有衝突需要偵測，依定義就是可序列化。在 2000 年代之前這聽起來很荒謬，後來有兩件事改變了：RAM 變便宜（整個常用的資料集都放得進記憶體），而 OLTP 交易通常很短。至於長時間的分析讀取，反正是唯讀的，可以在循序執行的迴圈之外用快照進行。
+مثال فنی: کار کوتاه روی مسیر سریالی	範例：在循序路徑上的短工作
+<b>وضعیت اولیه:</b> فرض کن procedure رزرو موجودی رو چک می‌کنه، کم می‌کنه و سفارش رو ثبت می‌کنه. سریع و تمیز.	<b>情境：</b>假設預訂的程序會檢查庫存、扣減並記錄訂單。
+<b>اجرای مرحله‌به‌مرحله:</b> اجراش مثلاً ۲ میلی‌ثانیه‌ست. حالا اگه وسطش ۳۰ ثانیه منتظر ورودی کاربر بمونی، نوبت بقیه هم وایمیسته — صف قفل می‌شه.	<b>逐步說明：</b>執行時間例如 2 毫秒。但如果中途花 30 秒等待使用者輸入，其他人也要跟著等，整個佇列就停住了。
+<b>نتیجه و دلیل:</b> پس اجرای سریالی تراکنش کوتاه و دادهٔ دردسترس می‌خواد. فرم یا RPC کند رو نبر توی حلقهٔ اصلی — این قانون طلاییه.	<b>這說明了什麼：</b>循序執行需要短的交易和隨手可得的資料。不要把表單或緩慢的 RPC 放進主迴圈，這是黃金法則。
+But chatty interactive transactions (ask, listen, ask again…) burn their hours on network small-talk; one-at-a-time turns throughput to mush. So these systems ban multi-statement chatter: one statement per transaction, or the whole thing pre-packed as a <b>stored procedure</b>. With everything in RAM and zero I/O naps, one lonely thread sustains glorious throughput.	但一來一往的互動式交易（送出、等待、再送出……）大部分時間都花在網路上；一次只執行一筆時，吞吐量就會非常差。所以這些系統禁止多陳述式的互動：每筆交易只有一個陳述式，或把整筆交易事先包成<b>預存程序</b>。當所有資料都在 RAM 中，又不必等待 I/O，單一執行緒就能達到很高的吞吐量。
+Stored procedures: notorious past. Vendor-locked tongues (PL/SQL, T-SQL, PL/pgSQL) aged like milk, and babysitting them (debug, version, test, watch) hurts — one rogue procedure floors the shared DB. Modern ones speak human languages: VoltDB Java/Groovy, Datomic Java/Clojure, Redis Lua, MongoDB JavaScript. VoltDB even replicates by replaying <i>the same procedure</i> everywhere (state machine replication) — so procedures must be deterministic, or replicas freestyle.	預存程序過去名聲不佳：各家廠商的語言（PL/SQL、T-SQL、PL/pgSQL）老舊，管理也很辛苦（除錯、版本控制、測試、監控），而一個寫得不好的程序會拖垮共用的資料庫。現代的系統使用通用語言：VoltDB 用 Java/Groovy、Datomic 用 Java/Clojure、Redis 用 Lua、MongoDB 用 JavaScript。VoltDB 甚至以在各處重播<i>同一個程序</i>來複寫（狀態機複寫），所以程序必須是確定性的，否則複本會產生分歧。
+Scaling out? Shard it (Chapter 7): one shard per transaction = one thread per shard, throughput climbing with cores like stairs. Cross-shard deals demand lockstep marching — sloow (VoltDB squeezes ~1000 multi-shard writes/second, eons below single-shard). Bottom line, three house rules: tiny fast transactions, hot data in RAM, writes fitting one core — or shardable with zero cross-talk.	要擴展？就分片（第 7 章）：每筆交易只涉及一個分片 = 每個分片一個執行緒，吞吐量隨核心數成長。跨分片的交易必須在所有分片上同步執行，非常慢（VoltDB 約每秒 1000 次跨分片寫入，遠低於單一分片）。總結三條規則：交易要短而快、常用的資料要在 RAM 中、寫入量要能由一個核心處理，或能分片而不需要跨分片協調。
+مثال فنی: قفلِ ردیفِ مشترک	範例：鎖定共同的列
+<b>وضعیت اولیه:</b> فرض کن T1 روی ردیف اتاق ۷ قفل می‌گیره، overlap رو بررسی می‌کنه و رزرو رو درج می‌کنه.	<b>情境：</b>假設 T1 鎖住 7 號會議室那一列，檢查是否重疊，再新增預訂。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا T2 قبل از بررسی همون اتاق منتظر همون قفل می‌مونه. بعد از پایان T1، با وضعیت تازه بررسی می‌کنه.	<b>逐步說明：</b>現在 T2 在檢查同一間會議室之前，必須等待同一把鎖。T1 結束之後，它再依新的狀態檢查。
+<b>نتیجه و دلیل:</b> پس قفل باید منبع مشترک تصمیم رو پوشش بده. قفل روی دو ردیف جدا قانون مشترک رو خودکار نگه نمی‌داره — قفل اشتباه مثل قفل نزدنه.	<b>這說明了什麼：</b>鎖必須涵蓋決定所依據的共同資源。鎖住兩個不同的列，不會自動維持共同的規則；鎖錯地方，就和沒有鎖一樣。
+How it works: <b>shared</b> locks for readers (the more the merrier), <b>exclusive</b> for writers (room, please). Shared upgrades to exclusive on demand. “Two phases”: <b>growth</b> (grabbing locks mid-run), <b>shrinkage</b> (dropping everything at checkout) — past the first drop, hands off new locks. Deadlock (two parties staring each other down)? The database plays referee and aborts one so the game resumes.	運作方式：讀取者使用<b>共享</b>鎖（可以同時很多個），寫入者使用<b>獨占</b>鎖。需要時可以從共享升級為獨占。「兩階段」是指：<b>成長</b>（執行途中取得鎖）和<b>收縮</b>（結束時全部釋放）；一旦釋放第一把鎖，就不能再取得新的。發生死結（兩者互相等待）時，資料庫會偵測並中止其中一筆，讓另一筆繼續。
+2PL’s bill is performance — and not just lock spare-change: <b>throttled concurrency</b> costs more. One transaction reading a whole table (backup, analytics, health check) grabs the whole table’s shared lock: first it queues behind flying writes, then every writer freezes till its read ends — shop closed for writes, sorry. Latency jitters, deadlocks (serializable especially) party hard, each billed in retry-and-redo coin.	2PL 的代價是效能，而且不只是鎖本身的開銷，更大的代價是<b>並行程度降低</b>。讀取整張資料表的交易（備份、分析、完整性檢查）會取得整張表的共享鎖：它要先等待進行中的寫入者，接著所有寫入者都得停下，直到它讀完，等於這段時間無法寫入。延遲不穩定，死結也很常見（尤其在可序列化層級），每次都要重試並重做工作。
+Phantom-busters, two of them: <b>predicate locks</b> (a mind-lock on everything matching the search — including ghosts not yet born; but matching minds is slow) and the street-smart version, <b>index-range locking</b> (next-key locking): a shared lock on the index slice covering the condition. Approximation sometimes over-locks, but pennies in overhead. No fitting index? Whole-table lock it is — plan B.	處理幻讀有兩種方法：<b>述詞鎖</b>（鎖住符合搜尋條件的一切，包括還不存在的列；但比對條件很慢），以及實用的版本<b>索引範圍鎖</b>（next-key locking）：對涵蓋該條件的索引範圍加上共享鎖。這種近似有時會多鎖一些，但開銷很低。沒有合適的索引？就退而鎖住整張表。
+Must serializability and speed be enemies? Turns out, no: <b>SSI</b> (2008 vintage) serves full serializability for a small cover charge over snapshot isolation. SSI is the <b>optimist</b>: stroll through unblocked, get graded at commit; flunk serializability, get aborted. (2PL is the pessimist: freeze at every shadow.)	可序列化和速度一定互相衝突嗎？不一定：<b>SSI</b>（2008 年提出）以比快照隔離略高的成本，提供完整的可序列化。SSI 是<b>樂觀</b>的：交易不受阻擋地執行，提交時才檢查；不符合可序列化就中止。（2PL 是悲觀的：只要可能有問題就先等待。）
+مثال فنی: SSI کدام وابستگی را می‌بیند؟	範例：SSI 看到哪些相依關係？
+<b>وضعیت اولیه:</b> فرض کن T1 خونده که B کشیکه و T2 خونده که A کشیکه.	<b>情境：</b>假設 T1 讀到 B 在值班，T2 讀到 A 在值班。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا T1 ،A رو از کشیک حذف می‌کنه و T2 ،B رو. SSI وابستگی‌های read-write رو دنبال می‌کنه و توی الگوی خطرناک ممکنه یکیشون رو abort کنه.	<b>逐步說明：</b>現在 T1 把 A 移出值班，T2 把 B 移出值班。SSI 追蹤讀寫之間的相依關係，遇到危險的模式就可能中止其中一筆。
+<b>نتیجه و دلیل:</b> پس خواندن از snapshot ادامه داره، ولی برنامه باید serialization failure و retry کل تراکنش رو مدیریت کنه. SSI قفل مسدودکننده نیست — abort داره، غافلگیر نشو.	<b>這說明了什麼：</b>從快照讀取仍可繼續，但應用程式必須處理 serialization failure，並重試整筆交易。SSI 不使用阻擋的鎖，而是以中止處理衝突。
+SSI rides on snapshot isolation, tracking two beefs. First, <b>stale MVCC reads</b>: you ghosted another’s write through visibility rules and it committed before you did? You reasoned on stale premises — abort, friend. Why not abort on the spot? Maybe you’re read-only (write skew impossible) or their write is still flying — patience keeps marathon reads safe.	SSI 建立在快照隔離之上，追蹤兩種衝突。第一種是<b>過時的 MVCC 讀取</b>：你因可見性規則忽略了別人的寫入，而它在你提交之前就提交了？你依據的前提已經過時，必須中止。為什麼不立刻中止？因為你可能只是唯讀（不可能造成寫入偏斜），或對方的寫入可能還沒提交；等到提交時再判斷，才能避免不必要地中止長時間的讀取。
+Second, <b>writes crashing earlier reads’ party</b>: same spirit as index-range locks, minus the bouncer — it logs who read what. A write lands in that zone? No lock — a tripwire snaps, readers learn their view went stale. Last one to commit with a proven beef against a committed sibling gets aborted. Latecomer loses.	第二種是<b>影響先前讀取的寫入</b>：和索引範圍鎖的精神相同，但不阻擋；它記錄誰讀了什麼。有寫入落在那個範圍時，並不加鎖，只是通知讀取者：你的資料可能已經過時。兩筆互相衝突的交易中，較晚提交的那筆會遭到中止。
+Serial execution	循序執行
+2PL	2PL
+SSI	SSI
+Concurrency? Deleted. (one thread)	取消並行（單一執行緒）
+Pessimist: shared/exclusive locks	悲觀：共享／獨占鎖
+Optimist: graded at commit	樂觀：提交時才檢查
+Blocking	阻擋
+Queueing behind one thread	在單一執行緒後面排隊
+Readers, writers: mutual lockdown	讀取者和寫入者互相阻擋
+Zero lockdown. Freedom.	完全不阻擋
+Phantoms	幻讀
+None — it’s serial, duh	沒有；因為是循序的
+Predicate or index-range locks — old school	述詞鎖或索引範圍鎖
+Read/write beef tracking — new school	追蹤讀寫之間的衝突
+Biggest weakness	最大的弱點
+One-core roof; one slowpoke stalls the parade	單一核心的上限；一筆緩慢的交易擋住全部
+Jittery latency, deadlocks, frozen writes	延遲不穩定、死結、寫入停滯
+Aborts when crowded; paperwork overhead	競爭激烈時大量中止；追蹤的開銷
+VoltDB, Datomic, Redis	VoltDB、Datomic、Redis
+MySQL/InnoDB, SQL Server (serializable tier) — the elders	MySQL/InnoDB、SQL Server（serializable 層級）
+PostgreSQL, CockroachDB, Hekaton, HyPer — the new kids	PostgreSQL、CockroachDB、Hekaton、HyPer
+<b>One caveat:</b> FoundationDB also validates optimistically at commit, but it enforces serializability with read/write conflict ranges, not SSI — both judge at commit, but the algorithm is not the same.	<b>一項提醒：</b>FoundationDB 同樣在提交時做樂觀驗證，但它用讀寫衝突範圍來實現可序列化，而不是 SSI；兩者都在提交時判斷，演算法卻不同。
+Distributed transactions and 2PC	分散式交易與 2PC
+Single box? The engine handles atomicity solo: first ink the data durable (usually the WAL), then append the commit record. Crash mid-way? Read the log on wake-up: commit record there = committed, missing = rolled back. The whole decision is one disk write finishing. Easy life.	單一機器？儲存引擎自己就能處理原子性：先讓資料持久化（通常寫入 WAL），再附加提交紀錄。中途當機？重新啟動時讀取日誌：有提交紀錄 = 已提交，沒有 = 復原。整個決定就取決於一次磁碟寫入是否完成。
+مثال فنی: 2PC روی دو منبع	範例：跨兩個資源的 2PC
+<b>وضعیت اولیه:</b> فرض کن ثبت رزرو توی پایگاه A و کم کردن ظرفیت توی پایگاه B باید یه تصمیم مشترک داشته باشن. یا هر دو یا هیچ‌کدوم.	<b>情境：</b>假設在資料庫 A 記錄預訂，和在資料庫 B 減少名額，必須有共同的決定：兩者都做，或都不做。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا coordinator از هر دو prepare می‌خواد. بعد از رأی مثبت همه، تصمیم commit رو پایدار می‌کنه و می‌فرسته. رأی منفی قبل از تصمیم نهایی یعنی abort.	<b>逐步說明：</b>協調者要求兩者 prepare。全部投下贊成票後，它把提交的決定持久化並送出。在最終決定之前有反對票，就代表中止。
+<b>نتیجه و دلیل:</b> پس هیچ participant نمی‌تونه با timeout سر خود تصمیم بگیره. شرطش اینه که منابع واقعاً از پروتکل پشتیبانی کنن — روی کاغذ نه، توی عمل.	<b>這說明了什麼：</b>任何參與者都不能因為逾時就自行決定。前提是這些資源真的支援這個協定，不只是紙上說說。
+That same shop shrank the problem instead of solving it with a distributed protocol: reservations and the ledger moved into one database, turning the claim into a single local transaction — all or nothing. The interview line: before reaching for 2PC, ask whether the transaction boundary can be redrawn around one database.	前面那家商店並沒有用分散式協定解決問題，而是把問題縮小：把保留和帳本移到同一個資料庫，讓 claim 變成一筆本地交易，全有或全無。面試時可以說：在動用 2PC 之前，先問能不能重新劃定交易邊界，讓它落在一個資料庫裡。
+Spread across nodes (shards here, a global index over there)? “You commit yourself, okay?” doesn’t fly: node A trips on a constraint, node B’s mail gets lost, node C dies before inking commit. Half commit, half abort = divorced forever; data read elsewhere can never be un-read. That’s <b>atomic commitment</b>: everybody jumps, or nobody does.	分散在好幾個節點時（這裡有分片，那裡有全域索引），只說「你們各自提交」是不行的：節點 A 違反約束、送往節點 B 的訊息遺失、節點 C 在寫入提交紀錄之前當機。一半提交、一半中止，就永遠不一致了；而已經有人讀過的資料，無法再收回。這就是<b>原子提交</b>：全部提交，或全部不提交。
+Diagram 5 · Sequence — two-phase commit: promises, the commit point and in-doubt	圖 5 · 循序圖：兩階段提交，承諾、提交點與存疑
+Teacher narration of Diagram 5	圖 5 的老師旁白
+Four columns on stage (<span1>Application</span>, <span2>Coordinator</span>, two <span3>Database</span> players) and three acts: <span4>Phase 1 — prepare and vote</span>, <span5>The commit point</span>, <span6>Phase 2 — commit, crash, in doubt</span>. Act one: coordinator fires two <span7>PREPARE — can you commit?</span> arrows, collects two <span8>YES — I promise to commit</span> vows; footnote in red: <span9>data written to disk; the right to abort is waived</span> — promised means the abort card is torn up.	共有四欄（<span1>Application</span>、<span2>Coordinator</span>，以及兩個 <span3>Database</span> 參與者）和三幕：<span4>Phase 1 — prepare and vote</span>、<span5>The commit point</span>、<span6>Phase 2 — commit, crash, in doubt</span>。第一幕：協調者送出兩支 <span7>PREPARE — can you commit?</span> 箭頭，收到兩個 <span8>YES — I promise to commit</span> 承諾；紅色註記寫著 <span9>data written to disk; the right to abort is waived</span>，意思是答應之後就放棄了中止的權利。
+Middle act, the commit point: the verdict gets inked in the coordinator’s own log FIRST (<span1>the decision is written to the log first — the commit point</span>), then shouted out. Act three, tragedy: coordinator dies before <span2>COMMIT — phase 2</span> reaches Database 1, which keeps asking <span3>what was the decision?</span>, stuck in <span4>no reply — db1 stays in doubt and holds its locks</span>. Moral: 2PC burns two bridges — the yes vote, the coordinator’s verdict — and past them, only the coordinator’s resurrection plus its log leads home.	中間那一幕是提交點：決定要先寫進協調者自己的日誌（<span1>the decision is written to the log first — the commit point</span>），才對外宣布。第三幕是問題所在：協調者在 <span2>COMMIT — phase 2</span> 送達 Database 1 之前死亡；Database 1 不斷詢問 <span3>what was the decision?</span>，卻停在 <span4>no reply — db1 stays in doubt and holds its locks</span>。重點：2PC 有兩個無法回頭的點，參與者的 yes 投票，以及協調者的決定；過了之後，就只能等協調者復原並讀取日誌。
+2PC is a <b>blocking</b> protocol, full stop: after voting yes, a participant just… waits. Timeout? Useless — Database 1 going rogue-abort while Database 2 committed means divorce; rogue-commit, same story. And while doubting, those <b>locks stay gripped</b>: coordinator napping twenty minutes = nobody touches that data for twenty minutes. Coordinator’s log fully vaporized? Locks forever — restarts can’t help, because 2PC law says in-doubt locks outlive reboots. Only exit left: a sysadmin’s trembling hand.	2PC 是<b>阻塞式</b>協定：投下 yes 之後，參與者只能等待。逾時沒有用：Database 1 如果自行中止，而 Database 2 已經提交，就不一致了；自行提交也一樣危險。而且在存疑期間，<b>鎖會一直持有</b>：協調者停擺二十分鐘，這些資料就二十分鐘沒有人能碰。協調者的日誌完全遺失？鎖就永遠不會釋放，重新啟動也沒用，因為依 2PC 的規則，存疑交易的鎖在重新啟動之後仍然存在。唯一的出路是由系統管理員手動處理。
+مثال فنی: Prepared و بی‌خبر از تصمیم	範例：已 prepared，卻不知道決定
+<b>وضعیت اولیه:</b> فرض کن participant A آماده شده و قول داده نتیجهٔ coordinator رو اجرا کنه؛ حالا ارتباط با coordinator قطع می‌شه.	<b>情境：</b>假設參與者 A 已經準備好，並承諾執行協調者的決定；現在它和協調者的連線中斷。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا A قفل‌ها و وضعیت پایدار رو نگه می‌داره تا تصمیم معتبر از یه جا بازیابی بشه. صبر می‌کنه.	<b>逐步說明：</b>A 保留鎖和持久化的狀態，直到能從某處取回有效的決定。它只能等待。
+<b>نتیجه و دلیل:</b> پس timeout نمی‌گه coordinator ـیر commit کرده یا abort. آزاد کردن سرخود قول یعنی شکستن atomic commit — صبر تلخه ولی لازمه.	<b>這說明了什麼：</b>逾時無法告訴你協調者已經提交還是中止。擅自放棄承諾，就破壞了原子提交；等待很痛苦，但有必要。
+heuristic decision — the emergency exit that breaks the guarantee	啟發式決定（heuristic decision）：會破壞保證的緊急出口
+Most XA shops hide an emergency exit: let a participant freelance a commit or abort with no coordinator verdict. “Heuristic” is suit-and-tie for “you’ll probably snap atomicity in half”; break-glass-only stuff, never the daily commute.	大多數的 XA 實作都有緊急出口：讓參與者在沒有協調者決定的情況下，自行提交或中止。這裡的「啟發式」是「很可能破壞原子性」的委婉說法；只能用於緊急狀況，絕不能當成日常做法。
+The happy family instead: <b>internal distributed transactions</b> (everybody runs the same database — CockroachDB, TiDB, Spanner, YugabyteDB, even Kafka) still waltz 2PC, but the coordinator rides consensus (auto-failover), chats with shards directly, shards come replicated, and atomic commit slow-dances with distributed concurrency control (deadlock radar, consistent reads). FoundationDB also runs internal distributed transactions, but its commit is optimistic and built on read/write conflict ranges, not 2PC. Same blood, fewer feuds.	比較成功的是<b>內部的分散式交易</b>（所有節點執行相同的資料庫；CockroachDB、TiDB、Spanner、YugabyteDB，甚至 Kafka）：它們仍使用 2PC，但協調者透過共識複寫（自動容錯移轉）、直接和分片通訊、分片也有複本，而且原子提交和分散式並行控制結合（死結偵測、一致的讀取）。FoundationDB 也有內部的分散式交易，但它的提交是樂觀的，建立在讀寫衝突範圍上，而不是 2PC。
+Distributed transactions’ greatest hit: process each queue message “exactly once” — ack the queue only when the message’s writes commit. Plot twist: skip 2PC entirely; one humble transaction <i>inside</i> the database does it:	分散式交易最常見的用途，是讓佇列中的每則訊息「恰好一次」處理：只有在訊息造成的寫入提交時，才向佇列確認。但其實完全不需要 2PC，資料庫<i>內部</i>的一筆普通交易就能做到：
+مثال فنی: تکرار پیام، یک اثر	範例：訊息重複，作用一次
+<b>وضعیت اولیه:</b> فرض کن پیام <code1>event_id=e7</code> باید موجودی رو یه واحد کم کنه.	<b>情境：</b>假設訊息 <code1>event_id=e7</code> 必須讓庫存減一。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا داخل یه تراکنش، شناسه با قید unique درج می‌شه و موجودی کم می‌شه. تحویل دوبارهٔ e7 به قید unique می‌خوره و کاهش دوباره انجام نمی‌شه.	<b>逐步說明：</b>在一筆交易中，以 unique 約束新增識別碼，並扣減庫存。e7 再次送達時會違反 unique 約束，就不會重複扣減。
+<b>نتیجه و دلیل:</b> پس ثبت شناسه و اثر باید اتمیک باشن. شناسه رو تا پایان افق retry/replay نگه دار؛ اثر بیرونی جدا هم قرارداد خودش رو می‌خواد.	<b>這說明了什麼：</b>記錄識別碼和作用必須是原子的。識別碼要保留到重試／重播的期限結束為止；資料庫之外的作用，則需要自己的契約。
+Every message carries a unique id; keep a guest-book table of processed ids. New delivery? Open a transaction, check the book; name already inked? Ack and bin it.	每則訊息都帶有唯一 ID；用一張資料表記錄已處理的 ID。收到新訊息時，開啟交易並檢查這張表；ID 已經存在？向佇列確認並丟棄。
+Commit landed? NOW ack the queue. Order matters — ack never precedes commit.	提交成功了？現在才向佇列確認。順序很重要：確認絕不能在提交之前。
+Hmm, that delete-early line in the book? Don’t. Keep ids through the whole redelivery window — acking alone never earns an early delete.	書中提到可以早點刪除 ID？不要這樣做。請把 ID 保留到整個重新遞送的期限結束；只因為已經確認，並不足以提早刪除。
+Crash mid-chore? Transaction aborts, message comes back round; attempt two spots the id and just acks. Processing went <b>idempotent</b>: encores cause no extra effects. (Retry barging in before the first attempt even aborts? The unique constraint body-blocks the duplicate.) Kafka Streams rides this exact pattern for exactly-once — battle-tested.	在工作途中當機？交易中止，訊息會重新送達；第二次嘗試看到 ID 時就只做確認。處理因此變成<b>冪等</b>：重複不會造成額外的作用。（如果在第一次嘗試中止之前，重試就已到達？唯一約束會擋住重複。）Kafka Streams 用的正是這個模式來達成恰好一次。
+Distributed-half recap	分散式部分的總結
+Same software everywhere? Distributed transactions can hum. Franken-systems (XA)? Fragile: allergic to coordinator sneezes and app-code stumbles, plus concurrency control gives it side-eye. Lucky break: “exactly once” usually just wants idempotency — leave cross-system atomic commit on the shelf.	所有節點執行相同的軟體？分散式交易可以運作得很好。混合不同的系統（XA）？很脆弱：對協調者的故障和應用程式碼的錯誤都很敏感，和並行控制也配合得不好。幸好，「恰好一次」通常只需要冪等性，不需要跨系統的原子提交。
+Diagram 5 was the text-message thread; this one x-rays each player’s soul — and the whole drama lives in <span1>Prepared</span>. Before it: abort freely, no questions. After it: your deciding vote is spent, now you wait on the coordinator. Surrendered.	圖 5 呈現的是訊息的往來，這張圖則看每個參與者的內部狀態；關鍵全在 <span1>Prepared</span>。在它之前：可以自由中止。在它之後：你已經投下決定性的一票，只能等待協調者。
+مثال فنی: چرخهٔ participant در 2PC	範例：2PC 參與者的生命週期
+<b>وضعیت اولیه:</b> فرض کن participant توی حالت active تغییرها رو موقت نگه داشته.	<b>情境：</b>假設參與者處於 active 狀態，暫時保留著變更。
+<b>اجرای مرحله‌به‌مرحله:</b> حالا بعد prepare موفق، وضعیت prepared رو پایدار می‌کنه. با تصمیم معتبر commit می‌ره به committed و با abort معتبر می‌ره به aborted.	<b>逐步說明：</b>prepare 成功後，它把 prepared 狀態持久化。收到有效的提交決定就到 committed，收到有效的中止就到 aborted。
+<b>نتیجه و دلیل:</b> پس بعد رأی yes، اگه restart شد باید تعهد prepared رو یادش بیاد. مثل تراکنش عادی بی‌تصمیم دورش نندازه — قول، قوله.	<b>這說明了什麼：</b>投下 yes 之後如果重新啟動，它必須記得 prepared 的承諾，不能像未決定的普通交易那樣丟棄。
+Diagram 8 · Lifecycle — participant states in 2PC	圖 8 · 生命週期：2PC 參與者的狀態
+Teacher narration of Diagram 8	圖 8 的老師旁白
+Four lanes, one drama (<span1>Participant</span>, <span2>Waiting on the coordinator</span>, <span3>Coordinator recovery</span>, <span4>Terminal</span>). <span5>Working</span> (abort freely!) takes <span6>PREPARE received</span> to <span7>Prepared</span> (<span8>voted yes</span> — the point of no return, part one). Three doors out: <span9>COMMIT received</span> → Committed, <span10>ABORT received</span> → Aborted, <span11>coordinator crashes</span> → <span12>In Doubt</span> (<span13>locks are still held</span>, obviously).	共有四條泳道（<span1>Participant</span>、<span2>Waiting on the coordinator</span>、<span3>Coordinator recovery</span>、<span4>Terminal</span>）。<span5>Working</span>（可以自由中止）經 <span6>PREPARE received</span> 到 <span7>Prepared</span>（<span8>voted yes</span>，第一個無法回頭的點）。有三個出口：<span9>COMMIT received</span> → Committed、<span10>ABORT received</span> → Aborted，以及 <span11>coordinator crashes</span> → <span12>In Doubt</span>（<span13>locks are still held</span>）。
+Resurrection arc: <span1>coordinator restarts</span> → <span2>Replaying the Log</span>; <span3>commit record found</span> → Committed, <span4>no commit record</span> → Aborted; log itself vaporized? <span5>log lost</span> → <span6>Orphaned In Doubt</span> (<span7>manual decision</span> — a human with coffee decides). Moral: between “yes” and “decided” you can neither advance nor retreat — just wait, locks gripped. Robust designs either make waiting bearable (replicated coordinator) or dodge the whole mess with idempotency. Wait it out or route around.	復原的路徑：<span1>coordinator restarts</span> → <span2>Replaying the Log</span>；<span3>commit record found</span> → Committed，<span4>no commit record</span> → Aborted；日誌本身遺失了？<span5>log lost</span> → <span6>Orphaned In Doubt</span>（<span7>manual decision</span>，由人工決定）。重點：在「yes」和「已決定」之間，既不能前進也不能後退，只能持有鎖並等待。穩健的設計，不是讓等待變得可以忍受（複寫的協調者），就是用冪等性完全避開這個問題。
+Atomic commit of state and event without an outbox table — SeatGeek industry case	不用 outbox 資料表，讓狀態和事件原子提交：SeatGeek 業界案例
+Teacher narration of the SeatGeek case	SeatGeek 案例的老師旁白
+Here's the thing: seven actors sit across the top — <span1>App</span> (with its outbox library), <span2>Registry</span>, <span3>Postgres</span>, <span4>Debezium</span> (isolated Connect on Kubernetes), a custom <span5>SMT</span>, <span6>Kafka</span>, and <span7>Consumer</span>. First <span8>App</span> serializes and validates the event against the <span9>Schema Registry</span> (<span10>serialize + validate event</span> / <span11>schema valid</span>) — no producer can bypass it. Then, inside one database transaction, it updates the business tables (<span12>BEGIN + update business tables</span>) and emits the message with <span13>pg_logical_emit_message(prefix, event)</span>; a single <span14>COMMIT</span> makes both atomic — roll the transaction back and the event never existed. That's why the separate outbox table, its lock contention, and its cleanup job all disappear.	最上面有七個角色：<span1>App</span>（帶有 outbox 函式庫）、<span2>Registry</span>、<span3>Postgres</span>、<span4>Debezium</span>（在 Kubernetes 上獨立執行的 Connect）、自訂的 <span5>SMT</span>、<span6>Kafka</span> 和 <span7>Consumer</span>。首先，<span8>App</span> 序列化事件，並依 <span9>Schema Registry</span> 驗證（<span10>serialize + validate event</span>／<span11>schema valid</span>）；任何生產者都不能繞過。接著，在一筆資料庫交易中，它更新業務資料表（<span12>BEGIN + update business tables</span>），並以 <span13>pg_logical_emit_message(prefix, event)</span> 送出訊息；單一的 <span14>COMMIT</span> 讓兩者成為原子操作；如果交易復原，事件就從未存在。因此不再需要獨立的 outbox 資料表，也沒有它的鎖競爭和清理工作。
+Picture the rest of the flow: <span1>Postgres</span> streams from the <span2>WAL</span> (<span3>logical decoding stream from WAL</span>), <span4>Debezium</span> hands the <span5>MessageValue</span> record to the <span6>SMT</span>, the <span7>SMT</span> reads topic, key, headers, and trace context from the prefix (<span8>route by prefix topic; headers moved</span>) and lands it in <span9>Kafka</span> for the <span10>Consumer</span> (<span11>consume routed records</span>). The punchline: <span12>Debezium</span> advances the replication slot with periodic heartbeat-table writes (<span13>heartbeat UPDATE advances slot</span>), which bounds <span14>WAL</span> disk usage — and if the connector dies, a Kubernetes <span15>livenessProbe</span> script restarts it automatically while retained segments replay from the slot (<span16>replay retained WAL from slot</span>), so delivery is at-least-once. Rule of thumb: atomic publishing is free, but deduplication is the consumer's job.	再看後面的流程：<span1>Postgres</span> 從 <span2>WAL</span> 串流（<span3>logical decoding stream from WAL</span>），<span4>Debezium</span> 把 <span5>MessageValue</span> 紀錄交給 <span6>SMT</span>，<span7>SMT</span> 從 prefix 讀出 topic、鍵、標頭和追蹤資訊（<span8>route by prefix topic; headers moved</span>），送進 <span9>Kafka</span> 給 <span10>Consumer</span>（<span11>consume routed records</span>）。關鍵在於：<span12>Debezium</span> 定期寫入 heartbeat 資料表來推進 replication slot（<span13>heartbeat UPDATE advances slot</span>），藉此限制 <span14>WAL</span> 占用的磁碟；如果連接器死亡，Kubernetes 的 <span15>livenessProbe</span> 指令碼會自動重新啟動它，保留的區段則從 slot 重播（<span16>replay retained WAL from slot</span>），所以遞送是至少一次。經驗法則：原子發布幾乎沒有額外成本，但去重是消費者的工作。
+Source (as reported in the article): <a1>Transactional Outbox Pattern</a> — SeatGeek engineering blog, 2025-02-07.	來源（依文章所述）：<a1>Transactional Outbox Pattern</a>，SeatGeek 工程部落格，2025-02-07。
+The coordinator dies after prepare	協調者在 prepare 之後當機
+Chapter 8 map — transactions at a glance	第 8 章地圖：交易一覽
+Chapter 8 map · transactions at the center, promises, races and fixes on the edges	第 8 章地圖 · 交易在中心，承諾、競爭與解法在四周
+Take the center node (Transactions) and follow the edges: promises on top (ACID, isolation levels, MVCC), threats on the sides (anomalies) with the strong fixes (the three serializability roads), and the distributed world below (atomic commit with 2PC, the in-doubt trap and XA, and the idempotency escape).	從中心節點（Transactions）沿著邊走：上方是承諾（ACID、隔離層級、MVCC），兩側是威脅（異常）和強力的解法（通往可序列化的三條路），下方是分散式的世界（以 2PC 原子提交、存疑的陷阱與 XA，以及冪等性這條出路）。
+The map compresses the chapter into one sentence: the promises on top break under the races on the sides, and the bottom needs either atomic commit or idempotency.	這張地圖把本章濃縮成一句話：上方的承諾，會因兩側的競爭而破裂；下方則需要原子提交或冪等性。
+Transaction	交易
+Grouping several reads/writes into one all-or-nothing logical unit	把好幾個讀寫組成一個全有或全無的邏輯單位
+Shrinks the failure states to think about	減少需要考慮的故障狀態
+ACID	ACID
+Atomicity, Consistency, Isolation, Durability	原子性、一致性、隔離性、持久性
+Mostly a marketing word; details differ per database	多半是行銷用語；細節因資料庫而異
+Atomicity (ACID)	原子性（ACID）
+All or nothing; abort rolls back every write	全有或全無；中止會復原所有寫入
+Better named abortability	更好的名稱是 abortability
+Consistency (ACID)	一致性（ACID）
+Preserving the application's own invariants	維持應用程式自己的不變條件
+Shared app/database duty; don't confuse with other consistencies	應用程式和資料庫共同的責任；不要和其他的一致性混淆
+Isolation	隔離性
+Separating concurrent transactions; classic definition = serializability	讓並行的交易互不干擾；傳統定義 = 可序列化
+Often weaker levels in practice	實務上常是較弱的層級
+Durability	持久性
+Committed data is never lost	已提交的資料絕不遺失
+fsync and WAL or replicas; no absolute guarantee	fsync 和 WAL，或複本；沒有絕對的保證
+BASE	BASE
+Basically Available, Soft state, Eventual consistency	Basically Available、Soft state、Eventual consistency
+Only sane definition: not ACID	唯一合理的定義：不是 ACID
+Multi-Object Transaction	多物件交易
+Several objects (rows/documents) in one transaction	一筆交易中包含好幾個物件（列／文件）
+For foreign keys, denormalization, secondary indexes	用於外鍵、反正規化、次級索引
+Dirty Read	髒讀
+Reading a not-yet-committed write	讀到尚未提交的寫入
+Read committed and above stop it	讀取已提交和更高的層級會防止
+Dirty Write	髒寫
+Overwriting a not-yet-committed write	覆寫尚未提交的寫入
+Nearly everyone stops it (row lock)	幾乎都會防止（列鎖）
+Read Skew	讀取偏斜
+Seeing parts of the database at different moments	看到資料庫不同部分在不同時刻的狀態
+Nonrepeatable read; cure = snapshot isolation	不可重複讀取；解法 = 快照隔離
+Snapshot Isolation	快照隔離
+Each transaction reads the snapshot of its start	每筆交易讀取自己開始時的快照
+Readers never block writers	讀取者絕不擋住寫入者
+MVCC	MVCC
+Keeping several committed versions of each row	每一列保留好幾個已提交的版本
+inserted_by / deleted_by; visibility rules	inserted_by / deleted_by；可見性規則
+Lost Update	更新遺失
+Covering another's write in a read-modify-write cycle	在 read-modify-write 循環中蓋掉別人的寫入
+4 cures: atomic, lock, detect+retry, CAS	4 種解法：原子操作、鎖、偵測+重試、CAS
+Write Skew	寫入偏斜
+Deciding on stale data, writing a different object	依過時的資料做決定，寫入不同的物件
+Generalized lost update; only serializability stops it	更新遺失的一般化；只有可序列化能防止
+Phantom	幻讀
+One transaction's write changes another's search result	一筆交易的寫入改變了另一筆的搜尋結果
+SELECT FOR UPDATE is useless on nonexistent rows	SELECT FOR UPDATE 對不存在的列沒有用
+Materializing Conflicts	具體化衝突
+Building artificial lockable rows for phantoms	為幻讀建立人工的、可以鎖定的列
+Last resort; dirty and error-prone	最後的手段；不優雅又容易出錯
+Serializability	可序列化
+Outcome equals serial execution of the transactions	結果等同於循序執行這些交易
+Strongest isolation; stops every anomaly	最強的隔離；防止所有異常
+Stored Procedure	預存程序
+Delivering the whole transaction code upfront	事先交付整筆交易的程式碼
+Serial single-threaded condition; must be deterministic for SMR	單執行緒循序執行的條件；用於 SMR 時必須是確定性的
+Two-Phase Locking	兩階段鎖定
+Shared/exclusive locks with growth and shrinkage	共享／獨占鎖，分為成長和收縮階段
+2PL ≠ 2PC; deadlocks and unstable latency	2PL ≠ 2PC；死結和不穩定的延遲
+Predicate Lock	述詞鎖
+Locking every object matching a condition — even future ones	鎖住符合條件的所有物件，包括未來的
+Precise but slow	精確但緩慢
+Index-Range Lock	索引範圍鎖
+Cheap approximation of predicate locks on index ranges	在索引範圍上便宜地近似述詞鎖
+Next-key locking; no index → whole-table lock	Next-key locking；沒有索引 → 鎖整張表
+Optimistic: conflict checks at commit time	樂觀：提交時檢查衝突
+PostgreSQL, CockroachDB	PostgreSQL、CockroachDB
+Optimistic CC	樂觀並行控制
+Optimistic reads/writes validated against read/write conflict ranges	樂觀地讀寫，再依讀寫衝突範圍驗證
+FoundationDB; it checks at commit but is not SSI	FoundationDB；它在提交時檢查，但不是 SSI
+Atomic Commit	原子提交
+Either all nodes commit or all abort	所有節點都提交，或全部中止
+The core distributed-transaction problem	分散式交易的核心問題
+2PC	2PC
+prepare → vote → commit point → commit	prepare → 投票 → 提交點 → 提交
+Blocking; two points of no return	阻塞式；兩個無法回頭的點
+In-Doubt	存疑（in doubt）
+Participant state after voting yes with no coordinator news	參與者投下 yes 之後，得不到協調者消息的狀態
+Locks held till decided	在決定之前一直持有鎖
+XA	XA
+The 2PC standard across heterogeneous systems	跨異質系統的 2PC 標準
+In-process coordinator = single point of failure	協調者在應用程式的程序內 = 單點故障
+Heuristic Decision	啟發式決定
+Participant's unilateral decision in crisis	參與者在危機時的單方面決定
+Probably breaks atomicity	很可能破壞原子性
+Exactly-Once	恰好一次
+Each message's effect applies exactly once	每則訊息的作用恰好套用一次
+Possible with idempotency, no 2PC	用冪等性就能達成，不需要 2PC
+Idempotency	冪等性
+Repeating an act creates no repeated effect	重複一個動作，不會重複產生作用
+Unique message_id in the database	在資料庫中使用唯一的 message_id
+1. How does ACID atomicity differ from “thread-level atomic”?	1. ACID 的原子性和「執行緒層級的 atomic」有何不同？
+Thread atomic = nobody peeks at halves — a concurrency story. ACID atomic? Zero to do with concurrency (that’s isolation’s department); it means a bungled multi-write aborts everything back. Somebody should’ve named it abortability — petition to rename, anyone?	執行緒的 atomic = 沒有人能看到一半的狀態，屬於並行的問題。ACID 的原子性和並行無關（那是隔離性的工作）；它的意思是，包含好幾次寫入的操作中途失敗時，一切都會中止並復原。更貼切的名稱其實是 abortability。
+2. Why is the C in ACID unlike the rest?	2. 為什麼 ACID 的 C 和其他字母不同？
+3. What are dirty reads and dirty writes, and why stop them?	3. 什麼是髒讀和髒寫？為什麼要防止？
+Dirty read = peeking at uncommitted scribbles; if the writer aborts, you hallucinated (ghost data!). Dirty write = scribbling over someone’s draft, spawning oddities (ever seen a wrong car invoice?). Read committed blocks both: two versions for peeks, a row lock for scribbles.	髒讀 = 讀到尚未提交的寫入；如果寫入者中止，你讀到的就是從未存在的資料。髒寫 = 覆寫別人尚未提交的內容，會產生不一致的結果（例如把發票寄給錯的買家）。讀取已提交能防止兩者：用兩個版本防止髒讀，用列鎖防止髒寫。
+4. What does snapshot isolation guarantee, and how does MVCC implement it?	4. 快照隔離保證什麼？MVCC 如何實作它？
+Every transaction time-travels to its own start; rivals’ scribbles stay invisible. Under the hood, each write births a stamped version (an update is a delete plus an insert), versions chain up, and reads filter by a two-line visibility list. House rule: readers never block writers.	每筆交易看到的都是自己開始那一刻的資料庫；其他交易之後的寫入都看不到。在底層，每次寫入都產生一個帶標記的版本（更新就是刪除加新增），版本串成一條鏈，讀取時依簡單的可見性規則篩選。原則是：讀取者絕不擋住寫入者。
+5. Why does “repeatable read” mean different things in different databases?	5. 為什麼 “repeatable read” 在不同資料庫中有不同的意思？
+Blame the standard’s blind spot: it never met snapshot isolation, so its repeatable-read reads like horoscope — implementation-dependent. PostgreSQL slaps the name on snapshot isolation, MySQL/InnoDB on diet MVCC, Db2 on full serializability. Moral: interrogate behavior, never trust nametags.	因為標準的盲點：它制定時還沒有快照隔離，所以對 repeatable read 的定義很含糊，取決於各家實作。PostgreSQL 用這個名稱表示快照隔離，MySQL/InnoDB 表示較弱的 MVCC，Db2 則表示完整的可序列化。重點：查證行為，絕不要相信名稱。
+6. What is a lost update, and what are the four remedies?	6. 什麼是更新遺失？四種解法是什麼？
+Read, tweak, write back — second writer buries the first. Four weapons: (1) built-in atomics (UPDATE … SET v = v+1, one shot), (2) explicit SELECT FOR UPDATE leashes, (3) the database playing ref plus app retries (PostgreSQL/Oracle/SQL Server whistle; MySQL/InnoDB watches silently), (4) conditional writes/version columns — lifesavers where transactions don’t exist.	讀取、修改、寫回，第二個寫入者蓋掉第一個。四種解法：（1）內建的原子操作（UPDATE … SET v = v+1，一次完成）；（2）明確用 SELECT FOR UPDATE 鎖定；（3）資料庫偵測加上應用程式重試（PostgreSQL/Oracle/SQL Server 會偵測，MySQL/InnoDB 不會）；（4）條件寫入／版本欄位，適合沒有交易的環境。
+7. What is write skew, and why is it harder than lost update?	7. 什麼是寫入偏斜？為什麼它比更新遺失更難處理？
+8. What is a phantom, and why does SELECT FOR UPDATE fail when booking a room?	8. 什麼是幻讀？為什麼預訂會議室時 SELECT FOR UPDATE 沒有用？
+A phantom is a write that changes the set of rows your search would return. Take two overlapping room bookings: each transaction checks for a clash, sees none, then inserts, so SELECT returns no existing row and FOR UPDATE locks nothing. Snapshot isolation gives reads a consistent snapshot but does not prevent write skew; writers can still make conflicting decisions. Cures: serializability, or materialize lockable rows.	幻讀是指某次寫入，改變了你的搜尋會傳回哪些列。以兩筆重疊的會議室預訂為例：每筆交易都先檢查衝突，沒有發現，再新增；所以 SELECT 沒有傳回任何既有的列，FOR UPDATE 也就什麼都沒鎖住。快照隔離提供一致的快照，但不能防止寫入偏斜；寫入者仍可能做出互相衝突的決定。解法：可序列化，或具體化出可以鎖定的列。
+9. What does materializing conflicts mean, and why is it the last resort?	9. 具體化衝突是什麼意思？為什麼是最後的手段？
+Conjuring rows purely as padlocks: pre-stuff a “room × 15-minute slot” grid and lock your cell first. It works, but choosing the right granularity is a minefield and concurrency plumbing leaks into your data model. Use it only as a last resort when serializability is unavailable.	建立純粹當作鎖使用的列：預先填好「會議室 × 15 分鐘時段」的表格，並先鎖住自己的格子。它有用，但很難選對粒度，而且並行控制的機制會滲入資料模型。只有在無法使用可序列化時，才當成最後的手段。
+10. Compare the three serializability implementations.	10. 比較可序列化的三種實作。
+Serial: one thread, zero concurrency, procedures pre-packed — Formula-1 on one lane, one slowpoke ruins the race. 2PL: shared/exclusive locks, two phases — serializable with queues, deadlocks, jittery timing. SSI: sunny optimism over snapshots, graded at commit — nobody waits, losers retry, accountants bill overtime. Pick your pain, racer.	循序執行：一個執行緒、沒有並行、程序事先打包；很快，但一筆緩慢的交易會擋住全部。2PL：共享／獨占鎖，分兩個階段；可序列化，但有等待、死結和不穩定的延遲。SSI：在快照上樂觀執行，提交時檢查；沒有人需要等待，衝突者重試，並付出追蹤的開銷。
+11. What do the “two phases” of two-phase locking mean, and how does 2PL differ from 2PC?	11. 兩階段鎖定的「兩個階段」是什麼？2PL 和 2PC 有何不同？
+Phase one (growth): grab locks mid-sprint. Phase two (shrinkage): drop them all at the finish, and touch nothing new after the first drop. 2PC is a different sport: 2PL guards isolation, while 2PC seals distributed commit.	第一階段（成長）：執行途中取得鎖。第二階段（收縮）：結束時全部釋放，釋放第一把鎖之後就不能再取得新的。2PC 是另一回事：2PL 提供隔離性，2PC 則負責分散式的原子提交。
+12. What do predicate locks and index-range locks do?	12. 述詞鎖和索引範圍鎖有什麼作用？
+Predicate lock: a lock over everything matching a search condition, unborn rows included — precise but slow. Index-range (next-key) locking is the cheap street version: a shared lock on the covering index slice, sometimes grabbing extra. With no fitting index, both degrade to a whole-table lock.	述詞鎖：鎖住符合搜尋條件的一切，包括還不存在的列；精確但緩慢。索引範圍鎖（next-key）是便宜實用的版本：對涵蓋條件的索引範圍加上共享鎖，有時會多鎖一些。沒有合適的索引時，會退化成鎖住整張表。
+13. How does SSI detect conflicts, and why not abort immediately?	13. SSI 如何偵測衝突？為什麼不立刻中止？
+SSI shadows two dramas: (1) reads that ghosted MVCC versions whose owners later committed; (2) writes landing on someone’s earlier read-zone — tripwires, not padlocks, zero blocking. Late abort? On purpose: read-only souls need no abort, rivals’ ink may still be wet — patience shelters the marathon readers.	SSI 追蹤兩種情況：（1）讀取時忽略的 MVCC 版本，其寫入者之後提交了；（2）寫入落在別人先前讀取的範圍內。它只做記號，不加鎖，完全不阻擋。延後中止是刻意的：唯讀交易不需要中止，對方的寫入也可能還沒提交；耐心等待，才能保護長時間的讀取。
+14. Why are stored procedures required for serial execution?	14. 為什麼循序執行需要預存程序？
+Chatty interactive mode sends every statement back and forth, burning daylight on the network and turning one-at-a-time execution into a crawl. Stored procedures ship the whole errand upfront for fast in-memory execution. Modern flavors speak Java, Lua and JavaScript, and state-machine replication requires clockwork-deterministic scripts.	互動模式下，每個陳述式都要在網路上來回，大量時間花在等待，一次一筆的執行就變得極慢。預存程序則事先送出整項工作，在記憶體中快速執行。現代的系統使用 Java、Lua 和 JavaScript；如果使用狀態機複寫，程序就必須是完全確定性的。
+15. What is the atomic-commit problem, and why is “each node commits itself” not enough?	15. 什麼是原子提交問題？為什麼「每個節點各自提交」不夠？
+Multi-node vow: commit EVERYWHERE or abort EVERYWHERE. “Everybody commit yourselves” fails — node A chokes on a constraint, node B’s mail vanishes, node C dies pre-ink. Worse: committed-and-read data can never be un-read. That’s not a hiccup, that’s permanent divergence — the divorce papers of distributed data.	在好幾個節點上，必須全部提交，或全部中止。「大家各自提交」會失敗：節點 A 違反約束、送往節點 B 的訊息遺失、節點 C 在寫入提交紀錄之前死亡。更糟的是，已經提交而且有人讀過的資料無法收回；這會造成永久的不一致。
+16. How does 2PC work, and which are the “two points of no return”?	16. 2PC 如何運作？哪兩個是「無法回頭的點」？
+Act one: coordinator shouts PREPARE; each player inks its data and — if truly committable — votes YES (bridge one burned: the abort card). Act two: unanimous yes? Coordinator journals the verdict (bridge two: the commit point), then heralds it; any no (or cricket sounds) aborts the wedding. Post-decision, herald till heard — retry to glory.	第一階段：協調者送出 PREPARE；每個參與者把資料寫入磁碟，確定能提交時才投 YES（第一個無法回頭的點：放棄中止的權利）。第二階段：全部都是 yes？協調者把決定寫入日誌（第二個：提交點），再通知大家；只要有一個 no（或沒有回應）就中止。決定之後，就要不斷重試通知，直到送達為止。
+17. What is the in-doubt state, and why doesn’t a timeout help?	17. 什麼是存疑狀態？為什麼逾時沒有幫助？
+Voted YES and the coordinator disappears? You are in doubt: committed or not, nobody tells you, and your locks stay gripped. A timeout proves nothing — a freelance abort can split you from a sibling that committed, and a freelance commit carries the mirror risk, while your locks freeze a slice of the application. If the coordinator’s log is gone too, only a manual ruling can resolve it.	投下 YES 之後，協調者消失了？你就處於存疑：沒有人告訴你是否已經提交，而你仍持有鎖。逾時不能證明任何事；自行中止可能和已經提交的其他節點不一致，自行提交也有相反的風險，同時你的鎖還凍結了應用程式的一部分。如果協調者的日誌也遺失，就只能由人工決定。
+18. Why is 2PC called blocking, and why didn’t 3PC fix it?	18. 為什麼說 2PC 是阻塞式的？為什麼 3PC 沒有解決？
+Blocking means the whole parade halts waiting for one marcher’s fate. 3PC auditioned as the nonblocking understudy but demands punctual networks and crash-free nodes; real delays and pauses void that contract. The practical fix is to replicate the coordinator with consensus so an understudy already holds the decision.	阻塞式是指所有人都停下來，等待一個節點的結果。3PC 的目標是非阻塞，但它要求網路延遲有上限，節點的回應時間也有上限；真實的延遲和暫停會打破這些假設。實務上的解法，是用共識複寫協調者，讓備援者也擁有決定。
+19. What is XA, and what are its biggest problems?	19. 什麼是 XA？它最大的問題是什麼？
+20. How do NewSQL internal distributed transactions differ from XA?	20. NewSQL 的內部分散式交易和 XA 有何不同？
+One big happy family: identical software everywhere, no lowest-common haggling. Coordinator rides consensus (auto-understudy included), chats with shards direct, shards come cloned, atomic commit slow-dances with distributed concurrency control (deadlock radar, cross-shard consistent reads). Multi-shard snapshots and serializable transactions — as in CockroachDB, TiDB, Spanner and YugabyteDB. Same family, fewer feuds; FoundationDB is a transactional key-value store with optimistic conflict ranges, not a NewSQL SQL system.	所有節點執行相同的軟體，不必遷就最小公分母。協調者以共識複寫（自動接替），直接和分片通訊，分片有複本，原子提交也和分散式並行控制結合（死結偵測、跨分片的一致讀取）。CockroachDB、TiDB、Spanner 和 YugabyteDB 都提供跨分片的快照和可序列化交易。FoundationDB 是使用樂觀衝突範圍的交易型鍵值儲存庫，不是 NewSQL 的 SQL 系統。
+21. How do we reach exactly-once without 2PC?	21. 不用 2PC，如何達成恰好一次？
+22. Does “ACID” mean everything is fine for financial data?	22. 「ACID」代表財務資料一切都沒問題嗎？
+Nope! Even card-carrying “ACID” relational databases usually run weak isolation, so lost updates and write skew still prowl. Know your exact level, name the anomalies that remain, and pick a countermeasure (locks, constraints or serializability). ACID is a feature, not a fairy godmother.	不是！即使是「ACID」關聯式資料庫，通常也以弱隔離執行，所以更新遺失和寫入偏斜仍可能發生。要知道自己確切的層級，說出還剩哪些異常，並選擇對策（鎖、約束或可序列化）。ACID 是功能，不是萬靈丹。
+Mixing up <b>2PL and 2PC</b> — lock-cousin vs commit-cousin. Different sports, rhyming names.	混淆 <b>2PL 和 2PC</b>；一個是鎖定，一個是提交。名稱相似，用途不同。
+Calling ACID atomicity “thread atomicity” — wrong department (that’s isolation); ACID atomicity = all-or-nothing with an abort ticket.	把 ACID 的原子性說成「執行緒的 atomic」；那是隔離性的範圍；ACID 的原子性 = 全有或全無，而且可以中止。
+Reciting “consistency = replica hugs” inside ACID — in ACID it means YOUR app’s invariants. Five meanings, one word, pick wisely.	在 ACID 中說「一致性 = 複本一致」；在 ACID 中，它指的是應用程式的不變條件。同一個字有五種意思。
+Believing the ACID sticker stops all races; real shops run weak isolation. Stickers aren’t shields.	以為標榜 ACID 就能防止所有競爭條件；實務上多半以弱隔離執行。
+Prescribing “just use ACID” for money pain without asking the level — prescription without diagnosis.	不問隔離層級，就對金錢相關的問題建議「用 ACID 就好」。
+Forgetting lost update murders post-commit too — no dirty write in sight. Invisible killer.	忘了更新遺失也會發生在前一筆提交之後；完全沒有髒寫。
+Claiming “SELECT FOR UPDATE fixes all write skew” — phantoms laugh: nothing to lock. Can’t leash the sky.	宣稱「SELECT FOR UPDATE 能解決所有寫入偏斜」；遇到幻讀時，沒有任何東西可以鎖。
+Preaching “snapshot isolation stops everything”; write skew walks right in, lost update depends on the bouncer’s mood. No miracles here.	宣稱「快照隔離能防止一切」；寫入偏斜照樣發生，更新遺失則取決於資料庫。
+One “repeatable read” to rule all databases (PostgreSQL ≠ MySQL ≠ Db2)? Three dialects, one label.	以為所有資料庫的 “repeatable read” 都一樣（PostgreSQL ≠ MySQL ≠ Db2）；同一個標籤，三種意思。
+Marrying “atomic increment” to ACID atomicity — thread-dialect vs ACID-dialect. Lost in translation.	把「atomic increment」和 ACID 的原子性當成同一件事；一個是執行緒的用語，一個是 ACID 的用語。
+Ghosting ACID’s C: undeclared invariants = the database happily shelving garbage. Unsaid, unheard.	忽略 ACID 的 C：沒有宣告的不變條件，資料庫就會照單全收壞資料。
+Promising “2PC always commits”; 2PC vows atomicity only — mass abort or eternal doubt included free of charge.	宣稱「2PC 一定會提交」；2PC 只承諾原子性，也可能全部中止，或停在存疑狀態。
+Missing the in-doubt purgatory: yes-voted, locks gripped, timeouts useless. Real limbo, real locks.	漏掉存疑狀態：已投下 yes、持有鎖、逾時沒有用。
+Insisting exactly-once demands distributed transactions; in-database idempotency does the job — holster the cannon.	堅持恰好一次需要分散式交易；資料庫內的冪等性就能做到。
+Prescribing XA for every multi-system sniffle, ignoring the coordinator’s single-point fragility and the ops bill — heavy meds, no side-effect chat.	只要牽涉多個系統就建議 XA，卻不提協調者的單點故障和維運成本。
+Forgetting abort-retry without dedup clones effects, and retrying under overload pours gasoline. Two fires, one match.	忘了中止後重試如果沒有去重，會重複產生作用，而過載時重試只會雪上加霜。
+Calling SSI “diet locks”; SSI locks nothing — pure optimism with a referee whistle.	說 SSI 是「輕量的鎖」；SSI 不使用阻擋的鎖，而是樂觀執行，提交時檢查。
+Sneering “serial = slow”; stored procedures plus RAM equal Formula-1 — while transactions stay pocket-sized. One lane, blazing.	說「循序執行就是慢」；有預存程序加上 RAM 時非常快，前提是交易夠短。
+Recite transactions + four ACID letters — C = your app’s invariants, A = really “abortability”. By heart.	定義交易和 ACID 的四個字母：C = 應用程式的不變條件，A = 其實是 “abortability”。
+Name all six anomalies + their allowed levels (table below) — draw it blind.	說出全部六種異常 + 允許它們的層級（下表），並能憑記憶畫出來。
+MVCC in three sentences: update = delete+insert, version chains, visibility bouncers. Short.	用三句話說明 MVCC：更新 = 刪除+新增、版本鏈、可見性規則。
+Four lost-update weapons + which databases self-referee. Four holsters.	更新遺失的四種解法 + 哪些資料庫會自動偵測。
+Write skew via the two-doctors tragedy + why object locks shrug. Tell the story.	用兩位醫師的故事說明寫入偏斜 + 為什麼物件鎖沒有用。
+Three serializability roads + one perk and one bill each. Pick your pain.	通往可序列化的三條路 + 各自的一個優點和一個代價。
+2PC in six steps, both points of no return marked; 2PL ≠ 2PC — locks vs votes.	用六個步驟說明 2PC，標出兩個無法回頭的點；2PL ≠ 2PC：一個是鎖，一個是投票。
+In-doubt + the XA knot in two lines; the idempotency shortcut in one. Compressed.	用兩行說明存疑 + XA 的問題，再用一行說明冪等性這條捷徑。
+Exercise 1 — reproduce the anomalies live	練習 1：實際重現這些異常
+You&#x27;re testing on PostgreSQL 18 here. Remember READ UNCOMMITTED behaves as READ COMMITTED, RR prevents phantoms, and write skew can still happen.	這裡在 PostgreSQL 18 上測試。請記住：READ UNCOMMITTED 的行為和 READ COMMITTED 相同，RR 會防止幻讀，但仍可能發生寫入偏斜。
+Picture this — you&#x27;re on a named PostgreSQL version. Build two-session SQL histories for read skew, lost update, phantom and write skew, and compare isolation. Write prevention and blocking tests for dirty read/write. Explain each anomaly with exact SQL, and separate what this product does from the SQL standard minimum.	想像你使用指定版本的 PostgreSQL。請用兩個連線階段，為讀取偏斜、更新遺失、幻讀和寫入偏斜建立 SQL 歷程，並比較隔離層級。為髒讀／髒寫撰寫防止和阻擋的測試。用確切的 SQL 說明每種異常，並把這個產品的行為和 SQL 標準的最低要求分開。
+You count prevention as a valid test result	把「成功防止」也視為有效的測試結果
+You show correct read-modify-write histories	呈現正確的 read-modify-write 歷程
+You nail the product guarantee: RR blocks phantoms but write skew&#x27;s still possible	準確說明產品的保證：RR 防止幻讀，但仍可能發生寫入偏斜
+How does your UPDATE balance=balance+1 differ from a SELECT followed by an absolute-value UPDATE?	你的 UPDATE balance=balance+1，和先 SELECT 再以絕對值 UPDATE 有何不同？
+Use two sessions on PostgreSQL 18 and record your exact SQL histories. Test account read skew, read-modify-write lost updates, phantom set queries and a two-doctor on-call write-skew invariant. Record isolation, statement order and commit/rollback. Assert dirty-read prevention and dirty-write row-lock waiting. Remember PostgreSQL RR prevents phantoms; compare RR write skew with Serializable and whole-transaction retry. Counting a forbidden outcome as “prevented” is part of your test.	在 PostgreSQL 18 上使用兩個連線階段，並記錄確切的 SQL 歷程。測試帳戶的讀取偏斜、read-modify-write 的更新遺失、集合查詢的幻讀，以及兩位醫師值班不變條件的寫入偏斜。記錄隔離層級、陳述式順序和 commit/rollback。斷言髒讀已防止，髒寫則會等待列鎖。請記住 PostgreSQL 的 RR 會防止幻讀；比較 RR 的寫入偏斜，和 Serializable 加上重試整筆交易。把禁止的結果記為「已防止」，也是測試的一部分。
+Exercise 2 — a reservation system with no double-booking	練習 2：不會重複預訂的預訂系統
+Your bookings use half-open intervals [start,end); you lock the existing room row inside the transaction and check overlap after you&#x27;ve got the lock.	預訂使用半開區間 [start,end)；在交易中先鎖住既有的會議室那一列，取得鎖之後再檢查重疊。
+Here&#x27;s the thing — you&#x27;ve got one room and overlapping bookings mustn&#x27;t happen. Compare check/insert, Read Committed, a stable room-row lock, Serializable and exclusion constraints. Design your 50-way contention test and report retry and latency; remember UNIQUE fits discrete fixed slots.	重點是：你有一間會議室，不能有重疊的預訂。請比較先檢查再新增、Read Committed、鎖住固定的會議室列、Serializable，以及 exclusion 約束。設計 50 個請求的競爭測試，並回報重試和延遲；請記住 UNIQUE 只適合離散而固定的時段。
+You lock the existing room row, not an empty reservation	鎖住既有的會議室列，而不是不存在的預訂
+You keep overlap checks separate from equality checks	分清楚重疊檢查和相等檢查
+You&#x27;ve covered aborts, whole-transaction retry and contention	涵蓋中止、重試整筆交易和競爭
+A user extends their booking while another grabs the next interval. Is your constraint still correct?	一位使用者延長預訂時，另一位正在預訂下一個時段。你的約束仍然正確嗎？
+Enforce no committed pair for a room satisfying start1&lt;end2 AND start2&lt;end1; your half-open intervals allow adjacent meetings. Compare five designs under 50 simultaneous requests for one identical interval: plain check/insert, READ COMMITTED, locking the existing room row before check/insert in the same transaction, Serializable with whole-transaction retry, and a room/range exclusion constraint. Include your deliberately broken empty-result reservation lock as a counterexample. Report successes, conflict refusals, abort/retry and median/p99 separately. UNIQUE covers predefined discrete slots only; measure latency rather than inventing benchmarks.	確保同一間會議室沒有兩筆已提交的預訂滿足 start1&lt;end2 AND start2&lt;end1；半開區間允許緊鄰的會議。用 50 個同時預訂同一時段的請求，比較五種設計：單純先檢查再新增、READ COMMITTED、在同一筆交易中先鎖住既有的會議室列再檢查和新增、Serializable 加上重試整筆交易，以及會議室／時段的 exclusion 約束。再加入刻意寫錯的「對空結果加鎖」作為反例。分別回報成功、因衝突而拒絕、中止／重試，以及中位數／p99。UNIQUE 只涵蓋預先定義的離散時段；延遲要實際測量，不要自己編造基準數字。
+Exercise 3 — exactly-once with idempotency, not 2PC	練習 3：用冪等性而非 2PC 達成恰好一次
+You&#x27;ve got your local effect and dedup key in one transaction; you ACK after commit and you keep dedup records through your supported replay horizon.	本地作用和去重鍵放在同一筆交易；提交後才 ACK，並在你支援的整個重播期限內保留去重紀錄。
+Think of it — you&#x27;ve got a queue consumer to harden. Implement it with a unique processed-message ID and local effects in one transaction, then ACK. Inject three crash points, compare with no dedup, and pin down retention and your external-effect boundary.	想像你要強化一個佇列消費者。請在一筆交易中實作唯一的已處理訊息 ID 和本地作用，然後 ACK。在三個位置注入當機，和沒有去重的版本比較，並確定保存期限和外部作用的邊界。
+You explain commit before ACK and redelivery	說明為什麼提交在 ACK 之前，以及重新遞送
+You reject duplicates with a different payload	拒絕內容不同的重複 ID
+You&#x27;ve defined your local boundary and dedup horizon	定義本地邊界和去重期限
+An operator replays a six-month-old message after your dedup was deleted at one month. What happens?	維運人員重播一則六個月前的訊息，但你的去重紀錄在一個月時就刪除了。會發生什麼？
+Build your at-least-once queue and a unique processed_messages key in the same database as your local effect. Commit ID and effect together, then ACK. Inject crashes before commit, after commit before ACK and after ACK; assert total effect. Derive your replay horizon from client retries, queue retention, DLQ and restores; ACK doesn't authorize key deletion. Test replay after GC explicitly and specify rejection/recovery. Your external SMS or provider charges need destination idempotency outside this local transaction. Run a no-dedup comparison.	建立至少一次的佇列，並在存放本地作用的同一個資料庫中，建立唯一的 processed_messages 鍵。把 ID 和作用一起提交，再 ACK。分別在提交之前、提交之後 ACK 之前，以及 ACK 之後注入當機，並斷言作用的總數。由用戶端重試、佇列的保存期限、DLQ 和還原推導出重播期限；ACK 並不代表可以刪除鍵。明確測試 GC 之後的重播，並規定如何拒絕或復原。外部的簡訊或金流扣款，在這筆本地交易之外，需要由目的地提供冪等性。再執行沒有去重的對照組。
+Exercise 4 — flash-sale inventory holds with no oversell	練習 4：限時搶購的庫存保留，不超賣
+Your holds and ledger share no commit; fix it with a bounded SKIP LOCKED pool, correct locks and one single-database transaction.	保留和帳本沒有共同的提交；用有上限的 SKIP LOCKED 池、正確的鎖，以及單一資料庫的一筆交易來修正。
+Honestly, you&#x27;ve got a web shop facing thousands of concurrent buyers on sale night; holds live in a key-value counter while your ledger lives in a relational database. Why isn&#x27;t that pair atomic? Fix it with MySQL, a bounded pool and SKIP LOCKED; cover gap locks, lock ordering, the single refiller, connection holding and your shadow cutover.	你有一家網路商店，在特賣當晚面對數千位同時搶購的買家；保留量在鍵值計數器中，帳本則在關聯式資料庫。為什麼這一對不是原子的？請用 MySQL、有上限的池和 SKIP LOCKED 修正；涵蓋間隙鎖、鎖的順序、單一補貨者、連線占用，以及影子切換。
+You reproduce both broken claim orders with a mid-crash	以中途當機重現兩種錯誤的 claim 順序
+You design a bounded SKIP LOCKED pool with a single refiller	設計有上限、由單一補貨者補充的 SKIP LOCKED 池
+You judge gap locks, lock order and connection holding separately	分別評估間隙鎖、鎖的順序和連線占用
+Your pool drains mid-flash-sale with a hundred concurrent transactions watching; how do you refill without an insert stampede?	限時搶購途中池子空了，還有一百筆並行交易在等；你如何補貨，而不引發新增的蜂擁？
+On a real MySQL 8 with two sessions, record your exact SQL histories for both claim orders and inject the mid-crash; assert the undersell and the oversell. Then build your pool table with a composite key and a 1,000 cap, reserve with <code>SELECT ... FOR UPDATE SKIP LOCKED LIMIT 3</code>, and test the single refiller behind one lock. Compare REPEATABLE READ with READ COMMITTED on the empty table and spot the gap lock in the engine output. Measure abort rate and lock-wait time under a concurrent driver; tag connections and measure at the proxy.	在真正的 MySQL 8 上使用兩個連線階段，為兩種 claim 順序記錄確切的 SQL 歷程，並注入中途當機；斷言少賣和超賣。然後建立池子的資料表，使用複合鍵和 1,000 的上限，以 <code>SELECT ... FOR UPDATE SKIP LOCKED LIMIT 3</code> 保留，並測試由一把鎖控制的單一補貨者。在空的資料表上比較 REPEATABLE READ 和 READ COMMITTED，並從引擎的輸出找出間隙鎖。用並行的驅動程式測量中止率和等待鎖的時間；為連線加上標籤，並在代理伺服器測量。
+Exercise 5 — table-less outbox: state and event in one COMMIT	練習 5：不用資料表的 outbox，狀態和事件在一次 COMMIT 中
+The atomicity of state and event comes from the database commit, not from a table. But if you split the two writes, a failure window opens between them. Draw the commit path and the delivery boundary.	狀態和事件的原子性來自資料庫的提交，不是來自資料表。但如果把兩次寫入分開，中間就會出現故障時間窗。請畫出提交路徑和遞送邊界。
+You break the dual write with a crash between the two writes	在兩次寫入之間當機，藉此破壞雙重寫入
+You take atomicity from one transaction using pg_logical_emit_message	用一筆含有 pg_logical_emit_message 的交易取得原子性
+You state honestly that delivery is at-least-once and dedup lives in the consumer	誠實說明遞送是至少一次，去重在消費者端
+The connector dies after publishing but before acknowledging. What happens?	連接器在發布之後、確認之前死亡。會發生什麼？
+On a real PostgreSQL with <code>wal_level=logical</code>, create a publication and a logical slot. Inside a real transaction call <code>pg_logical_emit_message('orders|evt-1', payload)</code> and read the stream with <code>pg_logical_slot_get_changes</code>. Then bring up Debezium on Kafka Connect, stop the connector mid-flight and watch the replay. Measure three things: the consumer's duplicate rate, the WAL footprint on disk and connector lag. Build a heartbeat table and compare WAL size before and after it. Finally, feed a duplicate event to an idempotent consumer and count the applied effects.	在真正的 PostgreSQL 上設定 <code>wal_level=logical</code>，建立 publication 和 logical slot。在一筆真正的交易中呼叫 <code>pg_logical_emit_message('orders|evt-1', payload)</code>，並用 <code>pg_logical_slot_get_changes</code> 讀取串流。接著在 Kafka Connect 上啟動 Debezium，中途停止連接器並觀察重播。測量三件事：消費者的重複率、WAL 占用的磁碟空間，以及連接器的落後。建立 heartbeat 資料表，比較使用前後的 WAL 大小。最後，把重複的事件送給冪等的消費者，計算實際套用的作用。
+← Chapter 7: Sharding	← 第 7 章：分片
+Chapter 9: The Trouble with Distributed Systems →	第 9 章：分散式系統的麻煩 →
+Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 8 · Diagrams with Archify	內容根據《Designing Data-Intensive Applications》第 2 版 · 第 8 章 · 圖表以 Archify 製作
+DDIA Chapter 8: Transactions	DDIA 第 8 章：交易
+For ~30 years <b>two-phase locking (2PL)</b> was the only serializability game in town. The rule fits on a napkin: readers share freely till somebody writes; a writer wants the room alone — blocking fellow writers AND readers, and readers block writers right back. (Snapshot isolation’s slogan, flipped upside down.)	大約 30 年間，<b>兩階段鎖定（2PL）</b>是實作可序列化的唯一方法。規則很簡單：只要沒有人寫入，讀取者就可以自由共用；寫入者則需要獨占，會擋住其他寫入者和讀取者，讀取者也會擋住寫入者。（正好和快照隔離的口號相反。）
+<span1>XA</span> (eXtended Architecture): 2PC’s standard-issue uniform since 1991 (Java wears it as JTA/JDBC/JMS). The fine print is brutal: the coordinator usually lives INSIDE your app’s process — app crash, coordinator and log both gone; the database can’t phone the coordinator direct, everything trudges through app code (your code: the single point of failure, congrats); and since XA must be every system’s lowest common floor, expect zero cross-system deadlock radar and zero SSI. Small wonder half the cloud doesn’t bother with distributed transactions at all.	<span1>XA</span>（eXtended Architecture）：1991 年起的 2PC 標準（在 Java 中是 JTA/JDBC/JMS）。它有嚴重的限制：協調者通常就在你的應用程式的程序裡面，應用程式當機，協調者和日誌就一起消失；資料庫無法直接聯絡協調者，一切都要經過應用程式碼（因此它就是單點故障）；而且因為 XA 必須是所有系統的最小公分母，它無法偵測跨系統的死結，也不支援 SSI。難怪許多雲端服務完全不使用分散式交易。
+Fresh name? Ink it in THIS transaction, do all the message’s chores in the same transaction, commit. One parcel.	是新的 ID？就在這筆交易中記錄它，在同一筆交易中完成訊息的所有工作，然後提交。
+Because the database can’t babysit your rules alone: YOUR invariants (debits matching credits, say) must hold. It can write both rows atomically with strong isolation and still produce a wrong result — debit account A 100, credit account B 200, and no write is half-done while the conservation rule breaks. So you define the constraints and domain logic; ACID does not invent your business formula.	因為資料庫無法獨自維護你的規則：必須成立的是你的不變條件（例如借貸平衡）。即使它以強隔離、原子地寫入兩列，結果仍可能是錯的：從帳戶 A 扣 100，卻在帳戶 B 加 200；沒有任何寫入只做一半，守恆規則卻被破壞了。所以約束和領域邏輯要由你定義；ACID 不會替你發明業務公式。
+Decide on condition A, write object B — and your own write murders premise A. Different objects each side, so neither dirty write nor lost update fits. Bargain cures bounce off; leash EVERY row the decision leaned on, or go serializable.	依條件 A 做決定，寫入物件 B，而你自己的寫入破壞了前提 A。兩邊更改的是不同的物件，所以既不是髒寫，也不是更新遺失。簡單的解法沒有用；必須鎖住決定所依據的每一列，或使用可序列化。
+The 1991-vintage standard for cross-vendor 2PC — say, a database waltzing with a foreign message broker, Java wearing JTA. The rap sheet: the coordinator squats INSIDE your app (crash = coordinator and log both gone, players stranded); every whisper routes through app code (your code: the single point of failure, ta-da); and as the lowest common floor it spots zero cross-system deadlocks and flunks SSI. Thirty years old and still grounded.	XA 是 1991 年起跨廠商的 2PC 標準；例如資料庫和另一家的訊息代理，在 Java 中使用 JTA。問題有：協調者就在你的應用程式裡面（當機 = 協調者和日誌一起消失，參與者卡住）；所有通訊都經過應用程式碼（因此它是單點故障）；而且作為最小公分母，它無法偵測跨系統的死結，也不支援 SSI。三十多年了，這些問題依然存在。
+The idempotency recipe: every message carries a unique id; one transaction records the id AND applies the effect; after commit, the consumer ACKs. Repeat delivery finds its name in the guest book, ACKs, and leaves. Idempotent means encores cause zero extra effect, and a unique constraint body-blocks twin simultaneous retries.	冪等性的做法：每則訊息帶有唯一 ID；在一筆交易中同時記錄 ID 並套用作用；提交之後，消費者才 ACK。重複送達時，發現 ID 已經存在，就 ACK 並結束。冪等的意思是重複不會產生額外的作用，而唯一約束會擋住同時進行的重複重試。
+Picture this: a ticket marketplace where the new rule is no extra outbox table. Every purchase must flip state AND publish an event, atomically. Draw the commit path — from the business-row UPDATE and pg_logical_emit_message to Kafka — then say what survives a rollback, and what happens when the connector dies mid-stream.	想像一個票券市集，新規則是不再使用額外的 outbox 資料表。每次購買都必須以原子方式更改狀態並發布事件。請畫出提交路徑，從業務列的 UPDATE 和 pg_logical_emit_message 一直到 Kafka；然後說明 rollback 之後會留下什麼，以及連接器在串流途中死亡時會發生什麼。

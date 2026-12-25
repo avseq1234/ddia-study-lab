@@ -167,3 +167,16 @@
 連鎖故障|cascading failure
 分區鍵|partition key
 倒排清單|postings list|postings
+可序列化快照隔離|serializable snapshot isolation
+讀取偏斜|read skew
+讀取已提交|read committed
+讀取未提交|read uncommitted
+可重複讀取|repeatable read
+存疑|in doubt|in[- ]doubt
+預存程序|stored procedure
+述詞鎖|predicate lock
+索引範圍鎖|index-range lock|index[- ]range
+間隙鎖|gap lock
+不變條件|invariant
+具體化衝突|materializing conflicts|materiali[sz]\w* conflict
+原子提交|atomic commit

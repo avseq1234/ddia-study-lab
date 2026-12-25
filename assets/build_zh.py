@@ -318,9 +318,12 @@ class Page:
         if not ARABIC.search(html):
             return html
         out = []
-        for part in re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<title>.*?</title>|<(?:html|meta)\b[^>]*>|<[^>]+>)', html, flags=re.S):
+        for part in re.split(r'(<pre\b.*?</pre>|<script\b.*?</script>|<style\b.*?</style>|<title>.*?</title>|<(?:html|meta)\b[^>]*>|<[^>]+>)', html, flags=re.S):
             if not ARABIC.search(part) or part.startswith(('<script', '<style', '<title', '<html', '<meta')):
                 out.append(part)
+            elif part.startswith('<pre'):     # shared code: every Persian comment line follows its English twin
+                body = part[:-6].split('\n')
+                out.append('\n'.join(x for x in body if not ARABIC.search(x)) + '</pre>')
             elif part[0] == '<':
                 out.append(self.attrs(part))
             else:
