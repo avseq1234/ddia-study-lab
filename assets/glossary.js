@@ -66,7 +66,7 @@
     var name = ZH[id][0], own = t.term;
     t.term_zh = name.toLowerCase() === String(own).toLowerCase() ? name : name + "（" + (t.term_en || t.term) + "）";
     t.one_liner_zh = ZH[id][1];
-    if (aliasToId[name.toLowerCase()]) return;
+    if (ZH[id][2] === "no-match" || aliasToId[name.toLowerCase()]) return;
     aliasToId[name.toLowerCase()] = id;
     zhAliases.push(name);
   });

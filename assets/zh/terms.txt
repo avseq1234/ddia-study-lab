@@ -268,7 +268,6 @@
 有毒資產|toxic asset
 資料廢氣|data exhaust
 暗黑模式|dark pattern
-代理變數|proxy
 受保護特徵|protected trait
 重新識別|re-identification
 問責|accountability
