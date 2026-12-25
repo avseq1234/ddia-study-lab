@@ -194,10 +194,10 @@
   <p class="bridge"><span class="zh"><b>與原書的關聯：</b>原書第 1 章從一個觀念談起：沒有任何單一工具能包辦一切。本章把這個觀念放進同一個夜晚：先看場景，再看四個視角，最後做決策。</span><span class="en"><b>From the book:</b> chapter 1 starts with the idea that no single tool does everything. This chapter puts that idea into one night: the scene first, then four lenses, then the decisions.</span></p>
   <span class="clock"><span class="zh">p99 = 1.8s</span><span class="en">p99 = 1.8s</span></span>
   <div class="zh story">
-    <p>凌晨 3:12，告警響了。結帳（checkout）的 p99 早已超過 400 毫秒，來到 1.8 秒。目前還沒出現 500 錯誤，但顧客正在放棄購物車，每一秒都在燒錢。</p>
+    <p>凌晨 3:12，告警響了。結帳(checkout)的 p99 早已超過 400 毫秒，來到 1.8 秒。目前還沒出現 500 錯誤，但顧客正在放棄購物車，每一秒都在燒錢。</p>
     <p>三小時前，財務部門開始跑月結報表：對 1.8 億筆訂單執行 <code dir="ltr">GROUP BY city</code>。它到現在還沒跑完，而且讀的正是結帳要寫入的那顆磁碟。</p>
-    <p>你的第一個直覺是加索引。但在 <code dir="ltr">city</code> 上建索引幫不上忙：報表必須讀完每一列，而索引擅長的是找出少數幾列，不是把所有列加總。至於把整張表都複製進去的覆蓋索引（covering index），說穿了也只是另一份副本。</p>
-    <p>你其實已經做出第一個架構決策，只是還沒替它命名：<b>結帳和報表是兩種形狀不同的工作負載。</b>一個讀寫少數幾列，另一個掃描數百萬列。兩者共用同一份資源時，後者會把前者餓死。</p>
+    <p>你的第一個直覺是加索引。但在 <code dir="ltr">city</code> 上建索引幫不上忙：報表必須讀完每一列，而索引擅長的是找出少數幾列，不是把所有列加總。至於把整張表都複製進去的覆蓋索引(covering index)，說穿了也只是另一份副本。</p>
+    <p>你其實已經做出第一個架構決策，只是還沒替它命名：<b>結帳和報表是兩種形狀不同的工作負載(workload)。</b>一個讀寫少數幾列，另一個掃描數百萬列。兩者共用同一份資源時，後者會把前者餓死。</p>
     <p class="source">這是教學用的場景，數字只是為了呈現問題的樣貌。第 3 節的 GitLab 事故則真實發生過，並附有出處。</p>
   </div>
   <div class="en story">
@@ -230,15 +230,15 @@
   <p class="bridge"><span class="zh">圖表內的文字是英文；每張圖上方的說明會用中文告訴你該看什麼。</span><span class="en">The diagrams are in English; the “what to see” line under each one explains the moment in the page language.</span></p>
   <div class="diagram">
     <div class="cap"><b><span class="zh">本章地圖：四個視角與每個選擇的代價</span><span class="en">Chapter map: four lenses and the cost of each choice</span></b><a class="open" href="diagrams/ch1-map.html?theme=light" target="_blank" rel="noopener"><span class="zh">開啟 ↗</span><span class="en">Open ↗</span></a></div>
-    <p class="diagram-read"><span class="zh">這張圖就是你一路問到清晨 5:00 的四個問題：工作負載、事實來源、故障、規模。每個分支都是一個決策，請從中心往外讀。</span><span class="en">This is the same four questions you asked until 5:00: workload, truth, failure, scale. Each branch is a decision; read right to left.</span></p>
+    <p class="diagram-read"><span class="zh">這張圖就是你一路問到清晨 5:00 的四個問題：工作負載(workload)、事實來源、故障、規模。每個分支都是一個決策，請從中心往外讀。</span><span class="en">This is the same four questions you asked until 5:00: workload, truth, failure, scale. Each branch is a decision; read right to left.</span></p>
     <iframe src="diagrams/ch1-map.html?theme=light&amp;embed=1" title="Chapter 1 map" loading="lazy" style="height:720px"></iframe>
   </div>
 
   <h3><span class="zh">基礎：三件要先知道的事</span><span class="en">Basics: three things to know</span></h3>
   <div class="grid-3 zh">
-    <article class="card"><h4>資料密集還是運算密集？</h4><p>如果難處在於儲存、尋找資料並讓資料保持最新，就是資料密集（data-intensive）；如果難在計算本身，就是運算密集（compute-intensive）。同一個產品可以兩者皆是。</p></article>
-    <article class="card"><h4>基本元件</h4><p>資料庫保存事實，快取加速讀取，索引支援搜尋，串流與批次處理器負責轉換資料。沒有任何一種樣樣都行。</p></article>
-    <article class="card"><h4>核心術語</h4><p>前端是用戶端，後端是伺服器端，資料基礎設施則是資料庫、快取與佇列。應用程式碼通常是無狀態的（stateless），狀態放在用戶端或基礎設施裡。</p></article>
+    <article class="card"><h4>資料密集還是運算密集？</h4><p>如果難處在於儲存、尋找資料並讓資料保持最新，就是資料密集(data-intensive)；如果難在計算本身，就是運算密集(compute-intensive)。同一個產品可以兩者皆是。</p></article>
+    <article class="card"><h4>基本元件</h4><p>資料庫保存事實，快取(cache)加速讀取，索引(index)支援搜尋，串流與批次處理(batch processing)器負責轉換資料。沒有任何一種樣樣都行。</p></article>
+    <article class="card"><h4>核心術語</h4><p>前端是用戶端，後端是伺服器端，資料基礎設施則是資料庫、快取(cache)與佇列(queue)。應用程式碼通常是無狀態的(stateless)，狀態放在用戶端或基礎設施裡。</p></article>
   </div>
   <div class="grid-3 en">
     <article class="card"><h4>Data-intensive or compute-intensive?</h4><p>If the hard part is storing, finding, and keeping data current, it is data-intensive; if the calculation itself is hard, compute-intensive. A product can be both.</p></article>
@@ -248,7 +248,7 @@
 
   <h3><span class="zh">誰在使用這些資料</span><span class="en">Who works with the data</span></h3>
   <div class="grid-3 zh">
-    <article class="card"><h4>後端工程師</h4><p>打造讀寫服務，負責 API 契約與延遲（latency）。</p></article>
+    <article class="card"><h4>後端工程師</h4><p>打造讀寫服務，負責 API 契約與延遲(latency)。</p></article>
     <article class="card"><h4>商業分析師／BI</h4><p>製作管理報表，並與工程團隊對齊「正確數字」的定義。</p></article>
     <article class="card"><h4>資料科學家</h4><p>打造模型與特徵：推薦系統、風險評分、垃圾訊息過濾。</p></article>
     <article class="card"><h4>資料工程師</h4><p>建置並維運資料管線與資料基礎設施，是營運與分析之間的橋樑。</p></article>
@@ -267,9 +267,9 @@
     <table>
       <thead><tr><th><span class="zh">問題</span><span class="en">Question</span></th><th><span class="zh">決策</span><span class="en">Decision</span></th><th><span class="zh">後續章節</span><span class="en">Next chapter</span></th></tr></thead>
       <tbody>
-        <tr><td><span class="zh">工作負載是什麼？</span><span class="en">What is the workload?</span></td><td><span class="zh">OLTP 還是 OLAP，以及為什麼要分開</span><span class="en">OLTP or OLAP, and why separate</span></td><td>6–7</td></tr>
+        <tr><td><span class="zh">工作負載(workload)是什麼？</span><span class="en">What is the workload?</span></td><td><span class="zh">OLTP 還是 OLAP，以及為什麼要分開</span><span class="en">OLTP or OLAP, and why separate</span></td><td>6–7</td></tr>
         <tr><td><span class="zh">哪一份副本才是事實？</span><span class="en">Which copy is the truth?</span></td><td><span class="zh">來源還是衍生，以及重建的途徑</span><span class="en">Source or derived, and the rebuild path</span></td><td>13</td></tr>
-        <tr><td><span class="zh">故障的代價由誰承擔？</span><span class="en">Who pays for failure?</span></td><td><span class="zh">雲端、主機代管（colo）或混合</span><span class="en">Cloud, colo, or hybrid</span></td><td>9</td></tr>
+        <tr><td><span class="zh">故障的代價由誰承擔？</span><span class="en">Who pays for failure?</span></td><td><span class="zh">雲端、主機代管(colo)或混合</span><span class="en">Cloud, colo, or hybrid</span></td><td>9</td></tr>
         <tr><td><span class="zh">需要擴展嗎？</span><span class="en">Is scale needed?</span></td><td><span class="zh">一台機器還是多台</span><span class="en">One machine or many</span></td><td>7</td></tr>
       </tbody>
     </table>
@@ -279,15 +279,15 @@
 <section id="workloads">
   <span id="s1"></span>
   <span class="kicker"><span class="zh">視角 1 · 工作負載</span><span class="en">Lens 1 · workload</span></span>
-  <h2 class="reveal"><span class="secnum"><span class="zh">2</span><span class="en">2</span></span> <span class="zh">兩種工作負載，兩種形狀</span><span class="en">Two workloads, two shapes</span></h2>
+  <h2 class="reveal"><span class="secnum"><span class="zh">2</span><span class="en">2</span></span> <span class="zh">兩種工作負載(workload)，兩種形狀</span><span class="en">Two workloads, two shapes</span></h2>
   <p class="lede-sm"><span class="zh">結帳和報表都需要訂單資料，要的形狀卻互不相容。問題不在於「慢」，而在於一份共用資源被榨乾了。</span><span class="en">Checkout and reporting both need orders, in incompatible shapes. The problem is not "slow"; it is one shared resource being saturated.</span></p>
 
   <div class="zh">
-    <p>結帳是<b>點查詢</b>（point read）：<code dir="ltr">SELECT * FROM orders WHERE id = 42</code>。用鍵值取一列，幾毫秒就完成。寫入量也很小：新增一列、更新一個狀態。資料庫每秒能做數千次，而且回傳的都是最新結果。</p>
-    <p>報表則是<b>掃描</b>（scan）：<code dir="ltr">SELECT city, SUM(amount) FROM orders GROUP BY city</code>。數百萬列，沒有鍵值可用。在 <code dir="ltr">city</code> 上建索引沒有幫助，因為每一列都得讀；真正有用的是壓縮過的欄式儲存。</p>
-    <p class="beat-options"><b>名稱：</b>結帳 = <b>OLTP</b>（線上交易處理）；報表 = <b>OLAP</b>（線上分析處理）。</p>
+    <p>結帳是<b>點查詢</b>(point read)：<code dir="ltr">SELECT * FROM orders WHERE id = 42</code>。用鍵值取一列，幾毫秒就完成。寫入量也很小：新增一列、更新一個狀態。資料庫每秒能做數千次，而且回傳的都是最新結果。</p>
+    <p>報表則是<b>掃描</b>(scan)：<code dir="ltr">SELECT city, SUM(amount) FROM orders GROUP BY city</code>。數百萬列，沒有鍵值可用。在 <code dir="ltr">city</code> 上建索引(index)沒有幫助，因為每一列都得讀；真正有用的是壓縮過的欄式儲存(columnar storage)。</p>
+    <p class="beat-options"><b>名稱：</b>結帳 = <b>OLTP</b>（線上交易(transaction)處理）；報表 = <b>OLAP</b>（線上分析處理）。</p>
     <p>分析師會用 <span class="ltr">Tableau</span>、<span class="ltr">Looker</span> 或 <span class="ltr">Power BI</span> 查詢；即時產品分析則常用 <span class="ltr">Pinot</span>、<span class="ltr">Druid</span> 和 <span class="ltr">ClickHouse</span>。</p>
-    <p>Martin Fowler 把這種模式稱為 <a href="https://martinfowler.com/bliki/ReportingDatabase.html" target="_blank" rel="noopener">Reporting Database（報表資料庫）</a>：營運需求和報表需求想要的綱要（schema）與存取模式並不相同。當差異大到一定程度，報表就會搬到獨立的資料庫，以另一種形狀保存同一份資料的副本。</p>
+    <p>Martin Fowler 把這種模式稱為 <a href="https://martinfowler.com/bliki/ReportingDatabase.html" target="_blank" rel="noopener">Reporting Database（報表資料庫）</a>：營運需求和報表需求想要的綱要(schema)與存取模式並不相同。當差異大到一定程度，報表就會搬到獨立的資料庫，以另一種形狀保存同一份資料的副本。</p>
   </div>
   <div class="en">
     <p>Checkout is a <b>point read</b>: <code dir="ltr">SELECT * FROM orders WHERE id = 42</code>. One row, by key, in milliseconds. The write is small too: insert one row, update one status. The database does that thousands of times a second and returns fresh answers.</p>
@@ -307,8 +307,8 @@
   <p class="lede-sm"><span class="zh">三種共用的東西會同時變成瓶頸。</span><span class="en">Three shared things become the bottleneck together.</span></p>
   <div class="grid-3 zh">
     <article class="card"><h4>磁碟</h4><p>分析掃描佔滿 IO，結帳的寫入只能在後面排隊。</p></article>
-    <article class="card"><h4>緩衝快取</h4><p>掃描會把熱門分頁擠出去，點查詢因此變慢。</p></article>
-    <article class="card"><h4>鎖與快照</h4><p>長時間執行的報表交易會拖住 vacuum，也可能長時間佔用鎖。</p></article>
+    <article class="card"><h4>緩衝快取</h4><p>掃描會把熱門分頁擠出去，點查詢(point read)因此變慢。</p></article>
+    <article class="card"><h4>鎖與快照</h4><p>長時間執行的報表交易(transaction)會拖住 vacuum，也可能長時間佔用鎖。</p></article>
   </div>
   <div class="grid-3 en">
     <article class="card"><h4>Disk</h4><p>The analytical scan occupies IO; checkout writes queue behind it.</p></article>
@@ -316,15 +316,15 @@
     <article class="card"><h4>Locks and snapshots</h4><p>A long report transaction holds back vacuum and locks.</p></article>
   </div>
 
-  <div class="decision"><div class="zh"><p><b>原書提出的四個分離理由：</b>1）資料散落在許多系統中（資料孤島，<span class="ltr">data silos</span>）；2）OLTP 的綱要不適合分析；3）繁重的掃描會和線上流量搶資源；4）存取與權限需要隔離。</p></div><div class="en"><p><b>The book's four reasons to separate:</b> 1) data is spread across many systems (<span class="ltr">data silos</span>); 2) an OLTP schema does not fit analysis; 3) a heavy scan competes with live traffic; 4) access and permissions need separation.</p></div></div>
+  <div class="decision"><div class="zh"><p><b>原書提出的四個分離理由：</b>1）資料散落在許多系統中（資料孤島，<span class="ltr">data silos</span>）；2）OLTP 的綱要(schema)不適合分析；3）繁重的掃描會和線上流量搶資源；4）存取與權限需要隔離。</p></div><div class="en"><p><b>The book's four reasons to separate:</b> 1) data is spread across many systems (<span class="ltr">data silos</span>); 2) an OLTP schema does not fit analysis; 3) a heavy scan competes with live traffic; 4) access and permissions need separation.</p></div></div>
 
   <h3><span class="zh">五種選項，五種取捨</span><span class="en">Five options, five trade-offs</span></h3>
   <div class="grid-3 zh">
-    <article class="card"><span class="tagline">1</span><h4>唯讀複本（read replica）</h4><p><b>例如：</b>在複本上跑昨天的報表，即使落後 40 秒也無妨。</p><p><b>你買到：</b>便宜地與主節點隔離。<b>你放棄：</b>資料新鮮度，以及繁重掃描時的複本容量。</p></article>
-    <article class="card"><span class="tagline">2</span><h4>資料倉儲（data warehouse）</h4><p><b>例如：</b>每小時跑一次 ETL；早上 9 點的報表用的是 8 點的資料。</p><p><b>你買到：</b>完全分離。<b>你放棄：</b>得多維護一條管線，而且新鮮度只到小時級。</p></article>
+    <article class="card"><span class="tagline">1</span><h4>唯讀複本(read replica)</h4><p><b>例如：</b>在複本(replica)上跑昨天的報表，即使落後(lag) 40 秒也無妨。</p><p><b>你買到：</b>便宜地與主節點(primary)隔離。<b>你放棄：</b>資料新鮮度(freshness)，以及繁重掃描時的複本(replica)容量。</p></article>
+    <article class="card"><span class="tagline">2</span><h4>資料倉儲(data warehouse)</h4><p><b>例如：</b>每小時跑一次 ETL；早上 9 點的報表用的是 8 點的資料。</p><p><b>你買到：</b>完全分離。<b>你放棄：</b>得多維護一條管線，而且新鮮度(freshness)只到小時級。</p></article>
     <article class="card"><span class="tagline">3</span><h4>即時欄式資料庫</h4><p><b>例如：</b>在副本上用 ClickHouse，幾秒內掃完 1.8 億列。</p><p><b>你買到：</b>快速掃描。<b>你放棄：</b>資料重複存放，還得處理同步。</p></article>
     <article class="card"><span class="tagline">4</span><h4>HTAP</h4><p><b>例如：</b>小團隊使用內含兩種引擎的單一系統。</p><p><b>你買到：</b>較少的維運工作。<b>你放棄：</b>系統更複雜，混合負載下的行為也難以預測。</p></article>
-    <article class="card"><span class="tagline">5</span><h4>具體化檢視（materialized view）</h4><p><b>例如：</b>每晚更新一次的日報表。</p><p><b>你買到：</b>簡單又快速。<b>你放棄：</b>無法回答臨時起意的問題，還有更新成本。</p></article>
+    <article class="card"><span class="tagline">5</span><h4>具體化檢視(materialized view)</h4><p><b>例如：</b>每晚更新一次的日報表。</p><p><b>你買到：</b>簡單又快速。<b>你放棄：</b>無法回答臨時起意的問題，還有更新成本。</p></article>
   </div>
   <div class="grid-3 en">
     <article class="card"><span class="tagline">1</span><h4>Read replica</h4><p><b>Example:</b> yesterday's report on a replica, even with 40 seconds of lag.</p><p><b>You buy:</b> cheap isolation from the primary. <b>You give up:</b> freshness and replica capacity under a heavy scan.</p></article>
@@ -335,7 +335,7 @@
   </div>
 
   <div class="decision">
-    <div class="zh"><p><b>原則：</b>要秒級新鮮度 → 複本；每小時或每天 → 資料倉儲；繁重的臨時掃描 → 欄式資料庫；小團隊、中等負載 → HTAP 或具體化檢視。</p><p>如果沒有一個適合，問題可能不在報表，而是營運用的綱要早已為了一份沒人看的報表而扭曲變形。</p></div>
+    <div class="zh"><p><b>原則：</b>要秒級新鮮度(freshness) → 複本(replica)；每小時或每天 → 資料倉儲(data warehouse)；繁重的臨時掃描 → 欄式資料庫；小團隊、中等負載 → HTAP 或具體化檢視(materialized view)。</p><p>如果沒有一個適合，問題可能不在報表，而是營運用的綱要(schema)早已為了一份沒人看的報表而扭曲變形。</p></div>
     <div class="en"><p><b>The rule:</b> second-level freshness → replica; hourly or daily → warehouse; heavy ad-hoc scans → columnar; small team and moderate load → HTAP or a materialized view.</p><p>If none fits, the report may not be the problem; the operational schema may have been bent for a report nobody reads.</p></div>
   </div>
 
@@ -347,8 +347,8 @@
 
   <h3><span class="zh">深入：從 OLTP 到分析</span><span class="en">Depth: from OLTP to analytics</span></h3>
   <div class="zh">
-    <p>從 1980 年代末開始，企業陸續把分析工作從 OLTP 系統移出，建立資料倉儲。報表不是一句 <code dir="ltr">SELECT</code>，而是一條鏈：從多個來源擷取（extract）、轉換（transform）成分析模型（事實表與維度表）、載入（load）倉儲，最後才被使用。這條鏈就是 ETL；如果先載入再轉換，則稱為 ELT。</p>
-    <p>資料湖（data lake）不等於資料倉儲：它保存原始檔案，讓使用者日後再決定要整理成什麼形狀。資料湖用秩序與品質換取彈性，倉儲則用彈性換取秩序。反向 ETL（reverse ETL）會把分析結果送回營運工具，例如把客群分眾送進 CRM。</p>
+    <p>從 1980 年代末開始，企業陸續把分析工作從 OLTP 系統移出，建立資料倉儲(data warehouse)。報表不是一句 <code dir="ltr">SELECT</code>，而是一條鏈：從多個來源擷取(extract)、轉換(transform)成分析模型（事實表與維度表）、載入(load)倉儲，最後才被使用。這條鏈就是 ETL；如果先載入再轉換，則稱為 ELT。</p>
+    <p>資料湖(data lake)不等於資料倉儲(data warehouse)：它保存原始檔案，讓使用者日後再決定要整理成什麼形狀。資料湖用秩序與品質換取彈性，倉儲則用彈性換取秩序。反向 ETL(reverse ETL)會把分析結果送回營運工具，例如把客群分眾送進 CRM。</p>
   </div>
   <div class="en">
     <p>From the late 1980s companies moved analytics off OLTP and built data warehouses. A report is not a <code dir="ltr">SELECT</code>; it is a chain: extract from several sources, transform into an analysis model (facts and dimensions), load it into a warehouse, then consume it. That chain is ETL; if the transform happens after loading, it is ELT.</p>
@@ -356,14 +356,14 @@
   </div>
 
   <div class="diagram">
-    <div class="cap"><b><span class="zh">從 OLTP 到分析：ETL、資料湖、即時 OLAP、反向 ETL</span><span class="en">From OLTP to analytics: ETL, lake, real-time OLAP, reverse ETL</span></b><a class="open" href="diagrams/etl-analytics.html?theme=light" target="_blank" rel="noopener"><span class="zh">開啟 ↗</span><span class="en">Open ↗</span></a></div>
-    <p class="diagram-read"><span class="zh">那份半夜開始跑的報表走的就是這條路：從 OLTP 擷取、轉換、載入倉儲或資料湖，然後使用。每個箭頭都是一次帶有延遲的跳轉。</span><span class="en">The report that started at 3:00 travels this path: extract from OLTP, transform, load into a warehouse/lake, then consume. Every arrow is a hop with a delay.</span></p>
+    <div class="cap"><b><span class="zh">從 OLTP 到分析：ETL、資料湖(data lake)、即時 OLAP、反向 ETL</span><span class="en">From OLTP to analytics: ETL, lake, real-time OLAP, reverse ETL</span></b><a class="open" href="diagrams/etl-analytics.html?theme=light" target="_blank" rel="noopener"><span class="zh">開啟 ↗</span><span class="en">Open ↗</span></a></div>
+    <p class="diagram-read"><span class="zh">那份半夜開始跑的報表走的就是這條路：從 OLTP 擷取、轉換、載入倉儲或資料湖(data lake)，然後使用。每個箭頭都是一次帶有延遲的跳轉。</span><span class="en">The report that started at 3:00 travels this path: extract from OLTP, transform, load into a warehouse/lake, then consume. Every arrow is a hop with a delay.</span></p>
     <iframe src="diagrams/etl-analytics.html?theme=light&amp;embed=1" title="ETL and analytics dataflow" loading="lazy" style="height:720px"></iframe>
   </div>
 
   <div class="callout">
     <div class="tag"><span class="zh">面試時怎麼答</span><span class="en">In an interview</span></div>
-    <div class="zh"><p>「為什麼不直接在營運資料庫上做分析？」只回答「因為很慢」不夠。請說出它會榨乾哪一種資源（磁碟、緩衝快取、鎖），以及你拿什麼來換（新鮮度、金錢、複雜度）。</p></div>
+    <div class="zh"><p>「為什麼不直接在營運資料庫上做分析？」只回答「因為很慢」不夠。請說出它會榨乾哪一種資源（磁碟、緩衝快取(cache)、鎖），以及你拿什麼來換（新鮮度(freshness)、金錢、複雜度）。</p></div>
     <div class="en"><p>"Why not analytics on the operational database?" "Because it is slow" is not an answer. Name the resource it saturates (disk, buffer cache, locks) and what you trade away (freshness, money, complexity).</p></div>
   </div>
 </section>
@@ -372,30 +372,30 @@
   <span id="s2"></span>
   <span class="kicker"><span class="zh">視角 2 · 事實來源</span><span class="en">Lens 2 · truth</span></span>
   <h2 class="reveal"><span class="secnum"><span class="zh">3</span><span class="en">3</span></span> <span class="zh">哪一份副本可以是錯的？</span><span class="en">Which copy may be wrong?</span></h2>
-  <p class="lede-sm"><span class="zh">GitLab.com 是程式碼託管服務。那天晚上它有兩個資料庫：<code dir="ltr">db1 (primary)</code> 承接所有寫入，是事實來源；<code dir="ltr">db2 (standby)</code> 則是為了容錯移轉（failover）而保留的熱備援副本。另外，db1 在 17:20 的一份快照也被複製到了測試環境（staging）。</span><span class="en">GitLab.com is a code-hosting service. That night it had two databases: <code dir="ltr">db1 (primary)</code>, which took every write and was the source of truth, and <code dir="ltr">db2 (standby)</code>, a hot copy kept for failover. A snapshot of db1 had also been copied to staging at 17:20.</span></p>
+  <p class="lede-sm"><span class="zh">GitLab.com 是程式碼託管服務。那天晚上它有兩個資料庫：<code dir="ltr">db1 (primary)</code> 承接所有寫入，是事實來源；<code dir="ltr">db2 (standby)</code> 則是為了容錯移轉(failover)而保留的熱備援副本。另外，db1 在 17:20 的一份快照(snapshot)也被複製到了測試環境(staging)。</span><span class="en">GitLab.com is a code-hosting service. That night it had two databases: <code dir="ltr">db1 (primary)</code>, which took every write and was the source of truth, and <code dir="ltr">db2 (standby)</code>, a hot copy kept for failover. A snapshot of db1 had also been copied to staging at 17:20.</span></p>
 
   <div class="table-wrap">
     <table>
       <thead><tr><th><span class="zh">名稱</span><span class="en">Name</span></th><th><span class="zh">角色</span><span class="en">Role</span></th><th><span class="zh">最後的狀態</span><span class="en">State at the end</span></th></tr></thead>
       <tbody>
         <tr><td><span class="ltr">db1 (primary)</span></td><td><span class="zh">承接所有寫入；事實來源</span><span class="en">All writes; source of truth</span></td><td><span class="zh">已清空</span><span class="en">Wiped</span></td></tr>
-        <tr><td><span class="ltr">db2 (standby)</span></td><td><span class="zh">容錯移轉用的熱備援副本</span><span class="en">Hot copy for failover</span></td><td><span class="zh">已清空</span><span class="en">Wiped</span></td></tr>
-        <tr><td><span class="zh">staging 快照（17:20）</span><span class="en">staging snapshot (17:20)</span></td><td><span class="zh">負載測試用的副本</span><span class="en">Test copy for a load test</span></td><td><span class="zh">唯一可用的副本</span><span class="en">The only usable copy</span></td></tr>
+        <tr><td><span class="ltr">db2 (standby)</span></td><td><span class="zh">容錯移轉(failover)用的熱備援副本</span><span class="en">Hot copy for failover</span></td><td><span class="zh">已清空</span><span class="en">Wiped</span></td></tr>
+        <tr><td><span class="zh">staging 快照(17:20)</span><span class="en">staging snapshot (17:20)</span></td><td><span class="zh">負載測試用的副本</span><span class="en">Test copy for a load test</span></td><td><span class="zh">唯一可用的副本</span><span class="en">The only usable copy</span></td></tr>
         <tr><td><span class="ltr">pg_dump</span> backup</td><td><span class="zh">存放在 S3 的每日備份</span><span class="en">Daily backup in S3</span></td><td><span class="zh">空的</span><span class="en">Empty</span></td></tr>
       </tbody>
     </table>
   </div>
 
   <h3><span class="zh">那天晚上他們在做什麼？</span><span class="en">What were they doing that night?</span></h3>
-  <div class="zh"><p>基礎設施團隊正在 staging 測試 <span class="ltr">pgpool-II</span>，想把查詢負載分散到多台 PostgreSQL 伺服器，減輕主節點的壓力。為了讓負載測試更貼近真實，他們在 17:20 對 <code dir="ltr">db1</code> 做了新快照並載入 staging。同一時間，正式環境的負載升高（部分原因是一個刪除使用者的工作），<code dir="ltr">db2</code> 的複寫開始落後。由於沒有封存 WAL，要重新同步就只能從頭重建 db2：清空資料目錄，再執行 <span class="ltr">pg_basebackup</span>。結果工程師把清空指令下在 db1，而不是 db2。</p></div>
+  <div class="zh"><p>基礎設施團隊正在 staging 測試 <span class="ltr">pgpool-II</span>，想把查詢負載分散到多台 PostgreSQL 伺服器，減輕主節點(primary)的壓力。為了讓負載測試更貼近真實，他們在 17:20 對 <code dir="ltr">db1</code> 做了新快照(snapshot)並載入 staging。同一時間，正式環境的負載升高（部分原因是一個刪除使用者的工作），<code dir="ltr">db2</code> 的複寫(replication)開始落後。由於沒有封存 WAL，要重新同步就只能從頭重建 db2：清空資料目錄，再執行 <span class="ltr">pg_basebackup</span>。結果工程師把清空指令下在 db1，而不是 db2。</p></div>
   <div class="en"><p>The infrastructure team was testing <span class="ltr">pgpool-II</span> in staging to spread query load across several PostgreSQL servers and reduce pressure on the primary. For a realistic load test, they took a fresh snapshot of <code dir="ltr">db1</code> at 17:20 and loaded it into staging. At the same time, production load rose (partly a job deleting a user) and replication on <code dir="ltr">db2</code> fell behind. With no WAL archiving, resyncing meant rebuilding db2 from scratch: wipe the directory and run <span class="ltr">pg_basebackup</span>. The engineer ran the command on db1 instead of db2.</p></div>
   <h3><span class="zh">為什麼會這麼慘？</span><span class="en">Why did it get so bad?</span></h3>
-  <p class="bridge"><span class="zh"><span class="ltr">pg_dump</span> 備份用 9.2 版去備份 9.6 版的資料庫，因此執行失敗；告警信又被 DMARC 擋下。資料庫也沒有啟用 Azure 快照。唯一完好的副本是 17:20 的快照：大約六小時的資料遺失，還原則花了 18 小時。</span><span class="en">The <span class="ltr">pg_dump</span> backup ran version 9.2 against a 9.6 database and errored; the alert emails were rejected by DMARC. Azure snapshots were not enabled for the database. The only healthy copy was the 17:20 snapshot: about six hours of data were lost and the restore took 18 hours.</span></p>
+  <p class="bridge"><span class="zh"><span class="ltr">pg_dump</span> 備份(backup)用 9.2 版去備份 9.6 版的資料庫，因此執行失敗；告警信又被 DMARC 擋下。資料庫也沒有啟用 Azure 快照(snapshot)。唯一完好的副本是 17:20 的快照：大約六小時的資料遺失，還原則花了 18 小時。</span><span class="en">The <span class="ltr">pg_dump</span> backup ran version 9.2 against a 9.6 database and errored; the alert emails were rejected by DMARC. Azure snapshots were not enabled for the database. The only healthy copy was the 17:20 snapshot: about six hours of data were lost and the restore took 18 hours.</span></p>
 
   <ul class="timeline zh">
-    <li><time>17:20</time><p>將 <code dir="ltr">db1 (primary)</code> 的快照複製到 staging，讓負載測試更準確。</p></li>
-    <li><time>23:30</time><p>複寫落後；工程師想清空 <code dir="ltr">db2 (standby)</code> 再從 db1 重建，卻在 <code dir="ltr">db1 (primary)</code> 上執行了指令。</p></li>
-    <li><time>00:00</time><p>db1 和 db2 的資料都沒了；<code dir="ltr">pg_dump</code> 備份是空的；只剩 17:20 的快照。</p></li>
+    <li><time>17:20</time><p>將 <code dir="ltr">db1 (primary)</code> 的快照(snapshot)複製到 staging，讓負載測試更準確。</p></li>
+    <li><time>23:30</time><p>複寫(replication)落後；工程師想清空 <code dir="ltr">db2 (standby)</code> 再從 db1 重建，卻在 <code dir="ltr">db1 (primary)</code> 上執行了指令。</p></li>
+    <li><time>00:00</time><p>db1 和 db2 的資料都沒了；<code dir="ltr">pg_dump</code> 備份(backup)是空的；只剩 17:20 的快照(snapshot)。</p></li>
   </ul>
   <ul class="timeline en">
     <li><time>17:20</time><p>A snapshot of <code dir="ltr">db1 (primary)</code> is copied to staging, for a more accurate load test.</p></li>
@@ -410,14 +410,14 @@
     <div class="stat"><b>18h</b><span class="zh">還原時間</span><span class="en">restore</span></div>
   </div>
 
-  <div class="decision"><div class="zh"><p><b>結局如何？</b>GitLab 靠那份測試用快照還原：遺失約六小時的資料，還原花了 18 小時。事後他們讓備份可以被測試、啟用快照，並撰寫操作手冊（runbook）。教訓是：沒有測試過還原的副本，就不算備份。</p></div><div class="en"><p><b>How did it end?</b> GitLab restored from that test snapshot: about six hours of data were lost and the restore took 18 hours. Afterward they made backups testable, enabled snapshots, and wrote runbooks. The lesson: a copy whose restore you have not tested is not a backup.</p></div></div>
+  <div class="decision"><div class="zh"><p><b>結局如何？</b>GitLab 靠那份測試用快照(snapshot)還原：遺失約六小時的資料，還原花了 18 小時。事後他們讓備份(backup)可以被測試、啟用快照，並撰寫操作手冊(runbook)。教訓是：沒有測試過還原的副本，就不算備份。</p></div><div class="en"><p><b>How did it end?</b> GitLab restored from that test snapshot: about six hours of data were lost and the restore took 18 hours. Afterward they made backups testable, enabled snapshots, and wrote runbooks. The lesson: a copy whose restore you have not tested is not a backup.</p></div></div>
 
-  <p class="pull"><span class="zh">複本會重演一切，包括誤刪。備份則是一個你回得去的時間點。</span><span class="en">A replica is a copy that repeats everything, including the wrong delete. A backup is a point you can return to.</span></p>
+  <p class="pull"><span class="zh">複本(replica)會重演一切，包括誤刪。備份(backup)則是一個你回得去的時間點。</span><span class="en">A replica is a copy that repeats everything, including the wrong delete. A backup is a point you can return to.</span></p>
 
   <div class="zh">
     <p><b>「衍生」是什麼意思？</b>凡是從其他資料產生的資料都是。想想照片和縮圖：有原圖就能重新產生縮圖，但從縮圖還原不出原圖。原圖就是來源。</p>
-    <p>每一份資料不是<b>來源</b>，就是<b>衍生</b>的。來源（system of record）保存事實，每個事實只存一次（通常經過<span class="ltr">正規化</span>）：例如 Postgres 裡的 42 號訂單。衍生資料（derived data）由它產生：Redis 快取、Elasticsearch 索引、每晚的報表、模型的特徵。</p>
-    <p>只要來源和當初的產生條件都還在，衍生資料就能重建；反過來，來源無法從衍生副本重建。簡單的測試方法：如果這份副本今天燒掉了，要從哪裡重建？</p>
+    <p>每一份資料不是<b>來源</b>，就是<b>衍生</b>的。來源(system of record)保存事實，每個事實只存一次（通常經過<span class="ltr">正規化(normalization)</span>）：例如 Postgres 裡的 42 號訂單。衍生資料(derived data)由它產生：Redis 快取(cache)、Elasticsearch 索引(index)、每晚的報表、模型的特徵。</p>
+    <p>只要來源和當初的產生條件都還在，衍生資料(derived data)就能重建；反過來，來源無法從衍生副本重建。簡單的測試方法：如果這份副本今天燒掉了，要從哪裡重建？</p>
   </div>
   <div class="en">
     <p><b>What does derived mean?</b> Any data built from other data. Think of a photo and its thumbnail: with the original you can regenerate the thumbnail, but from the thumbnail you cannot recover the original. The source is the original.</p>
@@ -432,7 +432,7 @@
   </div>
 
   <div class="decision">
-    <div class="zh"><p><b>重建測試：</b>1）它的來源在哪裡？2）產生它需要哪些輸入？3）如果它落後了，要從哪裡接續？三題都答得出來，它就是衍生資料；答不出來，就把它當成來源，而且需要備份。</p></div>
+    <div class="zh"><p><b>重建測試：</b>1）它的來源在哪裡？2）產生它需要哪些輸入？3）如果它落後了，要從哪裡接續？三題都答得出來，它就是衍生資料(derived data)；答不出來，就把它當成來源，而且需要備份(backup)。</p></div>
     <div class="en"><p><b>The rebuild test:</b> 1) where is its source? 2) what are its build inputs? 3) if it falls behind, where do you start? If you have all three answers, it is derived. If not, it is a source and it needs a backup.</p></div>
   </div>
 
@@ -442,7 +442,7 @@
     <iframe src="diagrams/data-lifecycle.html?theme=light&amp;embed=1" title="Life of a datum" loading="lazy" style="height:700px"></iframe>
   </div>
 
-  <div class="zh"><p>刪除會讓這個測試更難：使用者說「刪除我的資料」時，只移除 Postgres 裡的那一列並不夠；快取、索引、報表和備份也都需要刪除契約，否則就會有副本與事實矛盾。</p></div>
+  <div class="zh"><p>刪除會讓這個測試更難：使用者說「刪除我的資料」時，只移除 Postgres 裡的那一列並不夠；快取(cache)、索引(index)、報表和備份(backup)也都需要刪除契約，否則就會有副本與事實矛盾。</p></div>
   <div class="en"><p>Deletion makes the test harder: if a user says "delete my data", removing the Postgres row is not enough; the cache, index, report, and backup need a deletion contract too. Otherwise a copy contradicts the truth.</p></div>
 
   <section class="concept-lab" id="try-outbox" data-lab="outbox" data-chapter="1">
@@ -462,7 +462,7 @@
   <p class="lede-sm"><span class="zh">這一節談的是故障的代價，但得先釐清一個誤解：「網路磁碟」不是一顆硬碟。GitLab 之所以花了 18 小時才還原，就是因為這個差別。</span><span class="en">This section is about the cost of failure, but it starts with a misunderstanding: a “network disk” is not a hard drive. GitLab's 18-hour restore came from that difference.</span></p>
 
   <figure class="cloudmap">
-    <figcaption><b><span class="zh">GitLab 的還原，放在雲端分層裡看</span><span class="en">The GitLab restore, across cloud layers</span></b> — <span class="zh">從 17:20 的快照到 18 小時之後。</span><span class="en">from the 17:20 snapshot to 18 hours later.</span></figcaption>
+    <figcaption><b><span class="zh">GitLab 的還原，放在雲端分層裡看</span><span class="en">The GitLab restore, across cloud layers</span></b> — <span class="zh">從 17:20 的快照(snapshot)到 18 小時之後。</span><span class="en">from the 17:20 snapshot to 18 hours later.</span></figcaption>
     <div class="lane" dir="ltr">
       <div class="node"><b>17:20 snapshot</b><span><span class="zh">唯一完好的副本</span><span class="en">only healthy copy</span></span></div>
       <span class="arr">→</span>
@@ -484,7 +484,7 @@
   <div class="zh">
     <p>磁碟有三項工作：<b>持久性</b>（斷電或重新開機後資料仍在）、<b>讀寫區塊</b>（資料庫把分頁和 WAL 寫在這裡），以及<b>容納 RAM 放不下的資料量</b>。</p>
     <p>每顆磁碟都有三個數字：<b>延遲</b>（每次 I/O 的等待時間）、<b>IOPS</b>（每秒 I/O 次數）與<b>吞吐量</b>（throughput，每秒位元組數）。還原受限於吞吐量，結帳則受限於 IOPS 和延遲。</p>
-    <p>在 GitLab 的案例裡，磁碟的工作是存放資料庫檔案，還原就是把這些檔案從快照複製到磁碟上。60 Mbps 是這條路徑的吞吐量上限，不是硬碟的速度。</p>
+    <p>在 GitLab 的案例裡，磁碟的工作是存放資料庫檔案，還原就是把這些檔案從快照(snapshot)複製到磁碟上。60 Mbps 是這條路徑的吞吐量(throughput)上限，不是硬碟的速度。</p>
   </div>
   <div class="en">
     <p>A disk has three jobs: <b>durability</b> (data survives power loss and restart), <b>reading and writing blocks</b> (the database writes pages and WAL there), and <b>holding the volume that does not fit in RAM</b>.</p>
@@ -494,9 +494,9 @@
 
   <h3><span class="zh">60 Mbps 是什麼概念？（以及網路磁碟和硬碟有何不同）</span><span class="en">What does 60 Mbps mean? (and how a network disk differs from a hard drive)</span></h3>
   <div class="zh">
-    <p><b>60 Mbps</b> 是每秒 60 百萬位元（megabit），約等於<b>每秒 7.5 MB</b>。這不是磁碟的速度，而是服務的頻寬上限。</p>
+    <p><b>60 Mbps</b> 是每秒 60 百萬位元(megabit)，約等於<b>每秒 7.5 MB</b>。這不是磁碟的速度，而是服務的頻寬上限。</p>
     <p><b>本機磁碟</b>（NVMe 或 SSD）就裝在同一台機器上。<b>網路磁碟</b>（AWS EBS、Azure Disk、GCP Persistent Disk）則是模擬成磁碟的獨立服務：你可以從一台機器卸載、再掛到另一台，但每次讀寫都要經過網路。因此它比較慢，也容易受網路不穩影響。</p>
-    <p><b>舉例：</b>300 GB 以每秒 7.5 MB 傳輸，最快也要約 11 小時；加上額外開銷和網路波動，就成了 18 小時。GitLab 正是從 17:20 的快照還原到這類磁碟上。</p>
+    <p><b>舉例：</b>300 GB 以每秒 7.5 MB 傳輸，最快也要約 11 小時；加上額外開銷和網路波動，就成了 18 小時。GitLab 正是從 17:20 的快照(snapshot)還原到這類磁碟上。</p>
   </div>
   <div class="en">
     <p><b>60 Mbps</b> means 60 megabits per second, about <b>7.5 megabytes per second</b>. That is not disk speed; it is the bandwidth cap of a service.</p>
@@ -506,9 +506,9 @@
 
   <h3><span class="zh">雲端賣給你什麼，又拿走什麼？</span><span class="en">What does the cloud sell, and what does it take?</span></h3>
   <div class="zh">
-    <p><b>它賣給你：</b>彈性（隨時擴大或縮小）、代管服務（不必有人去換硬碟），以及儲存與運算分離（各自獨立擴充）。<b>雲端原生</b>（cloud native）指的是這種設計，而不只是把軟體裝在 VM 上執行。</p>
-    <p><b>它拿走：</b><b>egress</b>（資料流出要付費）、<b>廠商鎖定</b>（lock-in；API 各不相同，搬遷昂貴）、<b>吵鬧鄰居</b>（noisy neighbor；共用硬體上的高用量租戶），以及<b>控制權</b>（無法完全掌控實體磁碟、日誌或網路設定）。</p>
-    <p>所以 60 Mbps 不是隨便冒出來的數字：它就是你為了彈性而讓出的速度與控制權。</p>
+    <p><b>它賣給你：</b>彈性（隨時擴大或縮小）、代管服務（不必有人去換硬碟），以及儲存與運算分離（各自獨立擴充）。<b>雲端原生</b>(cloud native)指的是這種設計，而不只是把軟體裝在 VM 上執行。</p>
+    <p><b>它拿走：</b><b>egress</b>（資料流出要付費）、<b>廠商鎖定</b>（lock-in；API 各不相同，搬遷昂貴）、<b>吵鬧鄰居</b>（noisy neighbor；共用硬體上的高用量租戶(tenant)），以及<b>控制權</b>（無法完全掌控實體磁碟、日誌或網路設定）。</p>
+    <p>所以 60 Mbps 不是隨便冒出來的數字：它就是你為了彈性(elasticity)而讓出的速度與控制權。</p>
   </div>
   <div class="en">
     <p><b>It sells:</b> elasticity (grow or shrink at any moment), managed services (no one swaps a disk), and separation of storage from compute (each grows on its own). <b>Cloud native</b> means that design, not just running software on a VM.</p>
@@ -517,23 +517,23 @@
   </div>
 
   <h3><span class="zh">分層：從 VM 到更高階的服務</span><span class="en">Layers: from a VM to a higher-level service</span></h3>
-  <div class="zh"><p><b>IaaS</b> 是最底層：一台由你自己管理的 VM。往上是<b>虛擬磁碟</b>（EBS），也就是網路磁碟。再往上是<b>物件儲存</b>（S3/Blob/R2）：你透過 HTTP 讀取檔案，由供應商把檔案分散到多台機器。更上層則是像 Snowflake 這類建立在 S3 之上的服務。層級越高，替你做的事越多，依賴也越深。</p></div>
+  <div class="zh"><p><b>IaaS</b> 是最底層：一台由你自己管理的 VM。往上是<b>虛擬磁碟</b>(EBS)，也就是網路磁碟。再往上是<b>物件儲存</b>(S3/Blob/R2)：你透過 HTTP 讀取檔案，由供應商把檔案分散到多台機器。更上層則是像 Snowflake 這類建立在 S3 之上的服務。層級越高，替你做的事越多，依賴也越深。</p></div>
   <div class="en"><p><b>IaaS</b> is the bottom: a VM you manage. Above it is a <b>virtual disk</b> (EBS): a network disk. Above that is <b>object storage</b> (S3/Blob/R2): you read files over HTTP and the provider spreads them across machines. Above that are services such as Snowflake, built on S3. Each higher layer does more for you but adds dependency.</p></div>
 
-  <h3><span class="zh">多租戶：好處與風險</span><span class="en">Multitenancy: the benefit and the risk</span></h3>
-  <div class="zh"><p>許多客戶共用同一批硬體（multitenancy）：使用率更高、成本更低，但忙碌的鄰居可能拖累你的效能，隔離也更困難。這就是雲端業者提供獨立 VM、加密和配額的原因。</p></div>
+  <h3><span class="zh">多租戶(multitenancy)：好處與風險</span><span class="en">Multitenancy: the benefit and the risk</span></h3>
+  <div class="zh"><p>許多客戶共用同一批硬體(multitenancy)：使用率更高、成本更低，但忙碌的鄰居可能拖累你的效能，隔離也更困難。這就是雲端業者提供獨立 VM、加密和配額的原因。</p></div>
   <div class="en"><p>Many customers on the same hardware: better utilization and lower cost, but a busy neighbor can hurt your performance and isolation gets harder. That is why clouds offer separate VMs, encryption, and quotas.</p></div>
 
   <h3><span class="zh">本節詞彙</span><span class="en">Glossary for this section</span></h3>
   <div class="grid-2 zh">
-    <article class="card"><h4>網路磁碟（EBS）</h4><p>以獨立服務形式提供的磁碟；可以卸載，但每次 I/O 都要走網路。</p></article>
+    <article class="card"><h4>網路磁碟(EBS)</h4><p>以獨立服務形式提供的磁碟；可以卸載，但每次 I/O 都要走網路。</p></article>
     <article class="card"><h4>egress（流出流量）</h4><p>資料離開雲端的費用，通常比流入貴。</p></article>
-    <article class="card"><h4>廠商鎖定（lock-in）</h4><p>依賴單一供應商的 API 與服務，搬遷成本變高。</p></article>
-    <article class="card"><h4>吵鬧鄰居（noisy neighbor）</h4><p>共用硬體上的高用量租戶拖累你的效能。</p></article>
-    <article class="card"><h4>多租戶（multitenancy）</h4><p>許多客戶共用同一份資源；更便宜，但隔離更難。</p></article>
-    <article class="card"><h4>雲端原生（cloud native）</h4><p>為雲端而設計：儲存與運算分離、代管服務、更小的故障範圍。</p></article>
+    <article class="card"><h4>廠商鎖定(lock-in)</h4><p>依賴單一供應商的 API 與服務，搬遷成本變高。</p></article>
+    <article class="card"><h4>吵鬧鄰居(noisy neighbor)</h4><p>共用硬體上的高用量租戶(tenant)拖累你的效能。</p></article>
+    <article class="card"><h4>多租戶(multitenancy)</h4><p>許多客戶共用同一份資源；更便宜，但隔離更難。</p></article>
+    <article class="card"><h4>雲端原生(cloud native)</h4><p>為雲端而設計：儲存與運算分離、代管服務、更小的故障範圍(failure domain)。</p></article>
     <article class="card"><h4>IaaS</h4><p>原始的 VM：供應商提供硬體，由你負責維運。</p></article>
-    <article class="card"><h4>物件儲存（object storage）</h4><p>S3/Blob/R2：透過 HTTP 存取檔案、自動擴展，沒有傳統檔案系統。</p></article>
+    <article class="card"><h4>物件儲存(object storage)</h4><p>S3/Blob/R2：透過 HTTP 存取檔案、自動擴展，沒有傳統檔案系統。</p></article>
   </div>
   <div class="grid-2 en">
     <article class="card"><h4>network disk (EBS)</h4><p>A disk provided as a separate service; detachable, but every I/O crosses the network.</p></article>
@@ -547,7 +547,7 @@
   </div>
 
   <div class="diagram">
-    <div class="cap"><b><span class="zh">雲端原生：儲存與運算分離</span><span class="en">Cloud native: storage and compute separated</span></b><a class="open" href="diagrams/cloud-native.html?theme=light" target="_blank" rel="noopener"><span class="zh">開啟 ↗</span><span class="en">Open ↗</span></a></div>
+    <div class="cap"><b><span class="zh">雲端原生(cloud native)：儲存與運算分離</span><span class="en">Cloud native: storage and compute separated</span></b><a class="open" href="diagrams/cloud-native.html?theme=light" target="_blank" rel="noopener"><span class="zh">開啟 ↗</span><span class="en">Open ↗</span></a></div>
     <p class="diagram-read"><span class="zh">那顆 60 Mbps 的磁碟就位於儲存層。這張圖說明為什麼要把儲存和運算分開，以及故障範圍如何因此縮小。</span><span class="en">The 60 Mbps disk is the storage layer. This diagram shows why storage and compute are separated, and how failure gets smaller.</span></p>
     <iframe src="diagrams/cloud-native.html?theme=light&amp;embed=1" title="Cloud native data system" loading="lazy" style="height:720px"></iframe>
   </div>
@@ -555,7 +555,7 @@
   <h3><span class="zh">雲端還是自建？</span><span class="en">Cloud or self-hosted?</span></h3>
   <div class="table-wrap">
     <table>
-      <thead><tr><th><span class="zh">比較項目</span><span class="en">Criterion</span></th><th><span class="zh">雲端</span><span class="en">Cloud</span></th><th><span class="zh">主機代管／自建</span><span class="en">Colo / self-hosted</span></th></tr></thead>
+      <thead><tr><th><span class="zh">比較項目</span><span class="en">Criterion</span></th><th><span class="zh">雲端</span><span class="en">Cloud</span></th><th><span class="zh">主機代管(colocation)／自建</span><span class="en">Colo / self-hosted</span></th></tr></thead>
       <tbody>
         <tr><td><span class="zh">單位成本</span><span class="en">Unit cost</span></td><td><span class="zh">較高</span><span class="en">Higher</span></td><td><span class="zh">負載穩定時較低</span><span class="en">Lower at steady load</span></td></tr>
         <tr><td><span class="zh">維運</span><span class="en">Operations</span></td><td><span class="zh">由業者代管</span><span class="en">Managed</span></td><td><span class="zh">自己負責</span><span class="en">Yours</span></td></tr>
@@ -566,7 +566,7 @@
   </div>
 
   <div class="grid-3 zh">
-    <article class="card"><h4>購買</h4><p>小團隊、負載忽高忽低、上線時間很重要。例如：兩週內建好 10 TB 的資料倉儲。</p></article>
+    <article class="card"><h4>購買</h4><p>小團隊、負載忽高忽低、上線時間很重要。例如：兩週內建好 10 TB 的資料倉儲(data warehouse)。</p></article>
     <article class="card"><h4>自建</h4><p>負載穩定且龐大、有特殊需求，也有維運團隊。例如：放在代管機房、三年下來更便宜的穩定叢集。</p></article>
     <article class="card"><h4>混合</h4><p>這通常才是真正的答案：穩定的核心自己擁有，尖峰交給雲端。例如：主要伺服器放代管機房，批次工作放雲端。</p></article>
   </div>
@@ -583,12 +583,12 @@
   </div>
 
   <div class="decision">
-    <div class="zh"><p><b>原則：</b>負載忽高忽低、團隊小 → 雲端；穩定且龐大 → 代管機房或自建；受法規管制的資料 → 看地區與資料落地要求。如果你的答案是「都可以」，八成是還沒測量過負載。</p></div>
+    <div class="zh"><p><b>原則：</b>負載忽高忽低、團隊小 → 雲端；穩定且龐大 → 代管機房或自建；受法規管制的資料 → 看地區與資料落地(data residency)要求。如果你的答案是「都可以」，八成是還沒測量過負載。</p></div>
     <div class="en"><p><b>The rule:</b> spiky load and a small team → cloud; steady and large → colo or self-host; regulated data → region and residency. If the answer is "both", you probably have not measured the load.</p></div>
   </div>
   <h3><span class="zh">雲端與超級電腦</span><span class="en">Cloud versus supercomputing</span></h3>
-  <p class="bridge"><span class="zh">原書還提到第三種選項：HPC。超級電腦執行科學運算的批次工作，靠檢查點與重啟（checkpoint/restart）應付故障，使用共享記憶體與 RDMA，節點之間高度互信。雲端則在 IP/乙太網路上執行線上服務，具備隔離與加密，並且能在不停掉整個叢集的情況下容忍故障。</span><span class="en">The book adds a third option: HPC. A supercomputer runs scientific batch jobs with checkpoint/restart, shared memory and RDMA, and high trust between nodes. Cloud runs online services on IP/Ethernet, with isolation and encryption, and tolerates failure without stopping the whole cluster.</span></p>
-  <h3><span class="zh">自建與雲端原生的例子</span><span class="en">Self-hosted and cloud-native examples</span></h3>
+  <p class="bridge"><span class="zh">原書還提到第三種選項：HPC。超級電腦執行科學運算的批次工作，靠檢查點與重啟(checkpoint/restart)應付故障，使用共享記憶體與 RDMA，節點之間高度互信。雲端則在 IP/乙太網路上執行線上服務，具備隔離與加密，並且能在不停掉整個叢集的情況下容忍故障。</span><span class="en">The book adds a third option: HPC. A supercomputer runs scientific batch jobs with checkpoint/restart, shared memory and RDMA, and high trust between nodes. Cloud runs online services on IP/Ethernet, with isolation and encryption, and tolerates failure without stopping the whole cluster.</span></p>
+  <h3><span class="zh">自建與雲端原生(cloud native)的例子</span><span class="en">Self-hosted and cloud-native examples</span></h3>
   <div class="table-wrap">
     <table>
       <thead><tr><th><span class="zh">類別</span><span class="en">Category</span></th><th><span class="zh">自建</span><span class="en">self-hosted</span></th><th><span class="zh">雲端原生</span><span class="en">cloud-native</span></th></tr></thead>
@@ -608,8 +608,8 @@
     <div class="stat"><b>180M × 200B</b><span class="zh">≈ 36 GB</span><span class="en">≈ 36 GB</span></div>
     <div class="stat"><b><span class="zh">1 台伺服器</span><span class="en">1 server</span></b><span class="zh">512 GB RAM + NVMe</span><span class="en">512 GB RAM + NVMe</span></div>
   </div>
-  <div class="decision"><div class="zh"><p><b>這些數字說明什麼？</b>1.8 億筆訂單 × 200 位元組 ≈ 36 GB，整張訂單表一台筆電就放得下。有 512 GB RAM 的話，連索引和快取都算進去，一台伺服器也撐得住。所以「一台還是多台」要從測量開始，而不是從猜測開始。</p></div><div class="en"><p><b>What do the numbers say?</b> 180 million orders × 200 bytes ≈ 36 GB; the whole order table fits on a laptop. 512 GB of RAM means one server carries it even with indexes and cache. So "one machine or many" starts with a measurement, not a guess.</p></div></div>
-  <div class="zh"><p>現代伺服器輕鬆放得下 36 GB；原書也提到 DuckDB、SQLite 和 KùzuDB 等單節點資料庫。那為什麼還要分散？分散能換來三樣東西：超越單機的吞吐量、故障隔離，以及地理分布。它也要付出三項代價：部分故障、重試與冪等性（idempotency），以及更困難的可觀測性（observability）。</p></div>
+  <div class="decision"><div class="zh"><p><b>這些數字說明什麼？</b>1.8 億筆訂單 × 200 位元組 ≈ 36 GB，整張訂單表一台筆電就放得下。有 512 GB RAM 的話，連索引(index)和快取(cache)都算進去，一台伺服器也撐得住。所以「一台還是多台」要從測量開始，而不是從猜測開始。</p></div><div class="en"><p><b>What do the numbers say?</b> 180 million orders × 200 bytes ≈ 36 GB; the whole order table fits on a laptop. 512 GB of RAM means one server carries it even with indexes and cache. So "one machine or many" starts with a measurement, not a guess.</p></div></div>
+  <div class="zh"><p>現代伺服器輕鬆放得下 36 GB；原書也提到 DuckDB、SQLite 和 KùzuDB 等單節點資料庫。那為什麼還要分散？分散能換來三樣東西：超越單機的吞吐量(throughput)、故障隔離，以及地理分布。它也要付出三項代價：部分故障(partial failure)、重試(retry)與冪等性(idempotency)，以及更困難的可觀測性(observability)。</p></div>
   <div class="en"><p>36 GB fits on a modern server; the book points to single-node databases such as DuckDB, SQLite, and KùzuDB. So why distribute? Distribution buys three things: throughput beyond one box, failure isolation, and geography. It costs three things: partial failure, retries and idempotency, and harder observability.</p></div>
 
   <div class="diagram">
@@ -621,7 +621,7 @@
   <div class="grid-3 zh">
     <article class="card"><h4>吞吐量</h4><p>單機的 IO 或 CPU 已經到頂。例如：每秒 20 萬次寫入。</p></article>
     <article class="card"><h4>故障隔離</h4><p>不能因為一個機櫃或一個地區出事就讓服務中斷。例如：兩個同時運作的地區。</p></article>
-    <article class="card"><h4>地理位置</h4><p>使用者在德黑蘭，而法律要求資料留在當地。例如：資料落地（residency）。</p></article>
+    <article class="card"><h4>地理位置</h4><p>使用者在德黑蘭，而法律要求資料留在當地。例如：資料落地(residency)。</p></article>
   </div>
   <div class="grid-3 en">
     <article class="card"><h4>Throughput</h4><p>One box has hit its IO or CPU ceiling. Example: 200k writes per second.</p></article>
@@ -643,11 +643,11 @@
     <article class="card"><h4>Specialized hardware</h4><p>An object store with many disks, analysis with CPU/GPU. Example: heterogeneous nodes.</p></article>
   </div>
 
-  <div class="zh"><p>舉例：對 36 GB 來說，一台 Postgres 加一個唯讀複本更簡單，通常可以用上好幾年。如果只為了看起來「可擴展」，就把同樣的資料放上分片叢集，等於多出三件要維運的事：路由、重新平衡和除錯。</p></div>
+  <div class="zh"><p>舉例：對 36 GB 來說，一台 Postgres 加一個唯讀複本(replica)更簡單，通常可以用上好幾年。如果只為了看起來「可擴展」，就把同樣的資料放上分片(sharding)叢集，等於多出三件要維運的事：路由、重新平衡(rebalancing)和除錯。</p></div>
   <div class="en"><p>Example: for 36 GB, one Postgres with a read replica is simpler and usually works for years. A sharded cluster over the same data, added to look "scalable", brings three new systems to operate: routing, rebalancing, and debugging.</p></div>
 
   <figure class="cluster-compare">
-    <figcaption><b><span class="zh">同樣 36 GB，兩種配置</span><span class="en">The same 36 GB, two layouts</span></b> — <span class="zh">一台 Postgres 加一個複本，對比三個分片。</span><span class="en">one Postgres with a replica versus three shards.</span></figcaption>
+    <figcaption><b><span class="zh">同樣 36 GB，兩種配置</span><span class="en">The same 36 GB, two layouts</span></b> — <span class="zh">一台 Postgres 加一個複本(replica)，對比三個分片(sharding)。</span><span class="en">one Postgres with a replica versus three shards.</span></figcaption>
     <div class="cluster-grid">
       <div class="panel">
         <h4><span class="zh">Postgres + 一個複本</span><span class="en">Postgres + one replica</span></h4>
@@ -657,10 +657,10 @@
           <div class="node replica">Replica<span>36 GB</span></div>
         </div>
         <ul class="zh">
-    <li>主節點一份完整副本，複本一份。</li>
-    <li>寫入送往主節點，讀取來自複本。</li>
-    <li>容錯移轉：把複本升為主節點。</li>
-    <li>上限：只有一個主節點能寫入。</li>
+    <li>主節點(primary)一份完整副本，複本(replica)一份。</li>
+    <li>寫入送往主節點(primary)，讀取來自複本(replica)。</li>
+    <li>容錯移轉(failover)：把複本(replica)升為主節點。</li>
+    <li>上限：只有一個主節點(primary)能寫入。</li>
   </ul>
         <ul class="en">
           <li>One full copy on the primary, one on the replica.</li>
@@ -670,18 +670,18 @@
         </ul>
       </div>
       <div class="panel">
-        <h4><span class="zh">分片叢集（3 個分片）</span><span class="en">Sharded cluster (3 shards)</span></h4>
+        <h4><span class="zh">分片(sharding)叢集（3 個分片）</span><span class="en">Sharded cluster (3 shards)</span></h4>
         <div class="node router">Router / Coordinator</div>
         <div class="shards">
-          <div class="shard"><b>Shard 1</b><span><span class="zh">主節點 + 複本</span><span class="en">primary + replica</span></span></div>
-          <div class="shard"><b>Shard 2</b><span><span class="zh">主節點 + 複本</span><span class="en">primary + replica</span></span></div>
-          <div class="shard"><b>Shard 3</b><span><span class="zh">主節點 + 複本</span><span class="en">primary + replica</span></span></div>
+          <div class="shard"><b>Shard 1</b><span><span class="zh">主節點(primary) + 複本</span><span class="en">primary + replica</span></span></div>
+          <div class="shard"><b>Shard 2</b><span><span class="zh">主節點(primary) + 複本</span><span class="en">primary + replica</span></span></div>
+          <div class="shard"><b>Shard 3</b><span><span class="zh">主節點(primary) + 複本</span><span class="en">primary + replica</span></span></div>
         </div>
         <ul class="zh">
-    <li>資料依某個鍵（例如 <span class="ltr">customer_id</span>）分散到三個分片。</li>
-    <li>每個分片都有自己的主節點和複本。</li>
+    <li>資料依某個鍵（例如 <span class="ltr">customer_id</span>）分散到三個分片(sharding)。</li>
+    <li>每個分片(sharding)都有自己的主節點(primary)和複本(replica)。</li>
     <li>讀取和寫入都能分散。</li>
-    <li>代價：路由器、重新平衡、跨分片查詢、分散式交易。</li>
+    <li>代價：路由器、重新平衡(rebalancing)、跨分片(sharding)查詢、分散式交易(distributed transaction)。</li>
   </ul>
         <ul class="en">
           <li>Data is split by a key (say <span class="ltr">customer_id</span>) across three shards.</li>
@@ -699,14 +699,14 @@
       <tbody>
         <tr><td><span class="zh">資料</span><span class="en">Data</span></td><td><span class="zh">一份 36 GB 資料集</span><span class="en">one 36 GB dataset</span></td><td><span class="zh">三份各約 12 GB</span><span class="en">three ~12 GB pieces</span></td></tr>
         <tr><td><span class="zh">寫入</span><span class="en">Writes</span></td><td><span class="zh">一個主節點</span><span class="en">one primary</span></td><td><span class="zh">三個主節點</span><span class="en">three primaries</span></td></tr>
-        <tr><td><span class="zh">讀取</span><span class="en">Reads</span></td><td><span class="zh">複本</span><span class="en">replica</span></td><td><span class="zh">每個分片各有複本</span><span class="en">a replica per shard</span></td></tr>
-        <tr><td><span class="zh">複雜度</span><span class="en">Complexity</span></td><td><span class="zh">低</span><span class="en">low</span></td><td><span class="zh">路由器、重新平衡、跨分片</span><span class="en">router, rebalance, cross-shard</span></td></tr>
-        <tr><td><span class="zh">容錯移轉</span><span class="en">Failover</span></td><td><span class="zh">將複本升為主節點</span><span class="en">promote replica</span></td><td><span class="zh">逐分片處理 + 重新平衡</span><span class="en">per shard + rebalance</span></td></tr>
+        <tr><td><span class="zh">讀取</span><span class="en">Reads</span></td><td><span class="zh">複本</span><span class="en">replica</span></td><td><span class="zh">每個分片(sharding)各有複本</span><span class="en">a replica per shard</span></td></tr>
+        <tr><td><span class="zh">複雜度</span><span class="en">Complexity</span></td><td><span class="zh">低</span><span class="en">low</span></td><td><span class="zh">路由器、重新平衡(rebalancing)、跨分片</span><span class="en">router, rebalance, cross-shard</span></td></tr>
+        <tr><td><span class="zh">容錯移轉</span><span class="en">Failover</span></td><td><span class="zh">將複本(replica)升為主節點</span><span class="en">promote replica</span></td><td><span class="zh">逐分片(sharding)處理 + 重新平衡</span><span class="en">per shard + rebalance</span></td></tr>
       </tbody>
     </table>
   </div>
 
-  <div class="decision"><div class="zh"><p><b>決策：</b>對 36 GB、每秒約 1,000 次寫入來說，Postgres 加複本就夠了。只有在超過單一主節點的寫入上限，或資料落地／地理要求真的逼你分散時，分片（sharding）才有意義。練習 2 考的正是這一點：每天 200 萬筆訂單、10 倍尖峰。</p></div><div class="en"><p><b>The decision:</b> for 36 GB and about 1,000 writes/s, Postgres + a replica is enough. Sharding makes sense when you exceed one primary's write ceiling, or residency/geo truly forces distribution — exactly what exercise 2 tests with 2M orders/day and a 10× peak.</p></div></div>
+  <div class="decision"><div class="zh"><p><b>決策：</b>對 36 GB、每秒約 1,000 次寫入來說，Postgres 加複本(replica)就夠了。只有在超過單一主節點(primary)的寫入上限，或資料落地(data residency)／地理要求真的逼你分散時，分片(sharding)才有意義。練習 2 考的正是這一點：每天 200 萬筆訂單、10 倍尖峰。</p></div><div class="en"><p><b>The decision:</b> for 36 GB and about 1,000 writes/s, Postgres + a replica is enough. Sharding makes sense when you exceed one primary's write ceiling, or residency/geo truly forces distribution — exactly what exercise 2 tests with 2M orders/day and a 10× peak.</p></div></div>
 
   <section class="concept-lab" id="try-rpc" data-lab="rpc" data-chapter="1">
     <h3><span class="en">A call that can disappear</span><span class="zh">可能憑空消失的呼叫</span></h3>
@@ -719,11 +719,11 @@
     <div class="en"><p><b>The rule:</b> stay on one machine while one machine works. Distribute when one of the three reasons is real, not before.</p></div>
   </div>
 
-  <h3><span class="zh">微服務、無伺服器與網路帳單</span><span class="en">Microservices, serverless, and the network bill</span></h3>
+  <h3><span class="zh">微服務(microservices)、無伺服器(serverless)與網路帳單</span><span class="en">Microservices, serverless, and the network bill</span></h3>
   <div class="grid-3 zh">
-    <article class="card"><h4>微服務（microservices）</h4><p>網路邊界會帶來遠端呼叫與部分故障。例如：結帳呼叫庫存服務後逾時，訂單到底成立了沒？</p></article>
-    <article class="card"><h4>無伺服器（serverless）</h4><p>冷啟動、按次計費、狀態受限。例如：把繁重報表放在有執行時間上限的函式裡；應該改用可持久執行的工作。</p></article>
-    <article class="card"><h4>原則</h4><p>從單體開始，等所有權、團隊和實際規模都有需要時再拆分。例如：拆給有自己 SLO 的獨立團隊，而不是為了追流行。</p></article>
+    <article class="card"><h4>微服務(microservices)</h4><p>網路邊界會帶來遠端呼叫與部分故障(partial failure)。例如：結帳呼叫庫存服務後逾時(timeout)，訂單到底成立了沒？</p></article>
+    <article class="card"><h4>無伺服器(serverless)</h4><p>冷啟動、按次計費、狀態受限。例如：把繁重報表放在有執行時間上限的函式裡；應該改用可持久執行的工作。</p></article>
+    <article class="card"><h4>原則</h4><p>從單體(monolith)開始，等所有權、團隊和實際規模都有需要時再拆分。例如：拆給有自己 SLO 的獨立團隊，而不是為了追流行。</p></article>
   </div>
   <div class="grid-3 en">
     <article class="card"><h4>Microservices</h4><p>A network boundary brings remote calls and partial failure. Example: checkout calls inventory and times out; did the order happen?</p></article>
@@ -731,8 +731,9 @@
     <article class="card"><h4>The rule</h4><p>Start with a monolith; split when ownership, teams, and real scale demand it. Example: an independent team with its own SLO, not a fashion choice.</p></article>
   </div>
   <div class="grid-2 zh">
-    <article class="card"><h4>SOA 與所有權</h4><p>每個服務由一個團隊負責，並擁有自己的資料庫；共用資料庫會讓綱要變成 API，從此難以更動。</p></article>
-    <article class="card"><h4>FaaS</h4><p>無伺服器函式很適合當黏著劑，但伴隨冷啟動、執行時間上限與有限的狀態。</p></article>
+    <article class="card"><h4>SOA 與所有權</h4><p>每個服務由一個團隊負責，並擁有自己的資料庫；共用資料庫會讓綱要(schema)變成 API，從此難以更動。</p></article>
+    <article class="card"><h4>FaaS</h4><p>無伺服器(serverless)函式很適合當黏著劑，但伴隨冷啟動、執行時間上限與有限的狀態。</p></article>
+  /article>
   </div>
   <div class="grid-2 en">
     <article class="card"><h4>SOA and ownership</h4><p>Each service has one team and its own database; a shared database turns the schema into an API and makes it hard to change.</p></article>
@@ -747,7 +748,7 @@
   <p class="lede-sm"><span class="zh">到目前為止談的都是技術，但資料決策不只是技術問題。同一份報表，也可能改變人的行為。</span><span class="en">So far this was technical, but a data decision is not only technical. The same report can change how people behave.</span></p>
   <div class="zh">
     <p>報表並不中立。那份月結報表決定了哪個城市「賺錢」、哪個業務員拿到獎金，以及哪個客戶被貼上「高風險」的標籤。</p>
-    <p>如果你用自己過去決策產生的資料來訓練風險評分，模型就會重複那些決策，形成封閉的迴圈。架構不只關乎延遲，也關乎答案出錯時由誰付出代價。</p>
+    <p>如果你用自己過去決策產生的資料來訓練風險評分，模型就會重複那些決策，形成封閉的迴圈。架構不只關乎延遲(latency)，也關乎答案出錯時由誰付出代價。</p>
   </div>
   <div class="en">
     <p>The report is not neutral. That month-end report decides which city is "profitable", which salesperson gets a bonus, and which customer is labeled "risky".</p>
@@ -757,7 +758,7 @@
     <ul>
     <li><b>法律：</b>2018 年起施行的 GDPR、CCPA，以及歐盟 AI 法案；包括刪除權與使用限制。</li>
     <li><b>社會影響：</b>社群媒體左右新聞與選舉；模型決定貸款、保險、錄用，以及誰會被懷疑。</li>
-    <li><b>被遺忘權：</b>它與不可變的日誌、衍生資料和訓練資料互相衝突；做法包括墓碑標記（tombstone）、加密銷毀（crypto-shredding），或一開始就不把個資寫進日誌。</li>
+    <li><b>被遺忘權：</b>它與不可變的日誌、衍生資料(derived data)和訓練資料互相衝突；做法包括墓碑標記(tombstone)、加密銷毀(crypto-shredding)，或一開始就不把個資寫進日誌。</li>
     </ul>
   </div>
   <div class="en"><ul>
@@ -765,13 +766,13 @@
     <li><b>Social impact:</b> social media shapes news and elections; models decide loans, insurance, hiring, and suspicion.</li>
     <li><b>Right to be forgotten:</b> it clashes with an immutable log and with derived/training data; tombstones, crypto-shredding, or keeping personal data out of the log.</li>
   </ul></div>
-  <p class="pull"><span class="zh">隱私、同意與提出異議的權利，是設計的一部分，不是附錄。</span><span class="en">Privacy, consent, and a right to challenge are part of the design, not an appendix.</span></p>
+  <p class="pull"><span class="zh">隱私、同意(consent)與提出異議的權利，是設計的一部分，不是附錄。</span><span class="en">Privacy, consent, and a right to challenge are part of the design, not an appendix.</span></p>
 </section>
 
 <section id="close">
   <span class="kicker"><span class="zh">收尾</span><span class="en">Close</span></span>
   <h2 class="reveal"><span class="secnum"><span class="zh">7</span><span class="en">7</span></span> <span class="zh">回到 3:12</span><span class="en">Back to 3:12</span></h2>
-  <div class="zh"><p>回到那個夜晚。現在你知道：報表和結帳是兩種形狀；複本是副本，不是備份；雲端磁碟是一種取捨；而 36 GB 可能一台機器就放得下。</p><p>這些選擇沒有哪個最好，只是你終於知道自己付出了什麼。</p></div>
+  <div class="zh"><p>回到那個夜晚。現在你知道：報表和結帳是兩種形狀；複本(replica)是副本，不是備份(backup)；雲端磁碟是一種取捨；而 36 GB 可能一台機器就放得下。</p><p>這些選擇沒有哪個最好，只是你終於知道自己付出了什麼。</p></div>
   <div class="en"><p>Go back to that night. You now know the report and checkout are two shapes; a replica is a copy, not a backup; the cloud disk is a trade-off; and 36 GB may fit on one machine.</p><p>None of these is best. You just know what you are paying.</p></div>
   <h3 id="summary"><span class="zh">本章摘要：四個視角，六個決策</span><span class="en">Chapter summary: four lenses, six decisions</span></h3>
   <p class="bridge"><span class="zh">如果這一章你只讀一頁，就讀這頁：四個問題、四個決策，以及六個必須做出選擇的時刻。</span><span class="en">If you read one page of this chapter, read this: four questions, four decisions, and six moments that each had a choice.</span></p>
@@ -779,8 +780,8 @@
     <table>
       <thead><tr><th><span class="zh">視角</span><span class="en">Lens</span></th><th><span class="zh">問題</span><span class="en">Question</span></th><th><span class="zh">決策</span><span class="en">Decision</span></th><th><span class="zh">你放棄什麼</span><span class="en">What you give up</span></th></tr></thead>
       <tbody>
-        <tr><td><span class="zh">工作負載</span><span class="en">Workload</span></td><td><span class="zh">OLTP 還是 OLAP？</span><span class="en">OLTP or OLAP?</span></td><td><span class="zh">把報表和結帳分開</span><span class="en">Separate reporting from checkout</span></td><td><span class="zh">新鮮度與金錢</span><span class="en">Freshness and money</span></td></tr>
-        <tr><td><span class="zh">事實來源</span><span class="en">Truth</span></td><td><span class="zh">來源還是衍生？</span><span class="en">Source or derived?</span></td><td><span class="zh">測試過的備份 + 可重建的衍生資料</span><span class="en">A tested backup + rebuildable derived data</span></td><td><span class="zh">成本與複雜度</span><span class="en">Cost and complexity</span></td></tr>
+        <tr><td><span class="zh">工作負載</span><span class="en">Workload</span></td><td><span class="zh">OLTP 還是 OLAP？</span><span class="en">OLTP or OLAP?</span></td><td><span class="zh">把報表和結帳分開</span><span class="en">Separate reporting from checkout</span></td><td><span class="zh">新鮮度(freshness)與金錢</span><span class="en">Freshness and money</span></td></tr>
+        <tr><td><span class="zh">事實來源</span><span class="en">Truth</span></td><td><span class="zh">來源還是衍生？</span><span class="en">Source or derived?</span></td><td><span class="zh">測試過的備份(backup) + 可重建的衍生資料</span><span class="en">A tested backup + rebuildable derived data</span></td><td><span class="zh">成本與複雜度</span><span class="en">Cost and complexity</span></td></tr>
         <tr><td><span class="zh">故障</span><span class="en">Failure</span></td><td><span class="zh">雲端還是代管機房？</span><span class="en">Cloud or colo?</span></td><td><span class="zh">依負載、團隊和還原需求決定</span><span class="en">Based on load, team, and restore</span></td><td><span class="zh">控制權與速度</span><span class="en">Control and speed</span></td></tr>
         <tr><td><span class="zh">規模</span><span class="en">Scale</span></td><td><span class="zh">一台機器還是多台？</span><span class="en">One machine or many?</span></td><td><span class="zh">先用一台機器 + 一個複本</span><span class="en">One machine + a replica first</span></td><td><span class="zh">上限與彈性</span><span class="en">Ceiling and elasticity</span></td></tr>
       </tbody>
@@ -788,12 +789,12 @@
   </div>
   <div class="zh">
     <ol>
-    <li><b>3:12</b>：把報表和結帳分開；首選是分離，不是加索引。</li>
-    <li><b>3:25</b>：複本適合歷史報表，不適合「讀到自己剛寫入的資料」（read-your-writes）。</li>
-    <li><b>3:40</b>：複本是副本，不是備份；兩樣都要有：備份，以及重建途徑。</li>
+    <li><b>3:12</b>：把報表和結帳分開；首選是分離，不是加索引(index)。</li>
+    <li><b>3:25</b>：複本(replica)適合歷史報表，不適合「讀到自己剛寫入的資料」(read-your-writes)。</li>
+    <li><b>3:40</b>：複本(replica)是副本，不是備份(backup)；兩樣都要有：備份，以及重建途徑。</li>
     <li><b>4:10</b>：磁碟與網路的選擇，決定了還原的代價。</li>
-    <li><b>4:30</b>：36 GB 一台機器就放得下；分片之前先測量。</li>
-    <li><b>5:00</b>：刪除是契約，不是指令：每份副本和備份都要涵蓋。</li>
+    <li><b>4:30</b>：36 GB 一台機器就放得下；分片(sharding)之前先測量。</li>
+    <li><b>5:00</b>：刪除是契約，不是指令：每份副本和備份(backup)都要涵蓋。</li>
     </ol>
   </div>
   <div class="en"><ol>
@@ -816,7 +817,7 @@
     <div class="zh">
     <span class="jump-label">跳到某個決策</span>
     <a class="jump-chip" href="#example-ch1-1"><b>3:12</b><span>告警</span></a>
-    <a class="jump-chip" href="#example-ch1-2"><b>3:25</b><span>複本</span></a>
+    <a class="jump-chip" href="#example-ch1-2"><b>3:25</b><span>複本(replica)</span></a>
     <a class="jump-chip" href="#example-ch1-3"><b>3:40</b><span>哪一份副本</span></a>
     <a class="jump-chip" href="#example-ch1-4"><b>4:10</b><span>磁碟</span></a>
     <a class="jump-chip" href="#example-ch1-5"><b>4:30</b><span>36 GB</span></a>
@@ -838,44 +839,44 @@
       <time>3:12</time>
       <h3>告警</h3>
       <p data-example-part="setup">告警響了。結帳 p99 是 1.8 秒，月結報表還在跑。還沒出現 500 錯誤，但顧客正在放棄購物車。</p>
-      <p data-example-part="steps">你的第一步是在 <code dir="ltr">city</code> 上建索引。沒有用：報表還是得彙總 1.8 億列。</p>
-      <p data-example-part="result">就在這一刻，你看到的不再是「一個很慢的查詢」，而是兩種工作負載在搶同一份資源。</p>
-      <div class="beat-options"><p>選項：建索引／中止報表／分離。</p><p><b>最佳：</b>分離；若要先撐過今晚，就先把報表移到複本上。</p></div></article>
+      <p data-example-part="steps">你的第一步是在 <code dir="ltr">city</code> 上建索引(index)。沒有用：報表還是得彙總 1.8 億列。</p>
+      <p data-example-part="result">就在這一刻，你看到的不再是「一個很慢的查詢」，而是兩種工作負載(workload)在搶同一份資源。</p>
+      <div class="beat-options"><p>選項：建索引(index)／中止報表／分離。</p><p><b>最佳：</b>分離；若要先撐過今晚，就先把報表移到複本(replica)上。</p></div></article>
     <article class="technical-example concept-example beat" data-example-version="technical-v2" id="example-ch1-2">
       <time>3:25</time>
-      <h3>複本上的報表</h3>
-      <p data-example-part="setup">你把報表移到複本，它落後 40 秒。</p>
-      <p data-example-part="steps">昨天的報表沒問題，但讀取同一個複本的「即時」儀表板也舊了 40 秒。有位使用者下了單，卻看不到自己的訂單。</p>
-      <p data-example-part="result">複本賣掉的是新鮮度。它適合歷史報表，不適合 read-your-writes。</p>
-      <div class="beat-options"><p>選項：複本／資料倉儲／欄式資料庫。</p><p><b>最佳：</b>歷史報表用複本；如果小時級的新鮮度可以接受，就用資料倉儲。</p></div></article>
+      <h3>複本(replica)上的報表</h3>
+      <p data-example-part="setup">你把報表移到複本(replica)，它落後 40 秒。</p>
+      <p data-example-part="steps">昨天的報表沒問題，但讀取同一個複本(replica)的「即時」儀表板也舊了 40 秒。有位使用者下了單，卻看不到自己的訂單。</p>
+      <p data-example-part="result">複本(replica)賣掉的是新鮮度(freshness)。它適合歷史報表，不適合 read-your-writes。</p>
+      <div class="beat-options"><p>選項：複本(replica)／資料倉儲(data warehouse)／欄式資料庫。</p><p><b>最佳：</b>歷史報表用複本(replica)；如果小時級的新鮮度(freshness)可以接受，就用資料倉儲(data warehouse)。</p></div></article>
     <article class="technical-example concept-example beat" data-example-version="technical-v2" id="example-ch1-3">
       <time>3:40</time>
       <h3>哪一份副本？</h3>
-      <p data-example-part="setup">你想起 GitLab：主節點被清空，備援節點也被清空，<code dir="ltr">pg_dump</code> 備份是空的。唯一能用的是一份測試快照。</p>
-      <p data-example-part="steps">你問自己的系統：如果 Postgres 現在燒掉，要從哪裡重建？Redis？不行。索引？也不行。</p>
-      <p data-example-part="result">複本是副本，不是備份；衍生資料也只有在來源和產生條件都還在時，才能重建。</p>
-      <div class="beat-options"><p>選項：複本／備份／重建衍生資料。</p><p><b>最佳：</b>測試過的備份 + 重建衍生資料。</p></div></article>
+      <p data-example-part="setup">你想起 GitLab：主節點(primary)被清空，備援節點(standby)也被清空，<code dir="ltr">pg_dump</code> 備份(backup)是空的。唯一能用的是一份測試快照(snapshot)。</p>
+      <p data-example-part="steps">你問自己的系統：如果 Postgres 現在燒掉，要從哪裡重建？Redis？不行。索引(index)？也不行。</p>
+      <p data-example-part="result">複本(replica)是副本，不是備份(backup)；衍生資料(derived data)也只有在來源和產生條件都還在時，才能重建。</p>
+      <div class="beat-options"><p>選項：複本(replica)／備份(backup)／重建衍生資料(derived data)。</p><p><b>最佳：</b>測試過的備份(backup) + 重建衍生資料(derived data)。</p></div></article>
     <article class="technical-example concept-example beat" data-example-version="technical-v2" id="example-ch1-4">
       <time>4:10</time>
       <h3>磁碟</h3>
       <p data-example-part="setup">GitLab 的還原花了 18 小時，因為網路磁碟大約只有 60 Mbps。</p>
-      <p data-example-part="steps">你算了一下：10 TB 以 60 Mbps 傳輸，最快也要約 15 天；加上限流和重試只會更糟。</p>
-      <p data-example-part="result">這個數字把「雲端還是代管機房」從品味問題變成成本問題：你買到彈性，賣掉吞吐量和控制權。</p>
+      <p data-example-part="steps">你算了一下：10 TB 以 60 Mbps 傳輸，最快也要約 15 天；加上限流和重試(retry)只會更糟。</p>
+      <p data-example-part="result">這個數字把「雲端還是代管機房」從品味問題變成成本問題：你買到彈性(elasticity)，賣掉吞吐量(throughput)和控制權。</p>
       <div class="beat-options"><p>選項：雲端／代管機房／混合。</p><p><b>最佳：</b>混合；核心放代管機房，還原與尖峰交給雲端上更快的磁碟。</p></div></article>
     <article class="technical-example concept-example beat" data-example-version="technical-v2" id="example-ch1-5">
       <time>4:30</time>
       <h3>36 GB</h3>
       <p data-example-part="setup">1.8 億筆訂單，每筆 200 位元組，大約是 36 GB。</p>
-      <p data-example-part="steps">在動手分片之前你先確認：一台有 512 GB RAM 和 NVMe 的伺服器就撐得住。</p>
-      <p data-example-part="result">分散是為了吞吐量、故障隔離或地理分布，不是為了看起來現代。</p>
-      <div class="beat-options"><p>選項：一台機器／分片／多地區。</p><p><b>最佳：</b>一台機器 + 一個複本；測量之後再考慮分片。</p></div></article>
+      <p data-example-part="steps">在動手分片(sharding)之前你先確認：一台有 512 GB RAM 和 NVMe 的伺服器就撐得住。</p>
+      <p data-example-part="result">分散是為了吞吐量(throughput)、故障隔離或地理分布，不是為了看起來現代。</p>
+      <div class="beat-options"><p>選項：一台機器／分片(sharding)／多地區。</p><p><b>最佳：</b>一台機器 + 一個複本(replica)；測量之後再考慮分片(sharding)。</p></div></article>
     <article class="technical-example concept-example beat" data-example-version="technical-v2" id="example-ch1-6">
       <time>5:00</time>
       <h3>刪除</h3>
       <p data-example-part="setup">有使用者要求刪除他的資料。你移除了 Postgres 的資料列、Redis 的鍵，以及 Elasticsearch 的文件。</p>
-      <p data-example-part="steps">昨天的備份裡還有這筆紀錄；索引在重建之前，也可能還留著。</p>
-      <p data-example-part="result">「已刪除」是契約，不是指令：它必須抵達每一份副本，包括備份。</p>
-      <div class="beat-options"><p>選項：只刪資料列／刪除每份副本／加密銷毀。</p><p><b>最佳：</b>涵蓋所有副本與備份的刪除契約；如果日誌不可變，就用加密銷毀。</p></div></article>
+      <p data-example-part="steps">昨天的備份(backup)裡還有這筆紀錄；索引(index)在重建之前，也可能還留著。</p>
+      <p data-example-part="result">「已刪除」是契約，不是指令：它必須抵達每一份副本，包括備份(backup)。</p>
+      <div class="beat-options"><p>選項：只刪資料列／刪除每份副本／加密銷毀(crypto-shredding)。</p><p><b>最佳：</b>涵蓋所有副本與備份(backup)的刪除契約；如果日誌不可變，就用加密銷毀(crypto-shredding)。</p></div></article>
   </div>
 
   <div class="en beats">
@@ -919,7 +920,7 @@
 
   <div class="teacher">
     <div class="tag"><span class="zh">圖解旁白</span><span class="en">Diagram narration</span></div>
-    <div class="zh"><p>看 OLTP/OLAP 那張圖時，先讀左欄：用鍵值讀幾列，對比掃描數百萬列。接著看底部四個方塊：資料孤島、綱要、成本、存取權限。四個方塊說的是同一件事：一份資源，兩種使用形狀。</p></div>
+    <div class="zh"><p>看 OLTP/OLAP 那張圖時，先讀左欄：用鍵值讀幾列，對比掃描數百萬列。接著看底部四個方塊：資料孤島(data silo)、綱要(schema)、成本、存取權限。四個方塊說的是同一件事：一份資源，兩種使用形狀。</p></div>
     <div class="en"><p>In the OLTP/OLAP diagram, read the left column first: a few rows by key versus a scan of millions. Then the four boxes at the bottom: silos, schema, cost, access. All four say one thing: one resource, two consumption shapes.</p></div>
   </div>
 </section>
@@ -929,13 +930,13 @@
   <h2 class="reveal"><span class="secnum"><span class="zh">9</span><span class="en">9</span></span> <span class="zh">第 1 章之後：同一個夜晚，一年後</span><span class="en">Beyond chapter 1: the same night, one year later</span></h2>
   <p class="lede-sm"><span class="zh">第 1 章替這些決策命名；後面的章節則讓你看到規模變大之後，哪裡會出問題。還是同樣四個視角，只是時間來到一年後。</span><span class="en">Chapter 1 names the decisions; later chapters show what breaks when they grow. These are the same four lenses, one year later.</span></p>
   <div class="beyond zh">
-    <article class="card"><span class="num">第 6 章</span><h4>複寫與延遲</h4><p>複本落後了，使用者讀不到自己剛寫入的資料。談 read-your-writes、單調讀取與容錯移轉。</p><a href="../ch6-replication/index.html">第 6 章 ↗</a></article>
-    <article class="card"><span class="num">第 7 章</span><h4>分片與熱點</h4><p>36 GB 變成了 36 TB。鍵選得不好會讓某個分片過熱；路由與重新平衡登場。</p><a href="../ch7-sharding/index.html">第 7 章 ↗</a></article>
-    <article class="card"><span class="num">第 8 章</span><h4>交易與隔離</h4><p>兩筆結帳同時買下同一個座位。談更新遺失（lost update）、寫入偏斜（write skew）與 2PC。</p><a href="../ch8-transactions/index.html">第 8 章 ↗</a></article>
-    <article class="card"><span class="num">第 9 章</span><h4>部分故障</h4><p>回應一直沒來，事情到底做了沒？談逾時、時鐘偏差與 fencing token。</p><a href="../ch9-distributed-trouble/index.html">第 9 章 ↗</a></article>
-    <article class="card"><span class="num">第 10 章</span><h4>共識與線性一致性</h4><p>領導者掛掉之後，誰來當領導者？談共識、epoch 與法定人數（quorum）。</p><a href="../ch10-consensus/index.html">第 10 章 ↗</a></article>
+    <article class="card"><span class="num">第 6 章</span><h4>複寫(replication)與延遲</h4><p>複本(replica)落後了，使用者讀不到自己剛寫入的資料。談 read-your-writes、單調讀取與容錯移轉(failover)。</p><a href="../ch6-replication/index.html">第 6 章 ↗</a></article>
+    <article class="card"><span class="num">第 7 章</span><h4>分片(sharding)與熱點</h4><p>36 GB 變成了 36 TB。鍵選得不好會讓某個分片(sharding)過熱；路由與重新平衡(rebalancing)登場。</p><a href="../ch7-sharding/index.html">第 7 章 ↗</a></article>
+    <article class="card"><span class="num">第 8 章</span><h4>交易(transaction)與隔離</h4><p>兩筆結帳同時買下同一個座位。談更新遺失(lost update)、寫入偏斜(write skew)與 2PC。</p><a href="../ch8-transactions/index.html">第 8 章 ↗</a></article>
+    <article class="card"><span class="num">第 9 章</span><h4>部分故障</h4><p>回應一直沒來，事情到底做了沒？談逾時(timeout)、時鐘偏差(clock skew)與 fencing token。</p><a href="../ch9-distributed-trouble/index.html">第 9 章 ↗</a></article>
+    <article class="card"><span class="num">第 10 章</span><h4>共識(consensus)與線性一致性</h4><p>領導者(leader)掛掉之後，誰來當領導者？談共識(consensus)、epoch 與法定人數(quorum)。</p><a href="../ch10-consensus/index.html">第 10 章 ↗</a></article>
     <article class="card"><span class="num">第 11–12 章</span><h4>批次與串流</h4><p>每晚的報表變成了管線；遲到的資料、重複資料與 exactly-once 隨之而來。</p><a href="../ch11-batch-processing/index.html">第 11 章 ↗</a> · <a href="../ch12-stream-processing/index.html">第 12 章 ↗</a></article>
-    <article class="card"><span class="num">第 13 章</span><h4>端到端正確性</h4><p>四份衍生副本逐漸各走各的。談稽核、對帳與端到端的正確性。</p><a href="../ch13-streaming-philosophy/index.html">第 13 章 ↗</a></article>
+    <article class="card"><span class="num">第 13 章</span><h4>端到端(end-to-end)正確性</h4><p>四份衍生副本逐漸各走各的。談稽核(audit)、對帳(reconciliation)與端到端(end-to-end)的正確性(correctness)。</p><a href="../ch13-streaming-philosophy/index.html">第 13 章 ↗</a></article>
   </div>
   <div class="beyond en">
     <article class="card"><span class="num">Chapter 6</span><h4>Replication and lag</h4><p>The replica fell behind; the user cannot read their own write. Read-your-writes, monotonic reads, failover.</p><a href="../ch6-replication/index.html">Chapter 6 ↗</a></article>
@@ -955,8 +956,8 @@
     <div class="zh"><p>讀取：用鍵值讀幾列，對比掃描數百萬列。寫入：單筆紀錄，對比大量匯入或串流。使用者：顧客，對比分析師。查詢：寫死在程式碼裡，對比臨時起意。意義：目前狀態，對比歷史。規模通常是 GB–TB，對比 TB–PB。</p></div>
     <div class="en"><p>Reads: a few rows by key versus scanning millions. Writes: one record versus bulk or streamed. Users: customers versus analysts. Queries: fixed in code versus ad-hoc. Meaning: current state versus history. Scale is usually GB–TB versus TB–PB.</p></div>
   </details>
-  <details><summary><span class="zh">2. 資料倉儲和資料湖有何不同？</span><span class="en">2. Warehouse versus data lake?</span></summary>
-    <div class="zh"><p>資料倉儲存放乾淨、可直接分析的資料表；資料湖保存各種格式的原始檔案，讓使用者日後再整理。兩者都需要語意定義、負責人和品質檢查；資料湖只是把這些工作往後挪，並沒有消除它們。</p></div>
+  <details><summary><span class="zh">2. 資料倉儲(data warehouse)和資料湖(data lake)有何不同？</span><span class="en">2. Warehouse versus data lake?</span></summary>
+    <div class="zh"><p>資料倉儲(data warehouse)存放乾淨、可直接分析的資料表；資料湖(data lake)保存各種格式的原始檔案，讓使用者日後再整理。兩者都需要語意定義、負責人和品質檢查；資料湖只是把這些工作往後挪，並沒有消除它們。</p></div>
     <div class="en"><p>A warehouse holds clean, analysis-ready tables. A lake keeps raw files in varied formats and lets consumers shape them later. Both need meaning, ownership, and quality checks; the lake moves that work, it does not remove it.</p></div>
   </details>
   <details><summary><span class="zh">3. ETL 和 ELT 有何不同？</span><span class="en">3. ETL versus ELT?</span></summary>
@@ -964,23 +965,23 @@
     <div class="en"><p>In ETL you transform before loading; in ELT you load first and transform in the destination. The difference is where the transform runs, not the tool name; the choice depends on destination compute and replay needs.</p></div>
   </details>
   <details><summary><span class="zh">4. 為什麼不在營運資料庫上做分析？</span><span class="en">4. Why not run analytics on the operational database?</span></summary>
-    <div class="zh"><p>報表需要多個來源、營運綱要不適合分析、掃描會和線上流量搶資源，而且存取權限應該分開。這些都不是絕對的禁令，但每一項都有代價。</p></div>
+    <div class="zh"><p>報表需要多個來源、營運綱要(schema)不適合分析、掃描會和線上流量搶資源，而且存取權限應該分開。這些都不是絕對的禁令，但每一項都有代價。</p></div>
     <div class="en"><p>The report needs several sources, the operational schema does not fit analysis, the scan competes with live traffic, and access should be separated. None of these is an absolute ban; each has a price.</p></div>
   </details>
   <details><summary><span class="zh">5. 請定義來源與衍生。</span><span class="en">5. Define source and derived.</span></summary>
-    <div class="zh"><p>來源保存某個事實的權威版本；衍生資料則由它產生：快取、索引、具體化檢視、模型。只要來源和輸入還在，衍生資料就能重建；來源則無法從它的副本重建。</p></div>
+    <div class="zh"><p>來源保存某個事實的權威版本；衍生資料(derived data)則由它產生：快取(cache)、索引(index)、具體化檢視(materialized view)、模型。只要來源和輸入還在，衍生資料就能重建；來源則無法從它的副本重建。</p></div>
     <div class="en"><p>A source holds the authoritative version of a fact. Derived data is built from it: a cache, an index, a materialized view, a model. Derived data can be rebuilt if the source and inputs exist; a source cannot be built from its copies.</p></div>
   </details>
-  <details><summary><span class="zh">6. 為什麼快取和索引是衍生資料？</span><span class="en">6. Why are caches and indexes derived?</span></summary>
-    <div class="zh"><p>它們是為了特定讀取方式而預先準備的資料。如果裡面只有衍生資訊，而且來源還在，故障後就能重建。說得出它們是從哪裡產生的，才算衍生資料。</p></div>
+  <details><summary><span class="zh">6. 為什麼快取(cache)和索引(index)是衍生資料(derived data)？</span><span class="en">6. Why are caches and indexes derived?</span></summary>
+    <div class="zh"><p>它們是為了特定讀取方式而預先準備的資料。如果裡面只有衍生資訊，而且來源還在，故障後就能重建。說得出它們是從哪裡產生的，才算衍生資料(derived data)。</p></div>
     <div class="en"><p>They prepare data for a particular read. If they hold only derived information and the source survives, they can be rebuilt after a failure. Being able to say where they are built from is what makes them derived.</p></div>
   </details>
-  <details><summary><span class="zh">7. HTAP 是什麼？為什麼沒有取代資料倉儲？</span><span class="en">7. What is HTAP, and why did it not replace the warehouse?</span></summary>
+  <details><summary><span class="zh">7. HTAP 是什麼？為什麼沒有取代資料倉儲(data warehouse)？</span><span class="en">7. What is HTAP, and why did it not replace the warehouse?</span></summary>
     <div class="zh"><p>HTAP 把營運和分析負載放進同一個系統，通常是在同一個介面後面放兩套引擎。但你仍然得從多個來源蒐集資料、保存歷史，並整理成適合分析的形狀；HTAP 不會讓這些工作消失。</p></div>
     <div class="en"><p>HTAP brings operational and analytical workloads into one system, often with separate engines behind one interface. You still have to collect data from several sources, keep history, and shape it for analysis; HTAP does not remove those jobs.</p></div>
   </details>
   <details><summary><span class="zh">8. 什麼是反向 ETL？</span><span class="en">8. What is reverse ETL?</span></summary>
-    <div class="zh"><p>把分析結果送回營運工具：例如把客群分眾送進 CRM，或把模型送進產品服務。分析因此變成產品可以採取行動的依據；但新鮮度和刪除的問題也會跟著回來。</p></div>
+    <div class="zh"><p>把分析結果送回營運工具：例如把客群分眾送進 CRM，或把模型送進產品服務。分析因此變成產品可以採取行動的依據；但新鮮度(freshness)和刪除的問題也會跟著回來。</p></div>
     <div class="en"><p>It sends an analytical result back into an operational tool: a segment into a CRM, or a model into a product service. Analysis becomes something the product can act on; freshness and deletion come right back with it.</p></div>
   </details>
   <details><summary><span class="zh">9. 資料密集和運算密集有何不同？</span><span class="en">9. Data-intensive versus compute-intensive?</span></summary>
@@ -991,56 +992,56 @@
     <div class="zh"><p>寫入路徑產生事實；變更路徑更新衍生副本；讀取路徑從事實或副本取得答案。如果變更路徑停擺，副本就會過時，從它讀到的就是錯的。對每一份副本，都要知道它位於哪條路徑上。</p></div>
     <div class="en"><p>The write path creates the truth; the change path updates derived copies; the read path answers from the truth or a copy. If the change path stops, the copy goes stale and reads from it lie. For every copy, know which path it is on.</p></div>
   </details>
-  <details><summary><span class="zh">11. 微服務和無伺服器的代價是什麼？</span><span class="en">11. What do microservices and serverless cost?</span></summary>
-    <div class="zh"><p>微服務多了網路邊界和部分故障；無伺服器多了冷啟動、執行時間上限和有限的狀態。兩者都可能是正確選擇，但代價會反映在延遲、複雜度和可觀測性上，而不是程式碼行數上。</p></div>
+  <details><summary><span class="zh">11. 微服務(microservices)和無伺服器(serverless)的代價是什麼？</span><span class="en">11. What do microservices and serverless cost?</span></summary>
+    <div class="zh"><p>微服務(microservices)多了網路邊界和部分故障(partial failure)；無伺服器(serverless)多了冷啟動、執行時間上限和有限的狀態。兩者都可能是正確選擇，但代價會反映在延遲(latency)、複雜度和可觀測性(observability)上，而不是程式碼行數上。</p></div>
     <div class="en"><p>Microservices add a network boundary and partial failure; serverless adds cold starts, time caps, and limited state. Either can be right, but the cost shows up in latency, complexity, and observability, not in lines of code.</p></div>
   </details>
   <details><summary><span class="zh">12. 什麼是資料流？為什麼重要？</span><span class="en">12. What is dataflow, and why does it matter?</span></summary>
-    <div class="zh"><p>資料流（dataflow）是資料從一個系統走到另一個系統的路徑：從資料庫到倉儲、從事件日誌到索引、從模型到產品。每多一跳，就多一份契約、一段延遲和一個故障點；設計資料流，就是要看見這些跳轉。</p></div>
+    <div class="zh"><p>資料流(dataflow)是資料從一個系統走到另一個系統的路徑：從資料庫到倉儲、從事件日誌到索引(index)、從模型到產品。每多一跳，就多一份契約、一段延遲和一個故障點；設計資料流，就是要看見這些跳轉。</p></div>
     <div class="en"><p>Dataflow is the path data takes from one system to another: from a database to a warehouse, from an event log to an index, from a model to a product. Every hop adds a contract, a delay, and a failure point; designing dataflow means seeing those hops.</p></div>
   </details>
 
-  <details><summary><span class="zh">13. 什麼是雲端原生？儲存與運算分離能換來什麼？</span><span class="en">13. What is cloud native, and what does storage/compute separation buy?</span></summary>
-    <div class="zh"><p>圍繞雲端能力來設計：把儲存和運算分開，讓兩者各自擴充；使用代管服務；把故障切成更小的範圍。好處是彈性和較少的維運，代價是 egress 費用、廠商鎖定和較少的控制權。</p></div>
+  <details><summary><span class="zh">13. 什麼是雲端原生(cloud native)？儲存與運算分離能換來什麼？</span><span class="en">13. What is cloud native, and what does storage/compute separation buy?</span></summary>
+    <div class="zh"><p>圍繞雲端能力來設計：把儲存和運算分開，讓兩者各自擴充；使用代管服務；把故障切成更小的範圍。好處是彈性(elasticity)和較少的維運，代價是 egress 費用、廠商鎖定(lock-in)和較少的控制權。</p></div>
     <div class="en"><p>Designing around cloud capabilities: separating storage from compute so each can grow, using managed services, and breaking failure into smaller domains. The benefit is elasticity and less operations; the cost is egress, lock-in, and less control.</p></div>
   </details>
   <details><summary><span class="zh">14. 臨時性的本機磁碟和 EBS 有何不同？</span><span class="en">14. Ephemeral local disk versus EBS?</span></summary>
-    <div class="zh"><p>本機磁碟綁在機器上，停止或終止執行個體後資料就沒了。EBS 是網路磁碟區，壽命可以比執行個體更長，也能做快照；比較慢，但更持久。兩者都不能取代備份。</p></div>
+    <div class="zh"><p>本機磁碟綁在機器上，停止或終止執行個體後資料就沒了。EBS 是網路磁碟區，壽命可以比執行個體更長，也能做快照(snapshot)；比較慢，但更持久。兩者都不能取代備份(backup)。</p></div>
     <div class="en"><p>Local disk is tied to the machine and is lost on stop/terminate. EBS is a network volume that outlives the instance and can be snapshotted; slower, but more durable. Neither replaces a backup.</p></div>
   </details>
-  <details><summary><span class="zh">15. 多租戶的好處與風險？</span><span class="en">15. Multitenancy: benefit and risk?</span></summary>
-    <div class="zh"><p>好處是成本更低、使用率更高；風險是吵鬧鄰居和跨租戶資料外洩。邏輯隔離比較便宜，實體隔離比較安全；如何選擇取決於 SLO 和法規。</p></div>
+  <details><summary><span class="zh">15. 多租戶(multitenancy)的好處與風險？</span><span class="en">15. Multitenancy: benefit and risk?</span></summary>
+    <div class="zh"><p>好處是成本更低、使用率更高；風險是吵鬧鄰居和跨租戶(tenant)資料外洩。邏輯隔離比較便宜，實體隔離比較安全；如何選擇取決於 SLO 和法規。</p></div>
     <div class="en"><p>The benefit is lower cost and higher utilization; the risk is a noisy neighbor and cross-tenant leakage. Logical isolation is cheaper, physical isolation is safer; the choice depends on SLOs and regulation.</p></div>
   </details>
   <details><summary><span class="zh">16. 什麼時候該走向分散式？</span><span class="en">16. When should we go distributed?</span></summary>
-    <div class="zh"><p>當一台機器無法滿足吞吐量、故障隔離或地理需求時。不是在你想讓架構看起來很現代的時候；分散會帶來部分故障和維運複雜度。</p></div>
+    <div class="zh"><p>當一台機器無法滿足吞吐量(throughput)、故障隔離或地理需求時。不是在你想讓架構看起來很現代的時候；分散會帶來部分故障(partial failure)和維運複雜度。</p></div>
     <div class="en"><p>When one machine cannot meet throughput, failure isolation, or geography. Not when you want the architecture to look modern; distribution brings partial failure and operational complexity.</p></div>
   </details>
   <details><summary><span class="zh">17. 分散有哪些隱藏成本？</span><span class="en">17. What are the hidden costs of distribution?</span></summary>
-    <div class="zh"><p>部分故障、重試與冪等性、一致性、更困難的可觀測性，以及協調成本。每多一跳，就多一份契約和一個故障點。</p></div>
+    <div class="zh"><p>部分故障(partial failure)、重試(retry)與冪等性(idempotency)、一致性(consistency)、更困難的可觀測性(observability)，以及協調成本。每多一跳，就多一份契約和一個故障點。</p></div>
     <div class="en"><p>Partial failure, retries and idempotency, consistency, harder observability, and coordination cost. Every hop adds a contract and a failure point.</p></div>
   </details>
-  <details><summary><span class="zh">18. 為什麼盲目重試很危險？</span><span class="en">18. Why is blind retry dangerous?</span></summary>
-    <div class="zh"><p>因為第一次的操作可能已經生效，重試會讓它再生效一次：重複付款、重複下單。重試必須具備冪等性、採用退避（backoff），並把逾時的結果視為未知。</p></div>
+  <details><summary><span class="zh">18. 為什麼盲目重試(retry)很危險？</span><span class="en">18. Why is blind retry dangerous?</span></summary>
+    <div class="zh"><p>因為第一次的操作可能已經生效，重試(retry)會讓它再生效一次：重複付款、重複下單。重試必須具備冪等性(idempotency)、採用退避(backoff)，並把逾時的結果視為未知。</p></div>
     <div class="en"><p>Because the first effect may have landed, and the retry applies it twice: double payment, double order. A retry must be idempotent, back off, and treat the outcome as unknown.</p></div>
   </details>
-  <details><summary><span class="zh">19. 為什麼微服務對小團隊來說是殺雞用牛刀？</span><span class="en">19. Why are microservices overkill for a small team?</span></summary>
-    <div class="zh"><p>因為網路邊界會帶來遠端呼叫、分散式除錯和獨立部署；一個還在經營單一產品的團隊，等於在需要之前就先付了這些成本。先做單體，之後再依所有權拆分。</p></div>
+  <details><summary><span class="zh">19. 為什麼微服務(microservices)對小團隊來說是殺雞用牛刀？</span><span class="en">19. Why are microservices overkill for a small team?</span></summary>
+    <div class="zh"><p>因為網路邊界會帶來遠端呼叫、分散式除錯和獨立部署；一個還在經營單一產品的團隊，等於在需要之前就先付了這些成本。先做單體(monolith)，之後再依所有權拆分。</p></div>
     <div class="en"><p>Because a network boundary brings remote calls, distributed debugging, and independent deploys; a team still running one product pays that cost before it is needed. Monolith first, split by ownership later.</p></div>
   </details>
   <details><summary><span class="zh">20. 被遺忘權和只能附加的日誌有什麼衝突？</span><span class="en">20. How does the right to be forgotten clash with an append-only log?</span></summary>
-    <div class="zh"><p>日誌不可變，刪除卻必須抵達每一份副本。可行的做法有：墓碑標記、加密銷毀（毀掉金鑰）、壓實（compaction），或不把個資寫進日誌。每種做法各有取捨。</p></div>
+    <div class="zh"><p>日誌不可變，刪除卻必須抵達每一份副本。可行的做法有：墓碑標記(tombstone)、加密銷毀（毀掉金鑰）、壓實(compaction)，或不把個資寫進日誌。每種做法各有取捨。</p></div>
     <div class="en"><p>The log is immutable, but deletion must reach every copy. Options: tombstones, crypto-shredding (destroy the key), compaction, or keeping personal data out of the log. Each has its own trade-off.</p></div>
   </details>
 
   <h3><span class="zh">常見錯誤</span><span class="en">Common mistakes</span></h3>
   <div class="grid-3 zh">
-    <article class="card"><h4>在主節點上做分析</h4><p>在結帳資料庫上跑繁重報表，由 p99 付出代價。</p></article>
-    <article class="card"><h4>拿複本當備份</h4><p>它會重演誤刪，並不是一個回得去的時間點。</p></article>
-    <article class="card"><h4>過早分散</h4><p>還沒測量就分片，等於在需要之前先買下複雜度。</p></article>
+    <article class="card"><h4>在主節點(primary)上做分析</h4><p>在結帳資料庫上跑繁重報表，由 p99 付出代價。</p></article>
+    <article class="card"><h4>拿複本(replica)當備份</h4><p>它會重演誤刪，並不是一個回得去的時間點。</p></article>
+    <article class="card"><h4>過早分散</h4><p>還沒測量就分片(sharding)，等於在需要之前先買下複雜度。</p></article>
     <article class="card"><h4>沒有失效機制的快取</h4><p>你買到速度，卻沒有約定資料能多舊；回得快，但答案是舊的。</p></article>
     <article class="card"><h4>單位與時區</h4><p>把里亞爾和土曼（伊朗的兩種貨幣單位，相差 10 倍）搞混，或混用兩個時區，報表就會錯得整整齊齊。</p></article>
-    <article class="card"><h4>把衍生當成來源</h4><p>你用索引或報表來建立事實；一旦發生刪除或故障，就分不清誰才是對的。</p></article>
+    <article class="card"><h4>把衍生當成來源</h4><p>你用索引(index)或報表來建立事實；一旦發生刪除或故障，就分不清誰才是對的。</p></article>
   </div>
   <div class="grid-3 en">
     <article class="card"><h4>Analytics on the primary</h4><p>A heavy report on the checkout database; p99 pays for it.</p></article>
@@ -1052,7 +1053,7 @@
   </div>
 
   <div class="decision">
-    <div class="zh"><p><b>五分鐘檢查清單：</b>1）有沒有分別說出營運與分析的工作負載？2）每一份副本，你都知道它的來源和重建途徑嗎？3）有沒有把複本和備份混為一談？4）決定分散時，手上有數字，還是只有猜測？5）有沒有為每一份副本設計刪除與過時的處理方式？</p></div>
+    <div class="zh"><p><b>五分鐘檢查清單：</b>1）有沒有分別說出營運與分析的工作負載(workload)？2）每一份副本，你都知道它的來源和重建途徑嗎？3）有沒有把複本(replica)和備份(backup)混為一談？4）決定分散時，手上有數字，還是只有猜測？5）有沒有為每一份副本設計刪除與過時的處理方式？</p></div>
     <div class="en"><p><b>Five-minute checklist:</b> 1) did you name the operational and analytical workloads separately? 2) for every copy, do you know its source and rebuild path? 3) did you avoid confusing a replica with a backup? 4) do you have a number for distribution, or only a guess? 5) did you design deletion and staleness across every copy?</p></div>
   </div>
 </section>
@@ -1062,17 +1063,17 @@
   <h2 class="reveal"><span class="secnum"><span class="zh">11</span><span class="en">11</span></span> <span class="zh">十二個簡短回答</span><span class="en">Eight short answers</span></h2>
   <div class="qa zh">
     <article class="card"><h4>一口氣說明 OLTP 與 OLAP？</h4><p>OLTP 用鍵值讀寫少數幾列，保存目前狀態；OLAP 掃描並彙總數百萬列，需要歷史資料。</p></article>
-    <article class="card"><h4>為什麼不在主節點上做分析？</h4><p>掃描會榨乾磁碟和緩衝快取，長時間佔著快照和鎖，毀掉結帳的 p99。</p></article>
-    <article class="card"><h4>複本還是資料倉儲？</h4><p>需要秒級新鮮度、負載中等時用複本；小時級或天級新鮮度、需要完全分離時用倉儲。</p></article>
-    <article class="card"><h4>複本能取代備份嗎？</h4><p>不能。複本會重演同樣的刪除和錯誤寫入；備份則是你回得去的時間點。</p></article>
-    <article class="card"><h4>什麼時候該分散？</h4><p>一台機器無法滿足吞吐量、故障隔離或地理需求時，而不是想看起來很現代的時候。</p></article>
+    <article class="card"><h4>為什麼不在主節點(primary)上做分析？</h4><p>掃描會榨乾磁碟和緩衝快取(cache)，長時間佔著快照(snapshot)和鎖，毀掉結帳的 p99。</p></article>
+    <article class="card"><h4>複本(replica)還是資料倉儲(data warehouse)？</h4><p>需要秒級新鮮度(freshness)、負載中等時用複本(replica)；小時級或天級新鮮度、需要完全分離時用倉儲。</p></article>
+    <article class="card"><h4>複本(replica)能取代備份(backup)嗎？</h4><p>不能。複本(replica)會重演同樣的刪除和錯誤寫入；備份(backup)則是你回得去的時間點。</p></article>
+    <article class="card"><h4>什麼時候該分散？</h4><p>一台機器無法滿足吞吐量(throughput)、故障隔離或地理需求時，而不是想看起來很現代的時候。</p></article>
     <article class="card"><h4>雲端還是自建？</h4><p>負載忽高忽低、團隊小 → 雲端；穩定且龐大 → 代管機房；受管制的資料 → 看地區。真正的答案往往是混合。</p></article>
-    <article class="card"><h4>「衍生」是什麼意思？</h4><p>由來源產生，而且能用來源和輸入重建的資料：快取、索引、報表、模型。</p></article>
-    <article class="card"><h4>10 倍尖峰時，最先壞掉的是什麼？</h4><p>每天 200 萬筆訂單、10 倍尖峰：先是佇列與延遲，再來是寫入容量，然後是掃描成本。請用數字回答。</p></article>
+    <article class="card"><h4>「衍生」是什麼意思？</h4><p>由來源產生，而且能用來源和輸入重建的資料：快取(cache)、索引(index)、報表、模型。</p></article>
+    <article class="card"><h4>10 倍尖峰時，最先壞掉的是什麼？</h4><p>每天 200 萬筆訂單、10 倍尖峰：先是佇列(queue)與延遲，再來是寫入容量，然後是掃描成本。請用數字回答。</p></article>
     <article class="card"><h4>資料密集還是運算密集？</h4><p>如果瓶頸在資料的儲存、變動或並行，就是資料密集；如果瓶頸在計算，就是運算密集。</p></article>
     <article class="card"><h4>寫入路徑與讀取路徑？</h4><p>寫入路徑產生事實，變更路徑更新副本，讀取路徑從事實或副本回答。變更路徑一停，過時的副本就會給出錯誤答案。</p></article>
-    <article class="card"><h4>微服務還是單體？</h4><p>從單體開始；等所有權、團隊和實際規模都有需要時再拆。網路邊界會帶來部分故障。</p></article>
-    <article class="card"><h4>最常見的錯誤？</h4><p>把複本當備份，或是從衍生副本建立事實。</p></article>
+    <article class="card"><h4>微服務(microservices)還是單體(monolith)？</h4><p>從單體(monolith)開始；等所有權、團隊和實際規模都有需要時再拆。網路邊界會帶來部分故障(partial failure)。</p></article>
+    <article class="card"><h4>最常見的錯誤？</h4><p>把複本(replica)當備份(backup)，或是從衍生副本建立事實。</p></article>
   </div>
   <div class="qa en">
     <article class="card"><h4>OLTP vs OLAP in one breath?</h4><p>OLTP reads and writes a few rows by key and keeps current state; OLAP scans and aggregates millions and wants history.</p></article>
@@ -1101,17 +1102,17 @@
     <article class="exercise" id="exercise-1" data-reviewed-exercise="1">
       <span class="tag">練習 1 · 30 分鐘 · Senior</span>
       <h3>42 號訂單與四個衍生檢視</h3>
-      <p><b>情境：</b>一家商店接受訂單，並有四個衍生檢視：狀態快取、搜尋索引、銷售報表和推薦模型。42 號訂單寫入了 Postgres。</p>
-      <p><b>要求：</b>1）針對每個事實，說明權威來源在哪裡、哪些檢視是衍生的；2）如果提交成功，但發布事件失敗，會發生什麼事？3）寫出每個檢視的新鮮度契約、重建途徑和最低成本。</p>
+      <p><b>情境：</b>一家商店接受訂單，並有四個衍生檢視：狀態快取(cache)、搜尋索引(index)、銷售報表和推薦模型。42 號訂單寫入了 Postgres。</p>
+      <p><b>要求：</b>1）針對每個事實，說明權威來源在哪裡、哪些檢視是衍生的；2）如果提交(commit)成功，但發布事件失敗，會發生什麼事？3）寫出每個檢視的新鮮度(freshness)契約、重建途徑和最低成本。</p>
       <p><b>交付成果：</b>一張五欄的表格，加上一個故障情境。</p>
-      <p><b>通過標準：</b>每個檢視都有來源和產生所需的輸入；說明了發布失敗的情況；新鮮度與成本都寫得明確。</p>
+      <p><b>通過標準：</b>每個檢視都有來源和產生所需的輸入；說明了發布失敗的情況；新鮮度(freshness)與成本都寫得明確。</p>
       <a href="solutions.html#sol-1">參考解答（英文）↗</a>
     </article>
     <article class="exercise" id="exercise-2" data-reviewed-exercise="2">
       <span class="tag">練習 2 · 45 分鐘 · Senior</span>
       <h3>每天兩百萬筆訂單</h3>
       <p><b>情境：</b>每天 200 萬筆訂單、10 倍尖峰、需要銷售分析，而且法律要求資料留在同一個國家。每筆紀錄約 200 位元組。</p>
-      <p><b>要求：</b>寫下紀錄大小、讀寫比例、SLO 和成長率；用實際的容量數字比較單節點、主節點加複本，以及分片三種設計；並考慮備份、容錯移轉和資料存放地點。</p>
+      <p><b>要求：</b>寫下紀錄大小、讀寫比例、SLO 和成長率；用實際的容量數字比較單節點、主節點(primary)加複本(replica)，以及分片(sharding)三種設計；並考慮備份(backup)、容錯移轉(failover)和資料存放地點。</p>
       <p><b>交付成果：</b>一張比較表、一個決策，以及一個重新評估的觸發條件。</p>
       <p><b>通過標準：</b>每種設計都有數字、指出了瓶頸，而且決策附有觸發條件。</p>
       <a href="solutions.html#sol-2">參考解答（英文）↗</a>
@@ -1119,9 +1120,9 @@
     <article class="exercise" id="exercise-3" data-reviewed-exercise="3">
       <span class="tag">練習 3 · 45 分鐘 · Staff</span>
       <h3>刪除一位使用者</h3>
-      <p><b>情境：</b>一位使用者要求刪除自己的資料。這些資料分布在 Postgres、快取、索引、只能附加的日誌、備份，以及模型訓練資料中。</p>
-      <p><b>要求：</b>從原始紀錄開始，追蹤這個請求如何抵達每一份副本；比較個資分離、保存期限、重寫日誌區段和刪除金鑰；說明還原之後哪些資料絕對不能再出現；並指出哪個判斷需要法律解釋。</p>
-      <p><b>交付成果：</b>一份刪除操作手冊，加上一張副本對照表。</p>
+      <p><b>情境：</b>一位使用者要求刪除自己的資料。這些資料分布在 Postgres、快取(cache)、索引(index)、只能附加的日誌、備份(backup)，以及模型訓練資料中。</p>
+      <p><b>要求：</b>從原始紀錄開始，追蹤這個請求如何抵達每一份副本；比較個資分離、保存期限(retention)、重寫日誌區段和刪除金鑰；說明還原之後哪些資料絕對不能再出現；並指出哪個判斷需要法律解釋。</p>
+      <p><b>交付成果：</b>一份刪除操作手冊(runbook)，加上一張副本對照表。</p>
       <p><b>通過標準：</b>涵蓋每一份副本和還原情境；清楚劃出工程與法律的界線。</p>
       <a href="solutions.html#sol-3">參考解答（英文）↗</a>
     </article>

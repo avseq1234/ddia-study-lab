@@ -55,7 +55,22 @@ def strip_tags(s):
 
 # Persian titles of chapters whose own page is now Chinese/English; the glossary
 # pages are still Persian/English and keep using them.
-FA_TITLES = {1: 'انتخاب‌ها و هزینه‌های معماری سیستم‌های داده'}
+FA_TITLES = {
+    1: 'انتخاب\u200cها و هزینه\u200cهای معماری سیستم\u200cهای داده',
+    2: 'تعریف نیازمندی\u200cهای غیرعملکردی',
+    3: 'مدل\u200cهای داده و زبان\u200cهای کوئری',
+    4: 'ذخیره\u200cسازی و بازیابی',
+    5: 'کدگذاری و تکامل',
+    6: 'تکثیر (Replication)',
+    7: 'تقسیم (Sharding)',
+    8: 'تراکنش\u200cها (Transactions)',
+    9: 'دردسرهای سیستم\u200cهای توزیع\u200cشده',
+    10: 'سازگاری و اجماع',
+    11: 'پردازش دسته\u200cای',
+    12: 'پردازش جریانی',
+    13: 'فلسفهٔ سیستم\u200cهای جریانی',
+    14: 'کار درست را انجام بده',
+}
 
 
 def chapter_titles(chapters):

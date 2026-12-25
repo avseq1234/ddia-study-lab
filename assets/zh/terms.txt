@@ -1,0 +1,149 @@
+# 中文|English shown|optional regex that must occur in the source paragraph
+複本|replica
+分片|sharding
+分片|shard
+複寫延遲|replication lag
+複寫|replication|replicat
+分散式交易|distributed transaction
+交易|transaction
+快取|cache|cach
+索引|index
+次級索引|secondary index
+綱要|schema
+吞吐量|throughput
+尾端延遲|tail latency
+延遲|latency
+落後|lag
+主節點|primary
+備援節點|standby
+備份|backup|back(?:ed|ing)?[ -]?up
+快照|snapshot
+容錯移轉|failover|fail(?:s|ed|ing)?[ -]?over
+資料倉儲|data warehouse|warehouse
+資料湖|data lake|lake
+具體化檢視|materialized view|materiali[sz]ed
+衍生資料|derived data|derived
+紀錄系統|system of record|systems? of record
+冪等性|idempotency|idempoten
+冪等|idempotent|idempoten
+重試|retry|retr(?:y|ies)
+退避|backoff
+逾時|timeout|time[sd]?[ -]?out
+部分故障|partial failure
+可觀測性|observability
+可擴展性|scalability
+可靠性|reliability
+可維護性|maintainability
+可用性|availability
+持久性|durability|durab
+一致性|consistency|consisten
+最終一致性|eventual consistency|eventual
+線性一致性|linearizability|lineari[sz]
+可序列化|serializable|seriali[sz]ab
+隔離層級|isolation level
+快照隔離|snapshot isolation
+隔離性|isolation
+原子性|atomicity|atomic
+共識|consensus
+法定人數|quorum
+領導者|leader
+追隨者|follower
+領導者選舉|leader election|elect
+時鐘偏差|clock skew|skew
+邏輯時鐘|logical clock
+單調時鐘|monotonic clock
+租約|lease
+熱點|hot spot|hot ?spot
+重新平衡|rebalancing|rebalanc
+請求路由|request routing|rout
+一致性雜湊|consistent hashing
+雜湊|hash
+更新遺失|lost update
+寫入偏斜|write skew
+幻讀|phantom
+髒讀|dirty read
+髒寫|dirty write
+兩階段提交|two-phase commit|two-phase commit|2PC
+兩階段鎖定|two-phase locking|two-phase lock|2PL
+協調者|coordinator
+參與者|participant
+提交|commit
+中止|abort
+死結|deadlock
+樂觀並行控制|optimistic concurrency control|optimistic
+墓碑標記|tombstone
+壓實|compaction|compact
+加密銷毀|crypto-shredding|crypto-shred
+布隆過濾器|Bloom filter
+欄式儲存|columnar storage|column(?:ar|-oriented)
+預寫日誌|write-ahead log|write-ahead|WAL
+記憶體表|memtable
+寫入放大|write amplification
+讀取放大|read amplification
+向後相容|backward compatibility|backward
+向前相容|forward compatibility|forward
+滾動升級|rolling upgrade|rolling
+正規化|normalization|normali[sz]
+反正規化|denormalization|denormali[sz]
+聯結|join
+事件溯源|event sourcing
+變更資料擷取|change data capture|change data capture|CDC
+雙重寫入|dual write
+訊息代理|message broker|broker
+佇列|queue|queu
+串流處理|stream processing|stream
+批次處理|batch processing|batch
+浮水印|watermark
+視窗|window
+檢查點|checkpoint
+背壓|backpressure|back ?pressure
+生產者|producer
+消費者|consumer
+位移|offset
+保存期限|retention|retention|retain
+恰好一次|exactly-once|exactly[ -]once
+至少一次|at-least-once|at[ -]least[ -]once
+至多一次|at-most-once|at[ -]most[ -]once
+端到端|end-to-end|end[ -]to[ -]end
+全序廣播|total order broadcast
+因果關係|causality|caus
+因果順序|causal order|causal
+衝突解決|conflict resolution
+無領導者|leaderless
+多領導者|multi-leader
+單一領導者|single-leader
+讀取修復|read repair
+反熵|anti-entropy
+百分位數|percentile
+回應時間|response time
+負載平衡器|load balancer|load balanc
+扇出|fan-out|fan(?:s|ning)?[ -]?out
+廠商鎖定|lock-in
+多租戶|multitenancy|multi-?tenan
+租戶|tenant
+彈性|elasticity|elastic
+雲端原生|cloud native|cloud[ -]native
+無伺服器|serverless
+微服務|microservices|microservice
+資料孤島|data silo|silo
+資料落地|data residency|residen
+新鮮度|freshness|fresh
+正確性|correctness
+完整性|integrity
+及時性|timeliness
+稽核|audit
+對帳|reconciliation|reconcil
+操作手冊|runbook
+單體|monolith
+工作負載|workload
+點查詢|point read
+故障範圍|failure domain
+主機代管|colocation|colo
+去識別化|anonymization|anonymi[sz]
+假名化|pseudonymization|pseudonymi[sz]
+同意|consent
+監控|surveillance
+偏見|bias
+代理變數|proxy variable|prox(?:y|ies)
+當機|crash
+樣板|template
