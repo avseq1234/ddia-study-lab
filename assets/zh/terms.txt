@@ -147,3 +147,17 @@
 代理變數|proxy variable|prox(?:y|ies)
 當機|crash
 樣板|template
+腦裂|split brain
+圍欄|fencing|fenc
+版本向量|version vector
+讀取自己的寫入|read-your-writes|read[- ]your[- ](?:own[- ])?writes|own (?:changes|update|writes)
+單調讀取|monotonic reads
+一致前綴讀取|consistent prefix reads|consistent[- ]prefix
+並存版本|siblings|sibling
+提示移交|hinted handoff
+寬鬆法定人數|sloppy quorum
+請求對沖|request hedging|hedg
+灰色故障|gray failure
+先發生於|happens-before
+並行|concurrent|concurren
+複寫日誌|replication log

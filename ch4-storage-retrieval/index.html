@@ -194,7 +194,7 @@ $ db_get 42</pre>
 
   <div class="callout">
     <div class="tag"><span class="zh">底層細節</span><span class="en">Under the hood</span></div>
-    <div class="zh"><p>實用的資料庫還需要協調並行寫入、回收空間，並從寫到一半的當機(crash)中復原。第 8 章會回到這些問題。請記住這個簡單的附加檔案，接下來的結構都建立在它之上。</p>
+    <div class="zh"><p>實用的資料庫還需要協調並行(concurrent)寫入、回收空間，並從寫到一半的當機(crash)中復原。第 8 章會回到這些問題。請記住這個簡單的附加檔案，接下來的結構都建立在它之上。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch4-2">
 <p class="example-title"><b>範例：多一個索引(index)的成本</b></p>
 <p data-example-part="setup"><b>情境：</b>訂單資料表在 <code dir="ltr">customer_id</code> 上有索引(index)。</p>
@@ -336,7 +336,7 @@ $ db_get 42</pre>
   <h3><span class="zh">嵌入式引擎</span><span class="en">Embedded engines</span></h3>
 
 
-  <div class="zh"><ul><li><b>嵌入式(embedded)</b>引擎是應用程式程序內的函式庫，而不是獨立的網路服務。例子包括 RocksDB、SQLite、LMDB、DuckDB 和 KüzuDB。這在行動裝置上很常見，也適合資料量和並行需求在一台機器上就能應付的後端工作負載(workload)，例如互相獨立的小型租戶(tenant)。</li></ul><p>呼叫函式庫省去了資料庫 RPC。但要防範失去整台機器，仍需要合適的檢查點(checkpoint)、備份(backup)或複寫(replication)設計。</p>
+  <div class="zh"><ul><li><b>嵌入式(embedded)</b>引擎是應用程式程序內的函式庫，而不是獨立的網路服務。例子包括 RocksDB、SQLite、LMDB、DuckDB 和 KüzuDB。這在行動裝置上很常見，也適合資料量和並行(concurrent)需求在一台機器上就能應付的後端工作負載(workload)，例如互相獨立的小型租戶(tenant)。</li></ul><p>呼叫函式庫省去了資料庫 RPC。但要防範失去整台機器，仍需要合適的檢查點(checkpoint)、備份(backup)或複寫(replication)設計。</p>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch4-7">
 <p class="example-title"><b>範例：worker 裡的 RocksDB</b></p>
 <p data-example-part="setup"><b>情境：</b>worker 在本機磁碟的 RocksDB 中，為每個 <code dir="ltr">customer_id</code> 儲存一個計數器。</p>

@@ -354,7 +354,7 @@
 <li><b>兩者的關係：</b>負載接近容量上限時，<span class="ltr">回應時間(response time)</span>可能因為<b>排隊</b>而急遽上升。即使工作本身仍然很短，請求等待的時間也會變長。</li>
 <li><b>拆開各個部分：</b>用戶端看到的<span class="ltr">回應時間(response time)</span>包含<span class="ltr">服務時間(service time)</span>、<span class="ltr">排隊延遲(latency)</span>，以及<span class="ltr">網路延遲</span>。先測量整條路徑，再找出是哪個部分變長了。</li>
 <li><b>抖動(jitter)：</b>重複同樣的請求，不保證花費同樣的時間。上下文切換、封包遺失與重傳、<span class="ltr">垃圾回收(garbage collection)</span>、<span class="ltr">分頁錯誤(page fault)</span>，甚至機械振動，都可能造成變化。</li>
-<li><b>隊頭阻塞(head-of-line blocking)：</b>並行數有限時，少數緩慢的請求可能拖住排在後面的其他請求。<b>請在用戶端測量回應時間(response time)</b>，等待時間才不會從結果中消失。</li>
+<li><b>隊頭阻塞(head-of-line blocking)：</b>並行(concurrent)數有限時，少數緩慢的請求可能拖住排在後面的其他請求。<b>請在用戶端測量回應時間(response time)</b>，等待時間才不會從結果中消失。</li>
 </ul></div>
     <div class="en"><ul>
 <li><b>How they relate:</b> as load approaches capacity, <span class="ltr">response time</span> can rise sharply because of <b>queueing</b>. Requests spend more time waiting even if the work itself stays short.</li>
@@ -873,7 +873,7 @@
       <div class="zh"><p>簡單的設計讓重要規則一目了然，並在規則改變時避免不必要的依賴。</p><ul>
 <li><span class="ltr">大泥球(big ball of mud)</span>是一種糾結的系統，一點小改動就可能在別處引發錯誤。</li>
 <li>區分本質複雜度和偶然複雜度。即使兩者的界線不一定清楚，這樣區分仍然有幫助。</li>
-<li>用<b>抽象</b>隱藏呼叫端不需要知道的細節。例如 SQL 就把磁碟配置、並行處理和當機(crash)復原，藏在查詢介面背後。</li>
+<li>用<b>抽象</b>隱藏呼叫端不需要知道的細節。例如 SQL 就把磁碟配置、並行(concurrent)處理和當機(crash)復原，藏在查詢介面背後。</li>
 </ul>
 <div class="technical-example concept-example callout" data-example-version="technical-v2" id="example-ch2-18">
 <p class="example-title"><b>範例：一條規則，而不是兩份副本</b></p>

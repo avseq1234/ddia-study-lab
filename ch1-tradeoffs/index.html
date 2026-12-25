@@ -930,7 +930,7 @@
   <h2 class="reveal"><span class="secnum"><span class="zh">9</span><span class="en">9</span></span> <span class="zh">第 1 章之後：同一個夜晚，一年後</span><span class="en">Beyond chapter 1: the same night, one year later</span></h2>
   <p class="lede-sm"><span class="zh">第 1 章替這些決策命名；後面的章節則讓你看到規模變大之後，哪裡會出問題。還是同樣四個視角，只是時間來到一年後。</span><span class="en">Chapter 1 names the decisions; later chapters show what breaks when they grow. These are the same four lenses, one year later.</span></p>
   <div class="beyond zh">
-    <article class="card"><span class="num">第 6 章</span><h4>複寫(replication)與延遲</h4><p>複本(replica)落後了，使用者讀不到自己剛寫入的資料。談 read-your-writes、單調讀取與容錯移轉(failover)。</p><a href="../ch6-replication/index.html">第 6 章 ↗</a></article>
+    <article class="card"><span class="num">第 6 章</span><h4>複寫(replication)與延遲</h4><p>複本(replica)落後了，使用者讀不到自己剛寫入的資料。談 read-your-writes、單調讀取(monotonic reads)與容錯移轉(failover)。</p><a href="../ch6-replication/index.html">第 6 章 ↗</a></article>
     <article class="card"><span class="num">第 7 章</span><h4>分片(sharding)與熱點</h4><p>36 GB 變成了 36 TB。鍵選得不好會讓某個分片(sharding)過熱；路由與重新平衡(rebalancing)登場。</p><a href="../ch7-sharding/index.html">第 7 章 ↗</a></article>
     <article class="card"><span class="num">第 8 章</span><h4>交易(transaction)與隔離</h4><p>兩筆結帳同時買下同一個座位。談更新遺失(lost update)、寫入偏斜(write skew)與 2PC。</p><a href="../ch8-transactions/index.html">第 8 章 ↗</a></article>
     <article class="card"><span class="num">第 9 章</span><h4>部分故障</h4><p>回應一直沒來，事情到底做了沒？談逾時(timeout)、時鐘偏差(clock skew)與 fencing token。</p><a href="../ch9-distributed-trouble/index.html">第 9 章 ↗</a></article>
@@ -985,7 +985,7 @@
     <div class="en"><p>It sends an analytical result back into an operational tool: a segment into a CRM, or a model into a product service. Analysis becomes something the product can act on; freshness and deletion come right back with it.</p></div>
   </details>
   <details><summary><span class="zh">9. 資料密集和運算密集有何不同？</span><span class="en">9. Data-intensive versus compute-intensive?</span></summary>
-    <div class="zh"><p>資料密集系統難在資料量、變動與並行：儲存、尋找、保持最新。運算密集系統難在計算本身：算圖、影片轉檔、模擬。同一個產品可以兩者皆是，但瓶頸不同。</p></div>
+    <div class="zh"><p>資料密集系統難在資料量、變動與並行(concurrent)：儲存、尋找、保持最新。運算密集系統難在計算本身：算圖、影片轉檔、模擬。同一個產品可以兩者皆是，但瓶頸不同。</p></div>
     <div class="en"><p>In data-intensive systems the hard part is volume, change, and concurrency: storing, finding, keeping data current. In compute-intensive systems it is the calculation itself: rendering, video transcoding, simulation. A product can be both, but the bottleneck is different.</p></div>
   </details>
   <details><summary><span class="zh">10. 寫入、變更與讀取路徑是什麼？</span><span class="en">10. What are the write, change, and read paths?</span></summary>
@@ -1070,7 +1070,7 @@
     <article class="card"><h4>雲端還是自建？</h4><p>負載忽高忽低、團隊小 → 雲端；穩定且龐大 → 代管機房；受管制的資料 → 看地區。真正的答案往往是混合。</p></article>
     <article class="card"><h4>「衍生」是什麼意思？</h4><p>由來源產生，而且能用來源和輸入重建的資料：快取(cache)、索引(index)、報表、模型。</p></article>
     <article class="card"><h4>10 倍尖峰時，最先壞掉的是什麼？</h4><p>每天 200 萬筆訂單、10 倍尖峰：先是佇列(queue)與延遲，再來是寫入容量，然後是掃描成本。請用數字回答。</p></article>
-    <article class="card"><h4>資料密集還是運算密集？</h4><p>如果瓶頸在資料的儲存、變動或並行，就是資料密集；如果瓶頸在計算，就是運算密集。</p></article>
+    <article class="card"><h4>資料密集還是運算密集？</h4><p>如果瓶頸在資料的儲存、變動或並行(concurrent)，就是資料密集；如果瓶頸在計算，就是運算密集。</p></article>
     <article class="card"><h4>寫入路徑與讀取路徑？</h4><p>寫入路徑產生事實，變更路徑更新副本，讀取路徑從事實或副本回答。變更路徑一停，過時的副本就會給出錯誤答案。</p></article>
     <article class="card"><h4>微服務(microservices)還是單體(monolith)？</h4><p>從單體(monolith)開始；等所有權、團隊和實際規模都有需要時再拆。網路邊界會帶來部分故障(partial failure)。</p></article>
     <article class="card"><h4>最常見的錯誤？</h4><p>把複本(replica)當備份(backup)，或是從衍生副本建立事實。</p></article>

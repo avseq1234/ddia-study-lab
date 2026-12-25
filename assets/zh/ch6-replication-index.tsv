@@ -1,0 +1,563 @@
+Chapter 6	第 6 章
+Replication	複寫
+A write succeeds on one machine. Has every copy caught up? You'll compare <span1>single-leader</span>, <span2>multi-leader</span> and <span3>leaderless</span> replication, then follow <span4>failover</span>, <span5>split brain</span>, lag and concurrent updates. <span6>version vectors</span> help identify conflicts; <span7>CRDTs</span> provide merge rules for suitable data types. Ten diagrams, including six Archify stages and four concept sketches, lead into the interview pack.	一次寫入在一台機器上成功了。每份副本都跟上了嗎？你會比較<span1>單一領導者</span>、<span2>多領導者</span>和<span3>無領導者</span>的複寫，再了解<span4>容錯移轉</span>、<span5>腦裂</span>、落後和並行更新。<span6>版本向量</span>有助於辨識衝突；<span7>CRDT</span> 為合適的資料型別提供合併規則。十張圖（六張 Archify 舞台和四張概念草圖）帶你走到面試重點。
+Theme: leaders · replication lag · conflict resolution · quorums	主題：領導者 · 複寫延遲 · 衝突解決 · 法定人數
+1. Why and what is replication?	1. 什麼是複寫？為什麼需要它？
+2. Single-leader replication	2. 單一領導者複寫
+2.2. Node failure and failover + diagram 2	2.2. 節點故障與容錯移轉 + 圖 2
+2.3. The failover state machine + diagram 6	2.3. 容錯移轉狀態機 + 圖 6
+2.4. Implementing replication logs	2.4. 實作複寫日誌
+3. Replication lag problems	3. 複寫延遲的問題
+3.1. Three famous anomalies	3.1. 三種著名的異常
+3.2. Diagram 3 + teacher narration	3.2. 圖 3 + 老師旁白
+4. Multi-leader replication and write conflicts	4. 多領導者複寫與寫入衝突
+4.1. Where it makes sense + topologies	4.1. 適合的場合與拓撲
+4.2. Conflict resolution + diagram 4	4.2. 衝突解決 + 圖 4
+4.3. Detecting concurrency: happens-before and version vectors	4.3. 偵測並行：happens-before 與版本向量
+5. Leaderless replication	5. 無領導者複寫
+5.1. Quorums and recovering lost writes + diagram 5	5.1. 法定人數與找回遺漏的寫入 + 圖 5
+5.2. Quorum limits and performance comparison	5.2. 法定人數的極限與效能比較
+Try it: Read your own profile update	動手試：讀取自己剛更新的個人檔案
+Try it: The leader dies after acknowledging a write	動手試：領導者確認寫入後就掛掉
+Try it: Two reads, time goes backwards	動手試：讀兩次，時間倒流
+Try it: Do the write and read quorums overlap?	動手試：寫入和讀取的法定人數有重疊嗎？
+Example: A healthy copy can still be behind	範例：健康的副本仍可能落後
+Example: Three live copies aren’t a backup	範例：三份線上副本不是備份
+Example: The leader orders two changes	範例：領導者為兩個變更排序
+Example: When does success return?	範例：什麼時候回傳成功？
+Example: A snapshot with a log boundary	範例：帶有日誌邊界的快照
+Example: Promoting a lagging replica	範例：提升一個落後的複本
+Example: An old leader resumes	範例：舊領導者恢復運作
+Example: Three representations of one change	範例：同一個變更的三種表示法
+Example: A profile edit disappears on refresh	範例：重新整理後，修改消失了
+Example: Three different lag anomalies	範例：三種不同的落後異常
+Example: A minimum progress token	範例：最低進度權杖
+Example: Two devices, different context	範例：兩台裝置，不同的上下文
+Example: Two leaders change one key	範例：兩個領導者更改同一個鍵
+Example: Replication routes and duplicate changes	範例：複寫路線與重複的變更
+Example: Merging a shopping cart	範例：合併購物車
+Example: Detecting concurrency with vectors	範例：用向量偵測並行
+Example: A write without one leader	範例：沒有單一領導者的寫入
+Example: Overlapping sets	範例：重疊的集合
+Example: One response can be stale	範例：一個回應可能是過時的
+Example: Repairing a replica that missed a write	範例：修復漏掉寫入的複本
+Example: Temporary holders change the overlap	範例：暫時的保存者改變了重疊
+مثال‌های فنی فصل ۶	第 6 章技術範例
+هر مثال یه سناریوی کوچیکه: اول صحنه رو می‌چینیم، بعد قدم‌به‌قدم جلو می‌ریم، آخرش هم می‌گیم چی شد و چرا. عددها فقط برای فهم مطلبن، واقعی نیستن؛ اسم ابزار هم فقط وقتی میاد که رفتار همون ابزار مهم باشه.	每個範例都是一個小情境：先布置場景，再一步步往前走，最後說明發生了什麼、為什麼。數字只是為了幫助理解，並不是真實數據；只有在某個工具的行為很重要時，才會提到工具名稱。
+برای بررسیِ رفتار ابزار: <a1>PostgreSQL: تکثیر و standby</a>.	想了解工具的實際行為：<a1>PostgreSQL：複寫與 standby</a>。
+A leader records a new price, but a follower still has the old one. Both machines can be healthy while their answers differ. <b>Replication</b> keeps copies of the same data on networked machines; keeping those copies current is the difficult part.	領導者記錄了新價格，追隨者卻還是舊的。兩台機器可能都很健康，答案卻不同。<b>複寫</b>在連網的機器上保留同一份資料的多個副本；困難的是讓這些副本保持最新。
+Compare three families: <b>single-leader</b> routes writes through one leader, <b>multi-leader</b> lets several leaders accept them, and <b>leaderless</b> lets clients or coordinators write to several replicas. Each chooses a different place to handle ordering, acknowledgments and conflicts.	比較三個家族：<b>單一領導者</b>讓寫入都經過一個領導者，<b>多領導者</b>讓好幾個領導者接受寫入，<b>無領導者</b>則讓用戶端或協調者寫入好幾個複本。它們各自選擇在不同的地方處理順序、確認和衝突。
+The examples are teaching scenarios drawn from everyday engineering work. Their numbers help explain the ideas and don't describe a particular company's architecture. The later Discord case study is separately labelled with its reported source.	這些例子是取材自日常工程工作的教學情境。數字是為了說明概念，不描述特定公司的架構。後面的 Discord 案例研究則另外標示了它的來源。
+<b>Setup:</b> The leader has recorded <code1>P7=120</code>, but a follower still holds <code2>100</code>.	<b>情境：</b>領導者已記錄 <code1>P7=120</code>，但某個追隨者仍是 <code2>100</code>。
+<b>Walk through it:</b> The write has succeeded under its acknowledgment policy. A read from the lagging follower returns 100 because the change hasn't reached its query-visible state.	<b>逐步說明：</b>依照確認政策，寫入已經成功。從落後的追隨者讀取會得到 100，因為變更還沒到達可供查詢的狀態。
+<b>What this tells you:</b> Replication can improve resilience while creating a freshness question. State which version each read needs before deciding where it runs.	<b>這說明了什麼：</b>複寫可以提高韌性，同時帶來新鮮度的問題。決定讀取在哪裡執行之前，先說明每次讀取需要哪個版本。
+Replication can support five goals. Which ones you get depends on the design and its failure assumptions:	複寫可以支援五個目標。你能得到哪些，取決於設計和它對故障的假設：
+<b>High availability:</b> keep serving when a machine, zone or region fails, provided the remaining replicas can take over.	<b>高可用性：</b>只要剩下的複本能接手，機器、可用區或地區故障時仍能繼續服務。
+<b>Durability:</b> preserve data when one machine is permanently lost.	<b>持久性：</b>一台機器永久失去時，資料仍然保住。
+<b>Disconnected operation:</b> let an application work through a network outage and synchronize later.	<b>離線運作：</b>讓應用程式在網路中斷時繼續工作，之後再同步。
+<b>Latency:</b> put data near the people reading or changing it.	<b>延遲：</b>把資料放在讀取或更改它的人附近。
+<b>Scalability:</b> spread read traffic beyond one machine's capacity.	<b>可擴展性：</b>把讀取流量分散到超過一台機器的容量。
+Term trap: replication ≠ backup	術語陷阱：複寫 ≠ 備份
+Replication carries changes to other live copies. A <b>backup</b> retains an earlier state you can restore. If an accidental delete reaches every replica, all those live copies agree on the deletion.	複寫把變更帶到其他線上的副本。<b>備份</b>則保留可以還原的先前狀態。如果誤刪到達每個複本，所有線上副本對這次刪除都會意見一致。
+To recover the earlier data, retain snapshots and the required history. An archived replication log can be part of that backup plan. Count recovery paths as well as copies.	要找回先前的資料，就要保留快照和所需的歷史。封存的複寫日誌可以是備份計畫的一部分。除了數副本，也要數復原的路徑。
+<b>Setup:</b> A table has three replicas. An incorrect command deletes every order.	<b>情境：</b>一張表有三個複本。一個錯誤的指令刪除了所有訂單。
+<b>Walk through it:</b> The deletion reaches all three copies. An earlier snapshot and the required recovery log let the system return to a point before the deletion.	<b>逐步說明：</b>刪除到達全部三份副本。較早的快照和所需的復原日誌，讓系統回到刪除之前的某個時間點。
+<b>What this tells you:</b> Current replicas help keep a service available. Recovering past data needs retained history and a tested restore path.	<b>這說明了什麼：</b>目前的複本有助於讓服務維持可用。要復原過去的資料，則需要保留的歷史和測試過的還原路徑。
+<b>The hard part is change.</b> An asynchronous replica may normally trail by a fraction of a second, then fall seconds or minutes behind during load or network trouble. Eventual consistency by itself gives <b>no upper bound on that delay</b>. Decide what each read needs, then measure the lag.	<b>困難的是變更。</b>非同步的複本平常可能只落後不到一秒，在負載或網路出問題時，則會落後幾秒或幾分鐘。最終一致性本身<b>沒有給出延遲的上限</b>。先決定每次讀取需要什麼，再測量落後。
+Why and what is replication?	什麼是複寫？為什麼需要它？
+A node holding a copy is a <b>replica</b>. To keep the same replicated dataset, each replica must eventually receive and process its changes. Making a copy once is straightforward. Coordinating continuing writes, failures and recovery is where the trade-offs begin.	保存一份副本的節點就是<b>複本</b>。要維持同一份複寫的資料集，每個複本終究都必須收到並處理它的變更。複製一次很簡單；協調持續的寫入、故障和復原，才是取捨的起點。
+Family	家族
+Who writes?	誰寫入？
+Strength	優點
+Price	代價
+Single-leader	單一領導者
+Leader accepts writes; followers apply its log	領導者接受寫入；追隨者套用它的日誌
+Defined write order and a simpler coordination path	明確的寫入順序，協調路徑較簡單
+Leader loss interrupts writes; failover needs care	失去領導者會中斷寫入；容錯移轉要小心
+Multi-leader	多領導者
+Several leaders, such as one per region	好幾個領導者，例如每個地區一個
+Local write latency and operation through link outages	本地的寫入延遲，連線中斷時仍能運作
+Concurrent updates need resolution; global constraints need coordination	並行的更新需要解決衝突；全域限制需要協調
+Leaderless	無領導者
+Clients or coordinators write to several replicas	用戶端或協調者寫入好幾個複本
+No single-leader failover; can tolerate unavailable or slow replicas	沒有單一領導者的容錯移轉；能容忍無法使用或緩慢的複本
+Quorum rules, version checks, stale reads and repair	法定人數規則、版本檢查、過時讀取與修復
+For now, assume every machine can hold the full dataset. Chapter 7 introduces <b>sharding</b> and removes that assumption.	目前先假設每台機器都放得下完整的資料集。第 7 章會介紹<b>分片</b>，並拿掉這個假設。
+Here, follow one change: when is it acknowledged, which copies have it, what happens during failover, and how do independent updates merge?	在這裡，請跟著一個變更走：什麼時候確認？哪些副本有它？容錯移轉時會怎樣？互相獨立的更新如何合併？
+Single-leader replication	單一領導者複寫
+Begin with <b>single-leader replication</b>, also called primary-backup or active/passive. One replica orders writes; followers copy that ordered stream. Reading from a follower can still return an earlier point in the stream.	從<b>單一領導者複寫</b>開始，它也稱為 primary-backup 或 active/passive。由一個複本為寫入排序，追隨者複製這條有順序的串流。從追隨者讀取，仍可能得到串流中較早的位置。
+<b>Setup:</b> Two clients set <code1>P7</code> to 120 and 130.	<b>情境：</b>兩個用戶端把 <code1>P7</code> 設為 120 和 130。
+<b>Walk through it:</b> The leader records the first at position <code1>51</code> and the second at <code2>52</code>. Followers apply that same order.	<b>逐步說明：</b>領導者把第一個記錄在位置 <code1>51</code>，第二個在 <code2>52</code>。追隨者依同樣的順序套用。
+<b>What this tells you:</b> A follower still at 51 returns 120. Agreeing on write order doesn't mean every copy has already applied the whole sequence.	<b>這說明了什麼：</b>仍停在 51 的追隨者會回傳 120。對寫入順序有共識，不代表每份副本都已套用整個序列。
+Choose a <b>leader</b>, also called the primary, to accept the writes for this replicated dataset.	選擇一個<b>領導者</b>（也稱為 primary），負責接受這個複寫資料集的寫入。
+<b>Followers</b>, also called read replicas, secondaries or hot standbys, receive a <b>replication log</b> or change stream and apply it.	<b>追隨者</b>（也稱為 read replica、secondary 或 hot standby）接收<b>複寫日誌</b>或變更串流，並加以套用。
+The database may serve reads from the leader or followers. A follower that accepts independent writes changes the model toward multi-leader; that isn't the single-writer contract being described here.	資料庫可以由領導者或追隨者服務讀取。會獨立接受寫入的追隨者，就讓模型轉向多領導者；那不是這裡描述的單一寫入者契約。
+Leader-based replication appears in PostgreSQL, MySQL, Oracle and SQL Server, and in MongoDB replica sets. Kafka and Raft-based systems such as CockroachDB, TiDB and etcd also use leaders for replicated logs, but their acknowledgment and consistency guarantees differ; identify the actual protocol and settings. DynamoDB also uses leaders, per partition, behind a stateless request coordinator; the coordinator itself is not the leader.	以領導者為基礎的複寫，出現在 PostgreSQL、MySQL、Oracle 和 SQL Server，以及 MongoDB 的複本集中。Kafka 和以 Raft 為基礎的系統（例如 CockroachDB、TiDB 和 etcd）也用領導者管理複寫日誌，但它們的確認和一致性保證並不相同；請確認實際的協定和設定。DynamoDB 也在每個分區使用領導者，前面是無狀態的請求協調者；協調者本身並不是領導者。
+Synchronous vs asynchronous	同步與非同步
+Mode	模式
+What does the leader do?	領導者怎麼做？
+Advantage	優點
+Risk	風險
+Synchronous	同步
+Wait for the required follower acknowledgment before reporting success	等待所需的追隨者確認，才回報成功
+Required replicas have reached the agreed persistence or apply point	所需的複本已到達約定的持久化或套用點
+Writes wait if that acknowledgment set is unavailable	如果那組確認無法取得，寫入就會等待
+Semisynchronous	半同步
+Wait for one follower in this model; others receive asynchronously	在這個模型中等待一個追隨者；其他則非同步接收
+An extra acknowledged copy without waiting for every follower	多一份已確認的副本，又不必等每個追隨者
+Receipt, disk persistence and query visibility differ; fallback settings can weaken the guarantee	收到、寫入磁碟和可供查詢並不相同；退回設定可能削弱保證
+Asynchronous	非同步
+Acknowledge without waiting for follower receipt	不等追隨者收到就確認
+Follower delay needn't stop the leader's writes	追隨者的延遲不必拖住領導者的寫入
+A failover can lose acknowledged writes absent from the surviving replicas	容錯移轉可能失去存活複本上沒有的已確認寫入
+<b>Setup:</b> The leader has persisted change 52, but a follower hasn't received it.	<b>情境：</b>領導者已將變更 52 持久化，但某個追隨者還沒收到。
+<b>Walk through it:</b> An asynchronous policy may acknowledge now. A synchronous policy waits for the acknowledgments it requires.	<b>逐步說明：</b>非同步政策現在就可以確認。同步政策則等待它所需的確認。
+<b>What this tells you:</b> Failover can lose the asynchronous write if the leader fails before another surviving copy receives it. Waiting for replication trades latency and availability for the stated protection.	<b>這說明了什麼：</b>如果領導者在另一份存活的副本收到之前就故障，容錯移轉可能失去這次非同步寫入。等待複寫，就是用延遲和可用性換取所述的保護。
+Concept sketch · Timeline — synchronous, semisynchronous and asynchronous	概念草圖 · 時間軸：同步、半同步與非同步
+Teacher narration of the concept sketch	概念草圖的老師旁白
+The three lanes compare when the client hears “success”. In <span1>Synchronous</span>, the leader ships the change and waits for the required acknowledgment. A slow required follower delays that response. State what the acknowledgment means: received, persisted or applied.	三條泳道比較用戶端什麼時候聽到 “success”。在 <span1>Synchronous</span> 中，領導者送出變更並等待所需的確認。必要的追隨者若很慢，回應就會延遲。請說明確認代表什麼：已收到、已持久化，還是已套用。
+In <span1>Semisync</span>, this diagram waits for one follower while the rest receive asynchronously. That doesn't necessarily make the change immediately visible to queries on that follower. In <span2>Asynchronous</span>, the leader responds without waiting. If it fails before the change reaches a surviving replica, failover can lose that acknowledged write.	在 <span1>Semisync</span> 中，這張圖等待一個追隨者，其餘則非同步接收。這不代表變更立刻就能在那個追隨者上查詢到。在 <span2>Asynchronous</span> 中，領導者不等待就回應。如果它在變更到達存活的複本之前故障，容錯移轉可能失去那次已確認的寫入。
+For a concrete implementation, see <a1>MySQL's semisynchronous acknowledgment and fallback rules</a>.	具體的實作請見 <a1>MySQL 半同步的確認與退回規則</a>。
+Why is “everything synchronous” impractical?	為什麼「全部同步」不切實際？
+Waiting for every follower makes every one of them part of the write-availability path. Adding replicas then adds more opportunities for one slow or unavailable node to delay success.	等待每個追隨者，會讓每一個都成為寫入可用性路徑的一部分。增加複本，就增加了某個緩慢或無法使用的節點拖延成功的機會。
+Other policies wait for one follower or a quorum, such as 3 of 5 replicas. These are different contracts, rather than interchangeable meanings of “sync”. Chapter 10 examines quorum-based coordination.	其他政策則等待一個追隨者或法定人數，例如 5 個複本中的 3 個。這些是不同的契約，不是 “sync” 的幾種可互換的意思。第 10 章會探討以法定人數為基礎的協調。
+2.1 Diagram 1 + teacher narration	2.1 圖 1 + 老師旁白
+Follow the whole path next: a writing client reaches the leader, the leader replicates to synchronous and asynchronous followers, and readers choose among copies with different progress.	接著跟著整條路徑走：寫入的用戶端到達領導者，領導者複寫到同步和非同步的追隨者，讀取者則在進度不同的副本之間選擇。
+Diagram 1 · Dataflow — single-leader replication: writes, log and stale reads	圖 1 · 資料流：單一領導者複寫的寫入、日誌與過時讀取
+Teacher narration of diagram 1	圖 1 的老師旁白
+Read the diagram's upper write path and lower read path from left to right. In <span1>Clients</span>, <span2>“Write Client”</span> has <span3>“sends every write”</span>; <span4>“Read Client”</span> has <span5>“scales out reads”</span>. Their tags, <span6>“leader-only writes”</span> and <span7>“any replica”</span>, separate where writes enter from where reads may be served.	由左到右讀圖中上方的寫入路徑和下方的讀取路徑。在 <span1>Clients</span> 中，<span2>“Write Client”</span> 標示為 <span3>“sends every write”</span>；<span4>“Read Client”</span> 標示為 <span5>“scales out reads”</span>。它們的標籤 <span6>“leader-only writes”</span> 和 <span7>“any replica”</span>，區分了寫入從哪裡進入、讀取可以由哪裡服務。
+The <span1>“all writes through the leader”</span> arrow reaches <span2>“Leader / Primary”</span>, with <span3>“accepts all writes”</span> and <span4>“serializes writes”</span>. Below it, <span5>“Read-Your-Writes”</span>, tagged <span6>“stale-read remedy”</span>, routes a recent writer's read to a copy that has its change. The diagram uses the leader for that route.	<span1>“all writes through the leader”</span> 箭頭到達 <span2>“Leader / Primary”</span>，標示為 <span3>“accepts all writes”</span> 和 <span4>“serializes writes”</span>。在它下方，標記為 <span6>“stale-read remedy”</span> 的 <span5>“Read-Your-Writes”</span>，把剛寫入者的讀取導向擁有該變更的副本。圖中這條路線使用的是領導者。
+In <span1>Replication</span>, <span2>“Replication Log”</span> is labelled <span3>“stmt · WAL · logical”</span>. Follow <span4>“ship log, wait for ack”</span> to <span5>“Sync Follower”</span>, with <span6>“leader waits for ack”</span> and <span7>“semisynchronous”</span>. The dashed <span8>“ship log, fire and forget”</span> route instead reaches <span9>“Async Follower”</span>, tagged <span10>“unbounded lag”</span>. The client acknowledgment doesn't wait for that asynchronous copy.	在 <span1>Replication</span> 中，<span2>“Replication Log”</span> 標示為 <span3>“stmt · WAL · logical”</span>。沿著 <span4>“ship log, wait for ack”</span> 到 <span5>“Sync Follower”</span>，標示為 <span6>“leader waits for ack”</span> 和 <span7>“semisynchronous”</span>。虛線的 <span8>“ship log, fire and forget”</span> 路線則到達 <span9>“Async Follower”</span>，標記為 <span10>“unbounded lag”</span>。用戶端的確認不會等待那份非同步副本。
+On the read path, <span1>“Read Client”</span> follows <span2>“if the user just wrote”</span> when its own recent update matters. Otherwise, <span3>“otherwise read from a follower”</span> reaches <span4>“Replication Lag”</span>, with <span5>“seconds to minutes”</span>, and <span6>“stale value until it catches up”</span> leads to the asynchronous follower. You can receive an old value while the follower catches up.	在讀取路徑上，如果用戶端在意自己最近的更新，<span1>“Read Client”</span> 就走 <span2>“if the user just wrote”</span>。否則，<span3>“otherwise read from a follower”</span> 到達標示為 <span5>“seconds to minutes”</span> 的 <span4>“Replication Lag”</span>，再由 <span6>“stale value until it catches up”</span> 通往非同步追隨者。在追隨者跟上之前，你可能收到舊值。
+The write path has one ordering point. The read path has a freshness choice. Section 3 turns that choice into explicit guarantees.	寫入路徑有一個排序點。讀取路徑則有新鮮度的選擇。第 3 節會把這個選擇變成明確的保證。
+Setting up a new follower	建立新的追隨者
+A new follower needs a consistent starting point. Copying live database files without a coordinated snapshot can mix different moments while writes continue. Use a snapshot linked to an exact log position:	新的追隨者需要一致的起點。如果沒有協調好的快照就複製線上的資料庫檔案，寫入仍在進行時，可能混入不同時刻的內容。請使用與確切日誌位置相連的快照：
+<b>Setup:</b> A new follower starts from a snapshot taken at log position <code1>500</code>.	<b>情境：</b>新的追隨者從日誌位置 <code1>500</code> 的快照開始。
+<b>Walk through it:</b> Copy the snapshot, then apply changes from <code1>501</code> onward. Retain the required log while that transfer completes.	<b>逐步說明：</b>複製快照，再套用從 <code1>501</code> 開始的變更。傳輸完成之前，要保留所需的日誌。
+<b>What this tells you:</b> The consistent boundary connects the snapshot to later changes. Copying changing files without it can miss or incorrectly repeat updates.	<b>這說明了什麼：</b>一致的邊界把快照和之後的變更連起來。沒有它就複製變動中的檔案，可能漏掉更新，或錯誤地重複套用。
+Take a <b>consistent snapshot</b>, preferably without locking the entire database. <span1>Percona XtraBackup</span> is the chapter's MySQL example.	取得<b>一致的快照</b>，最好不必鎖住整個資料庫。本章的 MySQL 例子是 <span1>Percona XtraBackup</span>。
+Copy that snapshot to the new node.	把快照複製到新節點。
+Apply every change <b>after its recorded log position</b>. PostgreSQL uses a <span1>log sequence number</span>; MySQL can use <span2>binlog coordinates</span> or a <span3>GTID</span>.	套用<b>它所記錄的日誌位置之後</b>的每個變更。PostgreSQL 使用<span1>日誌序號（log sequence number）</span>；MySQL 可以使用 <span2>binlog 座標</span>或 <span3>GTID</span>。
+After catching up, continue consuming the normal change stream. Retain the required log until the follower can use it.	跟上之後，繼續消費一般的變更串流。在追隨者能使用之前，要保留所需的日誌。
+Periodic snapshots plus archived replication logs can support both backup recovery and follower initialization. The chapter's examples are WAL-G for PostgreSQL/MySQL and Litestream for SQLite. Keep the history required to recover from the chosen snapshot.	定期快照加上封存的複寫日誌，可以同時支援備份復原和追隨者的初始化。本章的例子是用於 PostgreSQL/MySQL 的 WAL-G，以及用於 SQLite 的 Litestream。請保留從所選快照復原所需的歷史。
+Modern note: object-storage-backed databases	現代補充：以物件儲存為基礎的資料庫
+Object storage offers low storage cost and high durability, with higher access latency than local disk and a charge for requests. A <b>conditional write</b>, such as compare-and-set, can support coordination protocols when the system is designed around its guarantees.	物件儲存提供低廉的儲存成本和高持久性，但存取延遲比本機磁碟高，而且按請求收費。如果系統是圍繞它的保證而設計，compare-and-set 之類的<b>條件式寫入（conditional write）</b>可以支援協調協定。
+Some architectures use tiered storage or separate durable logs from compute. Neon is an example of separation: its <b>Safekeepers replicate WAL</b>; they don't remove the need for WAL. In a <b>zero-disk architecture</b>, persistent state lives outside the compute node while its memory and local disk act as caches. Follow where the durable copy actually lives.	有些架構使用分層儲存，或把持久日誌和運算分開。Neon 就是分離的例子：它的 <b>Safekeepers 會複寫 WAL</b>，並沒有免除 WAL 的需要。在<b>零磁碟架構（zero-disk architecture）</b>中，持久狀態放在運算節點之外，節點的記憶體和本機磁碟則當作快取。請找出持久的副本究竟放在哪裡。
+Source for the Neon example: <a1>Neon's storage and Safekeeper architecture</a>.	Neon 例子的來源：<a1>Neon 的儲存與 Safekeeper 架構</a>。
+2.2 Node failure and failover + diagram 2	2.2 節點故障與容錯移轉 + 圖 2
+A node can stop because of a fault or planned maintenance. A returning follower usually catches up. A failed leader requires another node to take over, clients to find it and the rest of the replicas to follow it. That's <b>failover</b>.	節點可能因為錯誤或計畫中的維護而停止。回來的追隨者通常會自行跟上。領導者故障時，則需要另一個節點接手、讓用戶端找到它，並讓其餘複本跟隨它。這就是<b>容錯移轉</b>。
+<b>Setup:</b> The leader has acknowledged through position <code1>105</code>. A promotion candidate has only reached <code2>103</code>.	<b>情境：</b>領導者已確認到位置 <code1>105</code>。提升的候選者只到 <code2>103</code>。
+<b>Walk through it:</b> Promoting it without the required recovery guarantee removes writes 104 and 105 from the serving history.	<b>逐步說明：</b>沒有所需的復原保證就提升它，寫入 104 和 105 就會從提供服務的歷史中消失。
+<b>What this tells you:</b> The acknowledgment policy and election rules must fit the data-loss target. Being alive doesn't make every replica a safe successor.	<b>這說明了什麼：</b>確認政策和選舉規則，必須符合資料遺失的目標。活著，並不代表每個複本都是安全的繼任者。
+<b>Follower failure:</b> resume from its last durable progress point and fetch missing changes. A long absence adds catch-up work. Retaining logs indefinitely can fill storage; removing required history means rebuilding from a snapshot or backup.	<b>追隨者故障：</b>從最後的持久進度點繼續，取回缺少的變更。離開越久，追趕的工作越多。無限期保留日誌可能填滿儲存空間；移除了所需的歷史，就要從快照或備份重建。
+<b>Leader failure:</b> promote an eligible follower, redirect clients and reconfigure replication. Manual and automatic failover both need rules for acknowledged writes and the old leader's return.	<b>領導者故障：</b>提升合格的追隨者、把用戶端轉向，並重新設定複寫。不論手動還是自動的容錯移轉，都需要有規則處理已確認的寫入和舊領導者的回歸。
+Diagram 2 · Sequence — failover: promoting a fresh leader and its risks	圖 2 · 循序圖：容錯移轉，提升最新的領導者與其風險
+Teacher narration of diagram 2	圖 2 的老師旁白
+The participants are <span1>“Client”</span>, <span2>“Leader (old)”</span> with <span3>“crashes mid-write”</span>, <span4>“Follower 1”</span> with <span5>“most up-to-date”</span>, and <span6>“Follower 2”</span> with <span7>“falling behind”</span>. Time runs downward. Track which follower has the writes needed for a safe promotion.	參與者是 <span1>“Client”</span>、標示為 <span3>“crashes mid-write”</span> 的 <span2>“Leader (old)”</span>、標示為 <span5>“most up-to-date”</span> 的 <span4>“Follower 1”</span>，以及標示為 <span7>“falling behind”</span> 的 <span6>“Follower 2”</span>。時間由上往下。請追蹤哪個追隨者擁有安全提升所需的寫入。
+During <span1>“Normal operation”</span>, the client sends <span2>“write request”</span>. The leader uses <span3>“replicate, wait for ack”</span> for Follower 1 and <span4>“replicate, no waiting”</span> for Follower 2. One path waits; the other can lag.	在 <span1>“Normal operation”</span> 期間，用戶端送出 <span2>“write request”</span>。領導者對 Follower 1 使用 <span3>“replicate, wait for ack”</span>，對 Follower 2 使用 <span4>“replicate, no waiting”</span>。一條路徑會等待，另一條可能落後。
+In <span1>“Leader failure and failover”</span>, <span2>“write request — no response”</span> gets no answer. The note <span3>“failure detected only by timeout”</span> describes suspicion, rather than proof that the leader is dead. Then <span4>“elect the most up-to-date follower”</span> points toward the election, with <span5>“consensus problem — Chapter 10”</span>. The selected leader announces <span6>“I am the new leader — send writes here”</span>. Promotion must follow the protocol's eligibility and committed-history rules.	在 <span1>“Leader failure and failover”</span> 中，<span2>“write request — no response”</span> 沒有得到回答。註記 <span3>“failure detected only by timeout”</span> 描述的是懷疑，而不是領導者已死的證明。接著 <span4>“elect the most up-to-date follower”</span> 指向選舉，標示為 <span5>“consensus problem — Chapter 10”</span>。選出的領導者宣布 <span6>“I am the new leader — send writes here”</span>。提升必須遵守協定的資格規則和已提交歷史的規則。
+In <span1>“Old leader rejoins”</span>, follow <span2>“old leader rejoins the cluster”</span>. The old node may still believe it has authority. The response <span3>“step down — fencing rejects your writes”</span> blocks stale authority. The note <span4>“unreplicated writes are discarded”</span> shows the possible loss when asynchronous writes never reached the promoted history.	在 <span1>“Old leader rejoins”</span> 中，沿著 <span2>“old leader rejoins the cluster”</span> 走。舊節點可能仍相信自己有權力。回應 <span3>“step down — fencing rejects your writes”</span> 擋下過時的權力。註記 <span4>“unreplicated writes are discarded”</span> 則指出，如果非同步寫入從未到達被提升的歷史，就可能遺失。
+Explain three steps: detect, select, reconfigure. Then name the risks: missing writes, split brain and timeout choices. Short timeouts can trigger unnecessary failovers; long ones delay recovery.	請說明三個步驟：偵測、選擇、重新設定。再說出風險：遺失寫入、腦裂和逾時的選擇。逾時太短可能觸發不必要的容錯移轉，太長則延遲復原。
+True story: a dangerous failover	真實故事：一次危險的容錯移轉
+The book describes an incident where a stale MySQL follower was promoted and reused auto-increment IDs. Another store used those same IDs, so records became associated with the wrong users.	書中描述了一起事故：一個過時的 MySQL 追隨者被提升，並重複使用了自動遞增的 ID。另一個儲存系統也用了同樣的 ID，於是紀錄被關聯到錯的使用者。
+A leader change can affect systems outside the database too. Include external identifiers and downstream state in the recovery plan.	領導者的更換，也可能影響資料庫之外的系統。復原計畫要把外部識別碼和下游狀態包含進去。
+2.3 The failover state machine + diagram 6	2.3 容錯移轉狀態機 + 圖 6
+The timeline shows the cluster's sequence of actions. A <b>state machine</b> instead follows one node: follower, candidate, leader or recovering. Each transition needs a trigger and a rule that the rest of the system can enforce. A local guess isn't enough to establish authority.	時間軸呈現叢集的動作順序。<b>狀態機</b>則跟著一個節點走：追隨者、候選者、領導者或復原中。每次轉換都需要觸發條件，以及系統其他部分能強制執行的規則。本地的猜測，不足以確立權力。
+<b>Setup:</b> A led during epoch 7. After a network interruption, B is selected for epoch 8.	<b>情境：</b>A 在 epoch 7 期間領導。網路中斷之後，B 被選為 epoch 8 的領導者。
+<b>Walk through it:</b> The write destination rejects requests using the older epoch. A can't make an authorized write using epoch 7 after it returns.	<b>逐步說明：</b>寫入的目的地拒絕使用較舊 epoch 的請求。A 回來之後，無法用 epoch 7 進行合法的寫入。
+<b>What this tells you:</b> A timeout didn't stop A from running. Fencing prevents its stale authority from affecting the protected resource.	<b>這說明了什麼：</b>逾時並沒有讓 A 停止執行。圍欄能防止它過時的權力影響受保護的資源。
+A crashed node and a paused node can look the same from another machine. A long <span1>garbage collection</span> pause or an overloaded network can stop heartbeats even though the leader will resume.	從另一台機器看，當機的節點和暫停的節點可能一模一樣。很長的<span1>垃圾回收</span>暫停或過載的網路，可能讓心跳停止，但領導者其實之後還會恢復。
+During that uncertainty, a new leader may be selected while the old one still believes it can write. That's the risk of <span1>split brain</span>. Detection timeouts need a separate mechanism to reject stale authority.	在這段不確定的期間，可能已經選出新領導者，舊的卻仍相信自己能寫入。這就是<span1>腦裂</span>的風險。偵測用的逾時之外，還需要另一個機制來拒絕過時的權力。
+The old leader can return. A follower can also return after missing part of the log. Before either rejoins normal service, reconcile its state with the accepted history. Diagram 6 follows the election, uncertainty and recovery paths, including a stale leader that resumes writing.	舊領導者可能會回來。追隨者也可能在漏掉部分日誌之後回來。兩者重新加入正常服務之前，都要先讓自己的狀態和被接受的歷史一致。圖 6 會走過選舉、不確定和復原的路徑，包括恢復寫入的過時領導者。
+Diagram 6 · Lifecycle — the failover state machine	圖 6 · 生命週期：容錯移轉狀態機
+Teacher narration of diagram 6	圖 6 的老師旁白
+The four lanes are <span1>“Node states”</span>, <span2>“Uncertainty window”</span>, <span3>“Rejoining”</span> and <span4>“Terminal”</span>. Steps <span5>01</span>, <span6>02</span> and <span7>03</span> mark the main path; other arrows represent failure and recovery.	四條泳道是 <span1>“Node states”</span>、<span2>“Uncertainty window”</span>、<span3>“Rejoining”</span> 和 <span4>“Terminal”</span>。步驟 <span5>01</span>、<span6>02</span> 和 <span7>03</span> 是主要路徑；其他箭頭代表故障和復原。
+Begin at <span1>“Follower”</span>, step <span2>01</span>, with <span3>“replicating the log”</span> and <span4>“reads may be stale”</span>. Follow <span5>“heartbeat timeout”</span> to <span6>“Candidate”</span>, step <span7>02</span>, with <span8>“requests votes”</span> and <span9>“election timeout”</span>. The node requests votes after losing contact with its leader. The <span10>“majority of votes”</span> route reaches <span11>“Leader”</span>, step <span12>03</span>, with <span13>“accepts writes”</span> and <span14>“single writer”</span>. The <span15>“another node wins”</span> route returns to <span16>“Follower”</span>. An election outcome must also preserve the protocol's safety rules.	從步驟 <span2>01</span> 的 <span1>“Follower”</span> 開始，標示為 <span3>“replicating the log”</span> 和 <span4>“reads may be stale”</span>。沿著 <span5>“heartbeat timeout”</span> 到步驟 <span7>02</span> 的 <span6>“Candidate”</span>，標示為 <span8>“requests votes”</span> 和 <span9>“election timeout”</span>。節點和領導者失去聯繫後，就會請求投票。<span10>“majority of votes”</span> 路線到達步驟 <span12>03</span> 的 <span11>“Leader”</span>，標示為 <span13>“accepts writes”</span> 和 <span14>“single writer”</span>。<span15>“another node wins”</span> 路線則回到 <span16>“Follower”</span>。選舉結果也必須維持協定的安全規則。
+From <span1>“Leader”</span>, <span2>“no heartbeats”</span> leads into <span3>“Uncertainty window”</span>. The <span4>“Unreachable Leader”</span> state has <span5>“maybe just slow”</span> and <span6>“cannot tell crash from pause”</span>. The diagram records what observers can't distinguish: failure or a pause. The <span7>“new election”</span> route returns toward <span8>“Candidate”</span>; <span9>“writes while away”</span> instead reaches <span10>“Terminal”</span> and <span11>“Stale Leader Returns”</span>, labelled <span12>“still thinks it leads”</span> and <span13>“split brain risk”</span>. A node resuming with stale authority is the dangerous branch.	從 <span1>“Leader”</span> 出發，<span2>“no heartbeats”</span> 通往 <span3>“Uncertainty window”</span>。<span4>“Unreachable Leader”</span> 狀態標示為 <span5>“maybe just slow”</span> 和 <span6>“cannot tell crash from pause”</span>。圖中記下了觀察者無法區分的事：是故障還是暫停。<span7>“new election”</span> 路線回到 <span8>“Candidate”</span>；<span9>“writes while away”</span> 則到達 <span10>“Terminal”</span> 中的 <span11>“Stale Leader Returns”</span>，標示為 <span12>“still thinks it leads”</span> 和 <span13>“split brain risk”</span>。帶著過時權力恢復的節點，就是危險的分支。
+The <span1>“Rejoining”</span> lane follows <span2>“fails over”</span> from <span3>“Leader”</span> to <span4>“Recovering Node”</span>, with <span5>“catches up on the log”</span> and <span6>“must not lose writes”</span>. Once <span7>“log is current”</span>, the node returns to <span8>“Follower”</span>. There is no direct shortcut from <span9>“Recovering Node”</span> to <span10>“Leader”</span>; eligibility needs the accepted log and election protocol.	<span1>“Rejoining”</span> 泳道沿著 <span2>“fails over”</span>，從 <span3>“Leader”</span> 到 <span4>“Recovering Node”</span>，標示為 <span5>“catches up on the log”</span> 和 <span6>“must not lose writes”</span>。等到 <span7>“log is current”</span>，節點就回到 <span8>“Follower”</span>。從 <span9>“Recovering Node”</span> 到 <span10>“Leader”</span> 沒有直接的捷徑；資格取決於被接受的日誌和選舉協定。
+<b>Fencing</b> makes stale authority ineffective. A new leader can receive a higher <b>epoch</b> or <b>term</b>, and the resource processing writes rejects an older <b>fencing token</b>. A lock or expired session alone isn't enough unless the write destination enforces the restriction.	<b>圍欄</b>讓過時的權力失去作用。新領導者可以得到更高的 <b>epoch</b> 或 <b>term</b>，處理寫入的資源則拒絕較舊的 <b>fencing token</b>。除非寫入的目的地強制執行這項限制，否則只有鎖或過期的工作階段並不夠。
+Test the returning-node path as well as initial election. Split brain can produce incompatible histories, duplicated IDs and inconsistent balances. Failover may be infrequent, but its timeout and rejoin paths need deliberate testing.	除了最初的選舉，也要測試節點回歸的路徑。腦裂可能產生不相容的歷史、重複的 ID 和不一致的餘額。容錯移轉也許不常發生，但它的逾時和重新加入路徑需要刻意測試。
+2.4 Implementing replication logs	2.4 實作複寫日誌
+Method	方法
+Key trade-off	主要取捨
+Statement-based	以陳述式為基礎
+Send SQL statements for followers to execute	把 SQL 陳述式送給追隨者執行
+<code>NOW()</code>, <code>RAND()</code>, existing data and execution order can change the result	<code>NOW()</code>、<code>RAND()</code>、既有資料和執行順序都可能改變結果
+WAL shipping	傳送 WAL
+Send the storage engine's physical change log	傳送儲存引擎的實體變更日誌
+Tied to storage format and version compatibility; limits mixed-version upgrades	綁定儲存格式和版本相容性；限制混合版本的升級
+Logical (row-based)	邏輯（以列為基礎）
+Send row changes: inserted values, deleted keys, updated fields	傳送列的變更：插入的值、刪除的鍵、更新的欄位
+More independent of storage layout; supports compatible version transitions and <b>change data capture</b> in Chapter 12	較不依賴儲存配置；支援相容的版本轉換，以及第 12 章的<b>變更資料擷取</b>
+<b>Setup:</b> The leader executes <code1>UPDATE ... SET updated_at=NOW()</code>.	<b>情境：</b>領導者執行 <code1>UPDATE ... SET updated_at=NOW()</code>。
+<b>Walk through it:</b> Re-executing the statement can produce a different time on a follower unless the mechanism accounts for it. A row log carries the resulting values. A physical log carries engine-dependent changes.	<b>逐步說明：</b>除非機制有考慮到，否則在追隨者上重新執行這個陳述式，可能得到不同的時間。列日誌攜帶的是結果的值；實體日誌攜帶的則是取決於引擎的變更。
+<b>What this tells you:</b> Log granularity affects determinism, size, version compatibility and downstream consumption. Match it to the actual replication and recovery paths.	<b>這說明了什麼：</b>日誌的細緻程度會影響確定性、大小、版本相容性和下游的使用。請配合實際的複寫和復原路徑。
+If a newer follower can consume the leader's log, upgrading followers first and then switching leaders can reduce upgrade downtime. A physical log constrains that compatibility; it doesn't make every version transition impossible.	如果較新的追隨者能消費領導者的日誌，就可以先升級追隨者，再切換領導者，以減少升級的停機時間。實體日誌會限制這種相容性，但不代表所有版本轉換都做不到。
+For example, PostgreSQL generally doesn't ship WAL across <b>major</b> versions, while its guidance distinguishes <b>minor</b> updates. Check the engine's supported transition before choosing the upgrade path.	例如 PostgreSQL 通常不在<b>主要（major）</b>版本之間傳送 WAL，它的指引則另外看待<b>次要（minor）</b>更新。選擇升級路徑之前，請查證引擎支援的轉換。
+Source: <a1>PostgreSQL's standby version-compatibility guidance</a>.	來源：<a1>PostgreSQL 的 standby 版本相容性指引</a>。
+Concept sketch · Taxonomy — three replication-log implementations	概念草圖 · 分類：複寫日誌的三種實作
+Compare the columns by asking what travels. With <span1>Statement-based</span>, the follower re-executes a statement. A function such as <code>NOW()</code> can produce different values unless the replication mechanism handles that nondeterminism.	比較各欄時，問傳送的是什麼。在 <span1>Statement-based</span> 中，追隨者重新執行陳述式。除非複寫機制處理了這種不確定性，<code>NOW()</code> 之類的函式可能產生不同的值。
+With <span1>WAL shipping</span>, physical changes depend on the engine's storage format and supported versions. With <span2>Logical</span>, row changes are more independent of physical layout and can feed <b>change data capture</b>. That can make compatible upgrades easier, while schema and value rules still need checking. Choose the granularity around the readers and recovery paths it must support.	在 <span1>WAL shipping</span> 中，實體變更取決於引擎的儲存格式和支援的版本。在 <span2>Logical</span> 中，列的變更較不依賴實體配置，還能供給<b>變更資料擷取</b>。這可以讓相容的升級更容易，但綱要和值的規則仍要檢查。請依它必須支援的讀取者和復原路徑，選擇細緻程度。
+The leader dies after acknowledging a write	領導者確認寫入後就掛掉
+Replication lag problems	複寫延遲的問題
+Asynchronous followers are a common way to scale reads without making every follower part of the write-acknowledgment path. They can return <b>stale</b> values while catching up.	非同步追隨者是擴展讀取的常見方式，不必讓每個追隨者都進入寫入確認的路徑。在跟上之前，它們可能回傳<b>過時</b>的值。
+<b>Eventual consistency</b> says replicas converge once updates stop and the required communication and processing complete. It doesn't tell a reader how long to wait. Synchronous replication and read scaling aren't mutually exclusive; the acknowledgment and read rules determine the guarantees.	<b>最終一致性</b>的意思是：一旦停止更新，而且所需的通訊和處理都完成，各複本就會趨於一致。它沒有告訴讀取者要等多久。同步複寫和擴展讀取並不互斥；由確認規則和讀取規則決定保證。
+<b>Setup:</b> A user changes their name to Sara and receives success.	<b>情境：</b>使用者把名字改成 Sara，並收到成功訊息。
+<b>Walk through it:</b> The next read reaches a follower that hasn't applied the change, so it returns the old name.	<b>逐步說明：</b>下一次讀取到達還沒套用變更的追隨者，所以回傳舊名字。
+<b>What this tells you:</b> This path needs read-your-writes. Seeing an old value doesn't by itself mean the acknowledged change was lost.	<b>這說明了什麼：</b>這條路徑需要「讀取自己的寫入」。看到舊值，本身並不代表已確認的變更遺失了。
+“Eventually” means how long?	「最終」是多久？
+There is <b>no fixed upper bound</b> in an eventual-consistency promise. A follower may usually trail by a fraction of a second, then fall seconds or minutes behind near capacity or during a network problem. This applies to asynchronous relational replicas as well as NoSQL systems. Measure the lag instead of assuming “eventually” means a few seconds.	最終一致性的承諾中<b>沒有固定的上限</b>。追隨者平常可能只落後不到一秒，接近容量上限或網路有問題時，則會落後幾秒或幾分鐘。非同步的關聯式複本和 NoSQL 系統都是如此。請測量落後，不要假設「最終」就是幾秒。
+3.1 Three famous anomalies	3.1 三種著名的異常
+Anomaly	異常
+Story	故事
+Guarantee needed	需要的保證
+Reading your own writes	讀取自己的寫入
+A profile edit succeeds, but a refresh shows the old name	修改個人檔案成功，重新整理卻看到舊名字
+<span1>read-after-write</span> / <span2>read-your-writes</span>: see your own accepted changes; no promise about other users' changes	<span1>read-after-write</span>／<span2>read-your-writes</span>：看得到自己已被接受的變更；對其他使用者的變更不做承諾
+Time moving backward	時間倒流
+A comment appears, then disappears when the next read reaches a lagging copy	一則留言出現了，下次讀取到落後的副本時又消失
+<span1>monotonic reads</span>: later reads don't move behind data already observed	<span1>monotonic reads</span>：之後的讀取不會退到已觀察過的資料之前
+Answer before question	答案先於問題
+A reader sees a reply before the question it depends on	讀取者先看到回覆，才看到它所依賴的問題
+<span1>consistent prefix reads</span>: don't expose a later dependent write without its preceding history	<span1>consistent prefix reads</span>：不會在缺少先前歷史時，就露出之後的相依寫入
+<b>Setup:</b> A accepts a name change. B has reached log position 90 and C position 100.	<b>情境：</b>A 接受了改名。B 到達日誌位置 90，C 到達位置 100。
+<b>Walk through it:</b> Reading B after the write may miss it. Reading C and then B can move backward. Across shards, a reply can become visible before its question.	<b>逐步說明：</b>寫入之後讀 B，可能看不到它。先讀 C 再讀 B，可能會倒退。跨分片時，回覆可能比它的問題更早可見。
+<b>What this tells you:</b> Read-your-writes, monotonic reads and consistent prefix address different observations. Identify the problem before choosing the guarantee.	<b>這說明了什麼：</b>讀取自己的寫入、單調讀取和一致前綴讀取，處理的是不同的觀察。先辨認問題，再選擇保證。
+3.2 Diagram 3 + teacher narration	3.2 圖 3 + 老師旁白
+Name the user-visible problem before choosing a remedy. The next diagram connects three different anomalies to three different guarantees. They don't make the same promise.	選擇解法之前，先說出使用者看到的問題。下一張圖把三種不同的異常連到三種不同的保證；它們的承諾並不相同。
+Diagram 3 · Workflow — replication lag and choosing the right guarantee	圖 3 · 流程圖：複寫延遲與選擇正確的保證
+Teacher narration of diagram 3	圖 3 的老師旁白
+Start at <span1>“Async Follower Reads”</span>, labelled <span2>“replication lag grows”</span> and <span3>“eventual consistency”</span>. The top lane asks which anomaly matters; each lower lane supplies a guarantee.	從 <span1>“Async Follower Reads”</span> 開始，標示為 <span2>“replication lag grows”</span> 和 <span3>“eventual consistency”</span>。上方泳道詢問哪種異常重要；下方每條泳道提供一種保證。
+At <span1>“Own Update Disappears?”</span>, with <span2>“write, then read”</span>, the <span3>“yes”</span> route reaches <span4>“Read-Your-Writes”</span>, labelled <span5>“own data from leader”</span> and <span6>“or track last write time”</span>. Use a replica known to include the user's change. Otherwise, <span7>“no”</span> continues to the next question.	在標示為 <span2>“write, then read”</span> 的 <span1>“Own Update Disappears?”</span>，<span3>“yes”</span> 路線到達 <span4>“Read-Your-Writes”</span>，標示為 <span5>“own data from leader”</span> 和 <span6>“or track last write time”</span>。請使用已知包含該使用者變更的複本。否則由 <span7>“no”</span> 繼續到下一個問題。
+At <span1>“Time Moves Backward?”</span>, with <span2>“two reads, two replicas”</span>, the remedy is <span3>“Monotonic Reads”</span>. The diagram uses <span4>“same replica per user”</span> and <span5>“hash of the user ID”</span> for sticky routing. If that replica fails, its replacement must still meet the progress already observed.	在標示為 <span2>“two reads, two replicas”</span> 的 <span1>“Time Moves Backward?”</span>，解法是 <span3>“Monotonic Reads”</span>。圖中用 <span4>“same replica per user”</span> 和 <span5>“hash of the user ID”</span> 做黏著路由。如果那個複本故障，替代者仍必須達到已觀察過的進度。
+At <span1>“Reply Before Question?”</span>, with <span2>“causal order broken”</span>, choose <span3>“Consistent Prefix”</span>, with <span4>“causally related writes”</span> and <span5>“same shard, or track deps”</span>. Keep related writes together or track their dependencies. The final <span6>“no”</span> route reaches <span7>“Live With the Lag”</span>, accepting the lag for reads where that behavior is suitable.	在標示為 <span2>“causal order broken”</span> 的 <span1>“Reply Before Question?”</span>，選擇 <span3>“Consistent Prefix”</span>，標示為 <span4>“causally related writes”</span> 和 <span5>“same shard, or track deps”</span>。把相關的寫入放在一起，或追蹤它們的相依。最後的 <span6>“no”</span> 路線到達 <span7>“Live With the Lag”</span>：對適合的讀取，接受這種落後。
+Each guarantee has a cost and a scope. If the application needs stronger ordering, choose a database and read protocol offering that guarantee. ACID transactions and linearizable reads answer different questions; check what is actually promised.	每種保證都有成本和範圍。如果應用程式需要更強的順序，請選擇提供該保證的資料庫和讀取協定。ACID 交易和可線性化的讀取，回答的是不同的問題；請查證實際承諾了什麼。
+Practical read-your-writes paths	「讀取自己的寫入」的實務做法
+Read data the user just changed from the leader, or from a follower confirmed to have applied that write.	使用者剛改過的資料，從領導者讀取，或從確認已套用該次寫入的追隨者讀取。
+A short leader-routing window, such as one minute, can reduce stale reads. Excluding badly lagging followers can also help. A fixed time window alone isn't a proof when lag is unbounded.	短暫導向領導者的時間窗，例如一分鐘，可以減少過時讀取。排除落後太多的追隨者也有幫助。但落後沒有上限時，光靠固定的時間窗並不能證明什麼。
+Carry the last write's progress token and require the answering replica to be at least that far along. Wait or route elsewhere if necessary. A log position or logical timestamp avoids relying only on a wall clock; Chapter 9 covers clock assumptions.	帶著最後一次寫入的進度權杖，並要求回答的複本至少到達那個進度。必要時就等待，或導向別處。使用日誌位置或邏輯時間戳記，就不必只依賴牆上時鐘；第 9 章會談時鐘的假設。
+<b>Setup:</b> A user posts a comment and the response carries <code1>LSN=105</code>.	<b>情境：</b>使用者張貼留言，回應帶有 <code1>LSN=105</code>。
+<b>Walk through it:</b> The next read uses a replica that has reached 105, waits for it to catch up, or routes to the leader.	<b>逐步說明：</b>下一次讀取使用已到達 105 的複本、等它跟上，或導向領導者。
+<b>What this tells you:</b> Checking progress is more precise than assuming a two-second pause is enough. The token ties the read to the accepted write.	<b>這說明了什麼：</b>檢查進度，比假設暫停兩秒就夠更精確。權杖把讀取和被接受的寫入連在一起。
+A few more complications	還有幾個複雜之處
+<b>Multiple devices:</b> a phone's progress token doesn't automatically reach a laptop. Share the relevant metadata if the guarantee covers the whole account rather than one session.	<b>多台裝置：</b>手機的進度權杖不會自動到達筆電。如果保證涵蓋的是整個帳號，而不是單一工作階段，就要共用相關的中繼資料。
+<b>Monotonic reads:</b> pinning a user to one replica can avoid switching to an older copy. If routing changes, check that the new replica hasn't fallen behind the user's observed progress.	<b>單調讀取：</b>把使用者固定在一個複本，可以避免切換到較舊的副本。如果路由改變，要檢查新的複本沒有落後於使用者已觀察到的進度。
+<b>Consistent prefix:</b> independent shards don't automatically enforce dependencies across their logs. Co-locate related writes or track the causal dependency explicitly.	<b>一致前綴讀取：</b>互相獨立的分片，不會自動在各自的日誌之間維持相依關係。請把相關的寫入放在一起，或明確追蹤因果相依。
+<b>Setup:</b> A user places an order in the mobile app and receives success, then checks that order's status in a laptop browser that has no write-progress token.	<b>情境：</b>使用者在手機應用程式下單並收到成功訊息，接著在沒有寫入進度權杖的筆電瀏覽器中查看那筆訂單。
+<b>Walk through it:</b> Routing the phone session to the leader covers only that device; if the browser reaches a lagging follower, it may not see the order. Covering the whole account requires sharing the progress token (LSN or version) across devices or routing the first read to the leader.	<b>逐步說明：</b>把手機的工作階段導向領導者，只涵蓋那台裝置；如果瀏覽器到達落後的追隨者，可能看不到訂單。要涵蓋整個帳號，就必須在裝置之間共用進度權杖（LSN 或版本），或把第一次讀取導向領導者。
+<b>What this tells you:</b> A session guarantee and an account-wide guarantee are different contracts. State the scope of the promise and carry the metadata as far as the promise reaches.	<b>這說明了什麼：</b>工作階段的保證和整個帳號的保證，是不同的契約。請說明承諾的範圍，並把中繼資料帶到承諾所及之處。
+The simpler path: buy a stronger guarantee	更簡單的路：買更強的保證
+If stale results are acceptable for a particular read, state that contract. If they're harmful, implement the required routing and progress checks or use a database offering the needed guarantee.	如果某次讀取可以接受過時的結果，就把這份契約寫清楚。如果會造成傷害，就實作所需的路由和進度檢查，或使用提供該保證的資料庫。
+<b>Linearizability</b> concerns how operations appear in real-time order. ACID transactions provide a different set of guarantees. A NewSQL system may offer both through particular protocols and settings. Don't infer either from the presence of replicas alone.	<b>線性一致性</b>關心的是操作如何依真實時間的順序呈現。ACID 交易提供的是另一組保證。NewSQL 系統可能透過特定的協定和設定兩者都提供。不要只因為有複本，就推論出任何一種。
+Read your own profile update	讀取自己剛更新的個人檔案
+Two reads, time goes backwards	讀兩次，時間倒流
+Multi-leader replication and write conflicts	多領導者複寫與寫入衝突
+A single leader requires writes to reach that leader. <b>Multi-leader replication</b>, also called active/active, lets several nodes accept writes and exchange changes.	單一領導者要求寫入到達那個領導者。<b>多領導者複寫</b>（也稱為 active/active）則讓好幾個節點接受寫入並交換變更。
+Asynchronous exchange allows local progress during a network outage, but it also allows conflicts. Coordinating writes synchronously across leaders changes that latency and availability trade-off. Start with the asynchronous case here.	非同步交換讓網路中斷時仍能在本地推進，但也允許衝突發生。在領導者之間同步協調寫入，則會改變延遲和可用性的取捨。這裡先從非同步的情況開始。
+<b>Setup:</b> Region A writes 120 to <code1>P7</code>, while region B independently writes 130.	<b>情境：</b>地區 A 把 120 寫入 <code1>P7</code>，地區 B 則獨立寫入 130。
+<b>Walk through it:</b> When communication resumes, both versions arrive. The system must detect and resolve the independent updates.	<b>逐步說明：</b>通訊恢復時，兩個版本都到達。系統必須偵測並解決這些互相獨立的更新。
+<b>What this tells you:</b> Local writes avoid waiting for the other region, but they add conflict-resolution work. Arrival order doesn't establish which value the application intended.	<b>這說明了什麼：</b>本地寫入不必等另一個地區，但增加了解決衝突的工作。到達的順序，並不能確定應用程式想要的是哪個值。
+4.1 Where does it make sense? Topologies	4.1 適合什麼場合？拓撲
+<b>Multiple regions:</b> a local leader can acknowledge without a cross-region round trip and continue through a link outage. Independent writes can violate global rules such as unique usernames or non-negative balances unless the design adds coordination or assigns ownership.	<b>多個地區：</b>本地的領導者可以不經跨地區來回就確認，連線中斷時也能繼續。除非設計加入協調或指定擁有權，否則互相獨立的寫入，可能違反使用者名稱唯一或餘額不得為負之類的全域規則。
+<b>Offline-first / local-first:</b> a device or browser tab accepts edits and synchronizes later. A <b>sync engine</b> manages the exchange, as in PouchDB/CouchDB, Automerge or Yjs.	<b>離線優先／本地優先（offline-first / local-first）：</b>裝置或瀏覽器分頁先接受編輯，之後再同步。由<b>同步引擎（sync engine）</b>管理交換，例如 PouchDB/CouchDB、Automerge 或 Yjs。
+<b>Topology:</b> <span1>Circular</span>, <span2>star</span> and <span3>all-to-all</span> describe the routes between leaders. A ring or central relay can become a failure bottleneck. Alternate routes improve connectivity but can deliver changes in different orders or more than once.	<b>拓撲：</b><span1>環狀（circular）</span>、<span2>星狀（star）</span>和<span3>全互連（all-to-all）</span>描述領導者之間的路線。環或中央的中繼可能成為故障的瓶頸。替代路線改善連通性，但變更可能以不同的順序到達，或到達不只一次。
+<b>Setup:</b> Leaders A, B and C exchange updates.	<b>情境：</b>領導者 A、B 和 C 交換更新。
+<b>Walk through it:</b> In an all-to-all topology, one update can reach a node through two routes. An event identifier can prevent duplicate application. A ring instead depends on its forwarding path remaining connected.	<b>逐步說明：</b>在全互連拓撲中，一個更新可以經由兩條路線到達某個節點。事件識別碼可以防止重複套用。環狀則依賴轉送路徑保持連通。
+<b>What this tells you:</b> Topology affects availability, order and duplicate handling. It describes more than the shape of the arrows.	<b>這說明了什麼：</b>拓撲會影響可用性、順序和重複的處理。它不只是箭頭的形狀。
+Ordering danger in all-to-all	全互連中的順序危險
+If leader 1 inserts a row and leader 3 updates it, Leader 2 can receive the update before the insert if they travel different routes. Receiving the effect before its cause isn't resolved by picking the larger wall-clock timestamp.	如果領導者 1 插入一列，領導者 3 更新它，而兩者走不同的路線，領導者 2 可能先收到更新，才收到插入。結果比原因先到，不能靠挑選較大的牆上時鐘時間戳記來解決。
+<b>Causal metadata</b>, such as a <b>version vector</b>, helps identify dependencies. Applying changes in the required order still needs protocol support; the metadata tells the system what it must respect.	<b>因果中繼資料</b>（例如<b>版本向量</b>）有助於辨識相依。要依所需的順序套用變更，仍然需要協定支援；中繼資料告訴系統它必須遵守什麼。
+4.2 Conflict resolution + diagram 4	4.2 衝突解決 + 圖 4
+Two leaders can independently change one wiki title from A to B and from A to C. Neither update saw the other. That's a <b>concurrent-write conflict</b>, whether the leaders are in separate regions or on offline devices. Decide what the application should retain before choosing how to merge it.	兩個領導者可能獨立更改同一個 wiki 標題，一個從 A 改成 B，另一個從 A 改成 C。兩次更新都沒看到對方。這就是<b>並行寫入衝突（concurrent-write conflict）</b>，不論領導者是在不同地區還是離線的裝置上。先決定應用程式應該保留什麼，再選擇如何合併。
+<b>Setup:</b> A cart is empty. Device A adds a book while device B independently adds a pen.	<b>情境：</b>購物車是空的。裝置 A 加入一本書，裝置 B 則獨立加入一枝筆。
+<b>Walk through it:</b> Selecting only one cart loses an addition. Set union retains both, but concurrent removal still needs defined semantics.	<b>逐步說明：</b>只選其中一個購物車，就會失去一次加入。集合聯集會保留兩者，但並行的移除仍需要明確定義的語意。
+<b>What this tells you:</b> Choose merge rules around the datatype and its operations. One last-writer-wins rule doesn't preserve every intended edit.	<b>這說明了什麼：</b>請依資料型別和它的操作選擇合併規則。單一條「最後寫入者獲勝」的規則，無法保留每個預期的編輯。
+Diagram 4 · Dataflow — detecting and resolving concurrent writes	圖 4 · 資料流：偵測並解決並行寫入
+Teacher narration of diagram 4	圖 4 的老師旁白
+In <span1>“Concurrent Writes”</span>, <span2>“Leader 1: A to B”</span> has <span3>“did not see the other”</span>, while <span4>“Leader 2: A to C”</span> has <span5>“written while offline”</span>. Neither edit was based on the other, so arrival time alone doesn't establish an intended overwrite.	在 <span1>“Concurrent Writes”</span> 中，<span2>“Leader 1: A to B”</span> 標示為 <span3>“did not see the other”</span>，<span4>“Leader 2: A to C”</span> 標示為 <span5>“written while offline”</span>。兩次編輯都不是根據對方而來，所以光看到達時間，無法確定是否有意覆寫。
+In <span1>“Causality”</span>, follow <span2>“write tagged with causal metadata”</span> to <span3>“happens-before”</span>, with <span4>“does one build on it?”</span> and <span5>“concurrent if neither”</span>. Below, <span6>“arrival order differs per replica”</span> reaches <span7>“Version Vector”</span>, with <span8>“counter per replica”</span> and <span9>“dotted in Riak 2.0”</span>. The <span10>“compare version vectors”</span> connection compares causal histories to distinguish an overwrite from independent versions.	在 <span1>“Causality”</span> 中，沿著 <span2>“write tagged with causal metadata”</span> 到 <span3>“happens-before”</span>，標示為 <span4>“does one build on it?”</span> 和 <span5>“concurrent if neither”</span>。下方的 <span6>“arrival order differs per replica”</span> 到達 <span7>“Version Vector”</span>，標示為 <span8>“counter per replica”</span> 和 <span9>“dotted in Riak 2.0”</span>。<span10>“compare version vectors”</span> 連線比較因果歷史，以區分覆寫和互相獨立的版本。
+At <span1>“Resolution”</span>, <span2>“conflict: discard one”</span> reaches <span3>“Last Write Wins”</span>, labelled <span4>“greatest timestamp”</span> and <span5>“one write is lost”</span>. The other route, <span6>“conflict: keep both”</span>, reaches <span7>“Siblings”</span>, with <span8>“all values kept”</span> and <span9>“CouchDB-style”</span>. One path selects a winner; the other retains alternatives for merging.	在 <span1>“Resolution”</span>，<span2>“conflict: discard one”</span> 到達 <span3>“Last Write Wins”</span>，標示為 <span4>“greatest timestamp”</span> 和 <span5>“one write is lost”</span>。另一條路線 <span6>“conflict: keep both”</span> 到達 <span7>“Siblings”</span>，標示為 <span8>“all values kept”</span> 和 <span9>“CouchDB-style”</span>。一條路徑選出贏家，另一條保留各個選項以供合併。
+At <span1>“Convergence”</span>, <span2>“one winner, one lost write”</span> reaches <span3>“Converged State”</span>, labelled <span4>“same state everywhere”</span>. Below, <span5>“merge the values”</span> reaches <span6>“CRDT / OT Merge”</span>, with <span7>“keeps every edit”</span>, then <span8>“converge without loss”</span> joins the common result. Those merge labels describe the intended behavior of a suitable algorithm. The application still needs defined insert, delete and constraint semantics.	在 <span1>“Convergence”</span>，<span2>“one winner, one lost write”</span> 到達標示為 <span4>“same state everywhere”</span> 的 <span3>“Converged State”</span>。下方的 <span5>“merge the values”</span> 到達標示為 <span7>“keeps every edit”</span> 的 <span6>“CRDT / OT Merge”</span>，再由 <span8>“converge without loss”</span> 匯入共同的結果。這些合併標籤描述的是合適演算法的預期行為；應用程式仍然需要明確定義插入、刪除和限制的語意。
+Convergence alone doesn't mean every user's intent survived. LWW deterministically chooses by its ordering rule and discards alternatives. Siblings retain information; CRDT or OT algorithms can merge supported kinds of edits.	趨於一致，並不代表每個使用者的意圖都保住了。LWW 依它的排序規則以確定的方式選擇，並丟棄其他選項。並存版本保留資訊；CRDT 或 OT 演算法則能合併所支援的編輯類型。
+Strategy	策略
+Conflict avoidance	避免衝突
+Assign a record to one writing leader, or separate ID allocation, such as odd/even counters	把一筆紀錄指派給一個負責寫入的領導者，或分開配置 ID，例如奇數／偶數計數器
+Ownership changes need coordination; offline work can bypass that coordination	擁有權變更需要協調；離線工作可能繞過這種協調
+Last Write Wins	最後寫入者獲勝（Last Write Wins）
+Select the greatest timestamp with a deterministic tie-break; discard other versions	選擇時間戳記最大的，搭配確定的同分規則；丟棄其他版本
+Can lose valid updates; wall-clock skew can select an older real-world write	可能遺失有效的更新；牆上時鐘的偏差可能選到現實中較早的寫入
+Manual (siblings)	手動（並存版本）
+Retain concurrent values for user or application merging	保留並行的值，由使用者或應用程式合併
+The API returns alternatives; merges need domain rules and can conflict too	API 會回傳多個選項；合併需要領域規則，也可能再次衝突
+Automatic (CRDT / OT)	自動（CRDT / OT）
+Use an algorithm with defined merge or transformation rules	使用具有明確合併或轉換規則的演算法
+Added design complexity; constraints such as “at most 5 items” may require extra coordination or allocation rules	設計更複雜；「最多 5 件」之類的限制，可能需要額外的協調或配額規則
+Famous example: Amazon's shopping cart	著名的例子：Amazon 的購物車
+Set union can combine two shopping carts, but consider a deletion. One device removes a book while another still holds it. Union adds the book back.	集合聯集可以合併兩個購物車，但想想刪除的情況。一台裝置移除了書，另一台仍有它。聯集會把書加回來。
+The merge needs a way to represent <b>deletions</b> and decide how they interact with concurrent additions. Keeping every item currently visible on either device isn't enough to preserve the intended operations.	合併需要有方法表示<b>刪除</b>，並決定它們和並行的加入如何互動。只保留任一裝置上目前看得到的每件商品，不足以保住預期的操作。
+A <b>CRDT</b>, or conflict-free replicated datatype, defines operations or merge rules that converge under stated assumptions. A text CRDT can give characters stable IDs and order concurrent insertions deterministically, rather than addressing only their changing numeric positions.	<b>CRDT</b>（conflict-free replicated datatype，無衝突複寫資料型別）定義了在所述假設下會趨於一致的操作或合併規則。文字 CRDT 可以給每個字元穩定的 ID，並以確定的方式為並行的插入排序，而不是只用會變動的數字位置來定位。
+<b>OT</b>, or operational transformation, adjusts operations against concurrent ones. Starting with “ice”, inserting “n” at index 0 shifts the original final position for “!” from 3 to 4. Without that adjustment you can get “nic!e”; with it, “nice!”.	<b>OT</b>（operational transformation，操作轉換）會依並行的操作調整自己的操作。從 “ice” 開始，在索引 0 插入 “n”，會讓 “!” 原本的最後位置從 3 移到 4。沒有這項調整會得到 “nic!e”，有的話就是 “nice!”。
+Text, list, counter and map designs need suitable rules. The chapter contrasts realtime editors such as Google Docs with CRDT sync engines such as Automerge and Yjs. A datatype's guarantees depend on its actual algorithm.	文字、清單、計數器和 map 的設計，都需要合適的規則。本章把 Google Docs 之類的即時編輯器，和 Automerge、Yjs 之類的 CRDT 同步引擎做對照。一種資料型別的保證，取決於它實際的演算法。
+Some conflicts are <b>business constraints</b>. Two independent room bookings can both see a free slot, then reserve it. Merging individual fields doesn't itself enforce one booking per room and time.	有些衝突是<b>商業限制</b>。兩筆互相獨立的會議室預約，可能都看到空檔，然後都訂下來。逐一合併欄位，本身並不能確保每個房間和時段只有一筆預約。
+4.3 Detecting concurrency: happens-before and version vectors	4.3 偵測並行：happens-before 與版本向量
+<b>Happens-before</b> asks whether one write depends on another. If B was made after observing A, B can be an intentional update to A. If neither observed the other, the writes are <b>concurrent</b>.	<b>先發生於</b>問的是：一次寫入是否依賴另一次。如果 B 是在觀察到 A 之後才寫的，B 可以是對 A 有意的更新。如果兩者都沒觀察到對方，這兩次寫入就是<b>並行</b>的。
+Concurrent doesn't mean simultaneous on a physical clock. It means no causal order is established between them. Wall-clock timestamps alone don't reliably describe that dependency; Chapter 9 explains why.	並行的意思不是在實體時鐘上同時發生，而是兩者之間沒有確立的因果順序。光靠牆上時鐘的時間戳記，無法可靠地描述這種相依；第 9 章會說明原因。
+<b>Setup:</b> Two versions carry <code1>{A:2,B:1}</code> and <code2>{A:1,B:2}</code>.	<b>情境：</b>兩個版本分別帶有 <code1>{A:2,B:1}</code> 和 <code2>{A:1,B:2}</code>。
+<b>Walk through it:</b> Neither covers the other's counters component by component, so the versions are concurrent. A merge can produce a history represented by <code1>{A:2,B:2}</code>.	<b>逐步說明：</b>逐一比較分量，兩者都沒有涵蓋對方的計數，所以這兩個版本是並行的。合併後的歷史可以用 <code1>{A:2,B:2}</code> 表示。
+<b>What this tells you:</b> The comparison describes causal history. It doesn't ask which machine's wall clock is ahead.	<b>這說明了什麼：</b>這項比較描述的是因果歷史，並不是問哪台機器的牆上時鐘走得比較前面。
+A <b>version vector</b> records counters for the replicas participating in a key's history. A read returns the value and its causal context. A later write returns that context so the system knows which versions it has observed.	<b>版本向量</b>記錄參與某個鍵歷史的各複本的計數。讀取時回傳值和它的因果上下文。之後的寫入再帶回這份上下文，讓系統知道它觀察過哪些版本。
+Compare vectors component by component. If a new version covers an old one's counters and advances the history, it can supersede that old version. If neither vector covers the other, the versions are concurrent and may need to remain as <b>siblings</b>. A version dominated by an existing one is older, rather than a new overwrite. The direction of the comparison matters.	逐一比較向量的分量。如果新版本涵蓋舊版本的計數，並推進了歷史，就可以取代舊版本。如果兩個向量都沒有涵蓋對方，這兩個版本就是並行的，可能需要保留為<b>並存版本</b>。被既有版本支配的版本是較舊的，而不是新的覆寫。比較的方向很重要。
+Subtle points	細微之處
+<b>Metadata size:</b> replica counters take space, and changing membership complicates their management. Riak's <b>dotted version vectors</b> represent <span1>causal context</span> with additional event information.	<b>中繼資料的大小：</b>複本計數需要空間，成員變動也讓管理更複雜。Riak 的<b>帶點版本向量（dotted version vectors）</b>用額外的事件資訊表示<span1>因果上下文（causal context）</span>。
+<b>Returning context:</b> without the context from its prior read, a write doesn't demonstrate which stored versions it observed. The server may need to treat it as an independent update.	<b>帶回上下文：</b>如果沒有先前讀取的上下文，寫入就無法證明它觀察過哪些儲存的版本。伺服器可能必須把它當成獨立的更新。
+<b>Vector clocks:</b> the related event-ordering structure and per-key version vectors are often discussed using overlapping terminology. State what the counters represent and how the comparison identifies dominance or concurrency.	<b>向量時鐘（vector clock）：</b>這種相關的事件排序結構，和每個鍵的版本向量，討論時用語常常重疊。請說明計數代表什麼，以及比較時如何判斷支配或並行。
+Leaderless replication	無領導者複寫
+In <b>leaderless replication</b>, clients or a <b>coordinator</b> send writes to several replicas without one leader imposing a common log order. The chapter follows the Dynamo family, named after Amazon's 2007 paper, with examples such as Riak, Cassandra and ScyllaDB.	在<b>無領導者複寫</b>中，用戶端或<b>協調者</b>把寫入送到好幾個複本，沒有一個領導者來強制共同的日誌順序。本章談的是 Dynamo 家族，名稱來自 Amazon 2007 年的論文，例子包括 Riak、Cassandra 和 ScyllaDB。
+The original Dynamo design and the later DynamoDB service aren't the same system. DynamoDB writes through a coordinator, and that role alone doesn't make it a leader; each partition still has its own leader.	最初的 Dynamo 設計，和後來的 DynamoDB 服務並不是同一個系統。DynamoDB 透過協調者寫入，但光是這個角色並不讓它成為領導者；每個分區仍有自己的領導者。
+<b>Setup:</b> Key K is replicated on A, B and C. The client requires two write acknowledgments.	<b>情境：</b>鍵 K 複寫在 A、B 和 C 上。用戶端要求兩個寫入確認。
+<b>Walk through it:</b> With C unavailable, A and B can satisfy that policy. A later read compares returned versions according to the protocol.	<b>逐步說明：</b>C 無法使用時，A 和 B 就能滿足這項政策。之後的讀取依協定比較回傳的版本。
+<b>What this tells you:</b> Two acknowledgments meet the response count. They don't by themselves resolve conflicts or establish the newest version for every reader.	<b>這說明了什麼：</b>兩個確認滿足了回應數量。它們本身並不解決衝突，也不能為每個讀取者確定最新版本。
+5.1 Quorums and recovering lost writes + diagram 5	5.1 法定人數與找回遺漏的寫入 + 圖 5
+With three replicas, a write can be sent to all while the policy waits for two acknowledgments. If the third is unavailable, the write can still succeed under that policy.	有三個複本時，可以把寫入送給全部，政策則只等待兩個確認。如果第三個無法使用，依這項政策寫入仍可成功。
+When the missing replica returns, its copy is behind. Read several replicas and compare their <b>versions or timestamps</b> according to the protocol. Two replies don't by themselves decide which version is causally newer or resolve a concurrent update.	缺席的複本回來時，它的副本是落後的。讀取好幾個複本，並依協定比較它們的<b>版本或時間戳記</b>。兩個回覆本身，並不能決定哪個版本在因果上較新，也不能解決並行的更新。
+<b>Setup:</b> A and B hold <code1>v2</code>; C still holds <code2>v1</code>.	<b>情境：</b>A 和 B 有 <code1>v2</code>，C 仍是 <code2>v1</code>。
+<b>Walk through it:</b> Reading only C returns the old value. Reading A and C exposes both versions, which the protocol must reconcile.	<b>逐步說明：</b>只讀 C 會回傳舊值。讀 A 和 C 則會看到兩個版本，協定必須加以調和。
+<b>What this tells you:</b> More read responses add work and can expose newer data. Quorum arithmetic doesn't fix clock skew or resolve independent concurrent writes.	<b>這說明了什麼：</b>更多的讀取回應會增加工作，也可能看到較新的資料。法定人數的算術，並不能修正時鐘偏差，也不能解決互相獨立的並行寫入。
+Diagram 5 · Architecture — quorum, read repair and hinted handoff	圖 5 · 架構圖：法定人數、讀取修復與提示移交
+Teacher narration of diagram 5	圖 5 的老師旁白
+On the left, <span1>“Client”</span> has <span2>“reads and writes in parallel”</span>. The frame on the right states <span3>“n = 3 replicas · w = 2 · r = 2 · w + r &gt; n”</span>. Inside, <span4>“Replica 1”</span> and <span5>“Replica 2”</span> are labelled <span6>“up to date”</span> and <span7>“version 7”</span>. <span8>“Replica 3”</span> has <span9>“was unavailable”</span> and <span10>“missed the write”</span>.	左邊的 <span1>“Client”</span> 標示為 <span2>“reads and writes in parallel”</span>。右邊的外框寫著 <span3>“n = 3 replicas · w = 2 · r = 2 · w + r &gt; n”</span>。裡面的 <span4>“Replica 1”</span> 和 <span5>“Replica 2”</span> 標示為 <span6>“up to date”</span> 和 <span7>“version 7”</span>。<span8>“Replica 3”</span> 標示為 <span9>“was unavailable”</span> 和 <span10>“missed the write”</span>。
+Follow <span1>“write to all replicas”</span>, then <span2>“read from r replicas”</span>. The <span3>“read repair: newest value pushed back”</span> route repairs a copy found to be stale during a read. Repair uses the protocol's version-resolution rule rather than simply choosing whichever response arrived last.	沿著 <span1>“write to all replicas”</span>，再沿著 <span2>“read from r replicas”</span> 走。<span3>“read repair: newest value pushed back”</span> 路線會修復讀取時發現過時的副本。修復使用的是協定的版本解決規則，而不是單純選擇最後到達的回應。
+The other dashed arrows are <span1>“hinted handoff: replay missed writes”</span> and <span2>“anti-entropy: background diff and copy”</span>. One delivers changes retained for a temporarily unavailable node; the other finds differences in the background.	其他的虛線箭頭是 <span1>“hinted handoff: replay missed writes”</span> 和 <span2>“anti-entropy: background diff and copy”</span>。前者投遞為暫時無法使用的節點保留的變更，後者在背景找出差異。
+Read/write quorum overlap and later repair do different jobs. The overlap makes a completed write reachable under the stated fixed-set assumptions. Repair brings lagging copies back into agreement. Neither substitutes for conflict handling or a full linearizable read/write protocol.	讀寫法定人數的重疊，和之後的修復，做的是不同的工作。在所述的固定集合假設下，重疊讓完成的寫入找得到。修復則讓落後的副本重新一致。兩者都不能取代衝突處理，或完整的可線性化讀寫協定。
+Concept sketch · Timeline — storage migration under growth (Discord industry case)	概念草圖 · 時間軸：成長下的儲存遷移（Discord 業界案例）
+At <span1>2017 baseline</span>, Discord reports 12 nodes storing billions of messages, keyed by <span2>channel + time bucket</span>, with three copies and <span3>quorum</span> reads and writes.	在 <span1>2017 baseline</span>，Discord 回報以 12 個節點儲存數十億則訊息，以 <span2>channel + time bucket</span> 為鍵，保留三份副本，並使用 <span3>quorum</span> 讀寫。
+The <span1>strain</span> stage reaches early 2022: 177 nodes and trillions of messages. A <span2>hot-partition</span> can overload the serving path; <span3>compaction</span> falls behind and <span4>GC</span> pauses add delay. Reads combine work across <span5>memtables</span> and <span6>SSTs</span>. The workload's concentration matters alongside the total size.	<span1>strain</span> 階段到了 2022 年初：177 個節點和數兆則訊息。<span2>hot-partition</span> 可能讓服務路徑過載；<span3>compaction</span> 落後，<span4>GC</span> 暫停則增加延遲。讀取要合併 <span5>memtables</span> 和 <span6>SSTs</span> 的工作。除了總量，工作負載的集中程度也很重要。
+At <span1>decide + shield</span>, the new store sits behind <span2>Rust</span> data services. <span3>coalescing</span> combines concurrent requests for the same hot row into one database read. Routing uses channel IDs, with business logic kept outside that data-service layer.	在 <span1>decide + shield</span>，新的儲存庫位於 <span2>Rust</span> 資料服務後面。<span3>coalescing</span> 把對同一個熱門列的並行請求，合併成一次資料庫讀取。路由使用頻道 ID，商業邏輯則放在那一層資料服務之外。
+During <span1>migration run</span>, the initial <span2>Spark</span> estimate was about three months. The reported <span3>Rust</span> mover finished in about nine days, reaching up to 3.2M messages/sec. Remaining <span4>tombstone</span> ranges were compacted afterward. At <span5>verify + cutover</span>, shadow reads compared stores before the May 2022 cutover.	在 <span1>migration run</span> 期間，最初以 <span2>Spark</span> 估計約需三個月。據回報，<span3>Rust</span> 搬移程式約九天就完成，最高達每秒 320 萬則訊息。剩餘的 <span4>tombstone</span> 範圍之後才壓實。在 <span5>verify + cutover</span>，2022 年 5 月切換之前，先用影子讀取比較兩個儲存庫。
+At <span1>steady state</span>, the report describes 72 nodes handling the late-2022 surge and fetch p99 falling from 40–125 ms to 15 ms. RF=3 and quorum belong to that reported setup. The page was published in 2023; these are the authors' counts and results, not measurements made here.	在 <span1>steady state</span>，報告描述 72 個節點應付了 2022 年底的暴增，取回的 p99 從 40–125 ms 降到 15 ms。RF=3 和 quorum 屬於報告中的設定。該頁面於 2023 年發布；這些是作者的計數和結果，不是在這裡測量的。
+Source: <a1>How Discord Stores Trillions of Messages</a> (published 2023-03-06). All counts, rates and latencies are reported by the authors.	來源：<a1>How Discord Stores Trillions of Messages</a>（2023-03-06 發布）。所有計數、速率和延遲都由作者回報。
+Quorum math	法定人數的算術
+Keep <code>n</code> copies, require <code>w</code> write acknowledgments and query <code>r</code> nodes on reads. For a fixed replica set, <code>w + r &gt; n</code> ensures the read and completed-write sets overlap.	保留 <code>n</code> 份副本，要求 <code>w</code> 個寫入確認，讀取時查詢 <code>r</code> 個節點。對固定的複本集合，<code>w + r &gt; n</code> 可確保讀取集合和已完成寫入的集合有重疊。
+A common choice is an odd n, such as 3 or 5, with <code>w = r = ⌈(n+1)/2⌉</code>. Majority settings are one way to get overlap, rather than the definition of every quorum.	常見的選擇是奇數的 n，例如 3 或 5，搭配 <code>w = r = ⌈(n+1)/2⌉</code>。過半數設定是取得重疊的一種方式，並不是所有法定人數的定義。
+<code>w = n, r = 1</code> favors low read fan-out, but requiring every replica for writes makes an unavailable replica block write success.	<code>w = n, r = 1</code> 有利於較低的讀取扇出，但寫入要求每個複本，會讓一個無法使用的複本擋住寫入成功。
+If too few required responses arrive, the request fails or times out. Partial writes may still remain, so an error doesn't imply that no replica changed.	如果收到的必要回應太少，請求就會失敗或逾時。部分寫入可能仍然留著，所以錯誤並不代表沒有任何複本改變。
+<b>Setup:</b> Use <code1>n=3,w=2,r=2</code>. The write was acknowledged by <code2>{A,B}</code>.	<b>情境：</b>使用 <code1>n=3,w=2,r=2</code>。寫入由 <code2>{A,B}</code> 確認。
+<b>Walk through it:</b> Any two-replica read from the same three-member set includes A or B.	<b>逐步說明：</b>從同樣三個成員中讀取任意兩個複本，都會包含 A 或 B。
+<b>What this tells you:</b> The inequality <code1>w+r&gt;n</code> establishes overlap. Linearizability also requires the appropriate version handling and read/write protocol.	<b>這說明了什麼：</b>不等式 <code1>w+r&gt;n</code> 確立了重疊。線性一致性還需要適當的版本處理和讀寫協定。
+Three repair mechanisms	三種修復機制
+<b>Read repair:</b> compare versions during a read and repair the stale copies encountered. Frequently read keys benefit most.	<b>讀取修復：</b>讀取時比較版本，並修復遇到的過時副本。經常讀取的鍵受益最多。
+<b>Hinted handoff:</b> another node temporarily retains changes for an unavailable replica and delivers them later.	<b>提示移交：</b>由另一個節點暫時保留給無法使用的複本的變更，之後再投遞。
+<b>Anti-entropy:</b> background comparison and synchronization repairs differences, including data that nobody has recently read. It isn't a single ordered leader log.	<b>反熵：</b>在背景比較並同步，修復差異，包括最近沒人讀取的資料。它不是一份有順序的領導者日誌。
+<b>Setup:</b> C was unavailable for a write, and A retained a hint for it.	<b>情境：</b>某次寫入時 C 無法使用，A 為它保留了一份提示。
+<b>Walk through it:</b> Hinted handoff delivers the change later. Read repair fixes differences encountered during reads. Background anti-entropy also checks data that is rarely read.	<b>逐步說明：</b>提示移交之後會投遞這個變更。讀取修復會修正讀取時遇到的差異。背景的反熵則連很少讀取的資料也會檢查。
+<b>What this tells you:</b> The mechanisms cover different gaps. With read repair alone, a rarely accessed key can remain stale for a long time.	<b>這說明了什麼：</b>這些機制補的是不同的缺口。如果只有讀取修復，很少存取的鍵可能長時間保持過時。
+5.2 Quorum limits and performance comparison	5.2 法定人數的極限與效能比較
+Even with w + r &gt; n there is no absolute guarantee	即使 w + r &gt; n，也沒有絕對的保證
+Rebuilding a failed replica from an older copy can reduce the number of surviving copies with a newer version.	用較舊的副本重建故障的複本，可能減少擁有較新版本的存活副本數量。
+During rebalancing, membership changes need coordination. Reads and writes using different replica sets may lose the expected overlap; Chapter 7 examines placement.	重新平衡期間，成員變更需要協調。讀取和寫入如果使用不同的複本集合，可能失去預期的重疊；第 7 章會探討放置方式。
+A read overlapping a write can observe a value that isn't returned by a later read under a weaker protocol.	在較弱的協定下，與寫入重疊的讀取可能看到某個值，之後的讀取卻沒有回傳它。
+A failed write may have changed some replicas. The system doesn't necessarily roll those changes back, and a later read can expose them.	失敗的寫入可能已經改變了某些複本。系統不一定會復原那些變更，之後的讀取可能會看到它們。
+Timestamp-based resolution, such as Cassandra's, can discard a valid write when clocks are skewed.	以時間戳記為基礎的解決方式（例如 Cassandra 的），在時鐘有偏差時可能丟棄有效的寫入。
+The overlap inequality is one part of the protocol. Version ordering, concurrent operations, replica membership and repair determine what it actually guarantees. Changing w and r alone doesn't turn a Dynamo-style store into a linearizable register.	重疊的不等式只是協定的一部分。版本順序、並行操作、複本成員和修復，共同決定它實際保證什麼。只改變 w 和 r，並不會把 Dynamo 風格的儲存庫變成可線性化的暫存器。
+<b>Measure staleness:</b> leader/follower log positions expose replication progress. A leaderless system has no single log position, so hints, repair status and application-level probes may be needed. Make “eventually” observable.	<b>測量過時程度：</b>領導者／追隨者的日誌位置能顯示複寫進度。無領導者系統沒有單一的日誌位置，所以可能需要提示、修復狀態和應用程式層級的探測。讓「最終」變得可以觀察。
+<b>Slow nodes:</b> leader reads depend on that leader's capacity and authority. Leaderless reads can issue requests in parallel and use sufficient valid responses. <b>Request hedging</b> sends an extra request to reduce tail latency, at the cost of more work. It can help with <b>gray failure</b>, where a node is alive but slow.	<b>緩慢的節點：</b>從領導者讀取，取決於該領導者的容量和權力。無領導者的讀取可以平行送出請求，並使用足夠的有效回應。<b>請求對沖</b>會多送一個請求以降低尾端延遲，代價是更多工作。它有助於應付<b>灰色故障</b>，也就是節點活著但很慢的情況。
+<b>Availability trade-offs:</b> failure detection and repair add load. Larger response sets can wait for more slow nodes; the chapter illustrates 4-of-7 and 5-of-9. A partition may leave no required quorum. <b>Sloppy quorum</b> or a setting such as <span1>ANY</span> can accept work elsewhere, but the normal read set may not overlap those temporary holders.	<b>可用性的取捨：</b>故障偵測和修復會增加負載。較大的回應集合可能要等更多緩慢的節點；本章以 7 個中的 4 個和 9 個中的 5 個為例。網路分割可能讓所需的法定人數不存在。<b>寬鬆法定人數</b>或 <span1>ANY</span> 之類的設定可以在別處接受工作，但正常的讀取集合可能與那些暫時的保存者沒有重疊。
+<b>Multiple regions:</b> Cassandra/ScyllaDB use coordinators and configurable replication and consistency levels. A global quorum and a local quorum have different latency and reach. Riak's background cross-region replication resembles the multi-leader pattern.	<b>多個地區：</b>Cassandra/ScyllaDB 使用協調者，以及可設定的複寫和一致性層級。全域的法定人數和本地的法定人數，延遲和涵蓋範圍都不同。Riak 的背景跨地區複寫，則類似多領導者的模式。
+<b>Compare contracts:</b> a local multi-leader write can proceed without contacting a remote region, while remote reads may remain arbitrarily stale. Quorum-based requests trade the required response set against latency and availability. State the actual set and protocol.	<b>比較契約：</b>本地的多領導者寫入不必聯繫遠端地區就能進行，遠端的讀取則可能任意過時。以法定人數為基礎的請求，用所需的回應集合換取延遲和可用性。請說明實際的集合和協定。
+<b>Setup:</b> K's normal replicas are A, B and C. A and B are unavailable.	<b>情境：</b>K 的正常複本是 A、B 和 C。A 和 B 無法使用。
+<b>Walk through it:</b> A sloppy policy temporarily writes to D and E. A later read using B and C may not intersect that actual write set.	<b>逐步說明：</b>寬鬆的政策暫時寫入 D 和 E。之後使用 B 和 C 的讀取，可能和實際的寫入集合沒有交集。
+<b>What this tells you:</b> The same numeric quorum sizes don't imply the fixed-membership overlap when substitute nodes hold the write. Track the actual participants.	<b>這說明了什麼：</b>由替代節點保存寫入時，相同的法定人數數字，並不代表固定成員的重疊。請追蹤實際的參與者。
+Chapter map · all of replication at a glance	本章地圖 · 複寫一覽
+Teacher narration of the chapter map	本章地圖的老師旁白
+The hub <span1>Replication</span> connects six ideas: single-leader through “one writer”, multi-leader through “many writers”, leaderless through <code>w + r &gt; n</code>, lag through “no upper bound”, failover through “timeout-only detection”, and conflicts through “merge, don't drop”.	中心的 <span1>Replication</span> 連接六個概念：單一領導者經由 “one writer”、多領導者經由 “many writers”、無領導者經由 <code>w + r &gt; n</code>、落後經由 “no upper bound”、容錯移轉經由 “timeout-only detection”，以及衝突經由 “merge, don't drop”。
+Use each edge as a revision prompt. Give an example and explain its cost: who acknowledges, which read can be stale, what can fail and how the copies recover. Then try the interview questions.	把每條邊當成複習的提示。舉一個例子並說明成本：誰確認、哪種讀取可能過時、什麼可能故障，以及副本如何復原。然後試試面試問題。
+Do the write and read quorums overlap?	寫入和讀取的法定人數有重疊嗎？
+Copies of the same data on several machines	同一份資料在好幾台機器上的副本
+Coordinate updates, failures and recovery	協調更新、故障與復原
+Replica	複本
+Each node holding a copy of the database	保存一份資料庫副本的每個節點
+leader / follower	leader / follower
+Leader-based	以領導者為基礎
+One leader accepts all writes and ships logs to followers	由一個領導者接受所有寫入，並把日誌送給追隨者
+primary-backup, active/passive	primary-backup、active/passive
+One required follower in the illustrated policy	在圖示的政策中，有一個必要的追隨者
+Check receipt, persistence, apply and fallback rules	檢查收到、持久化、套用和退回的規則
+Replication Lag	複寫延遲
+Time gap applying a write between leader and follower	領導者和追隨者套用寫入的時間差
+Has no upper bound	沒有上限
+Eventual Consistency	最終一致性
+If writes stop, replicas eventually converge	如果停止寫入，複本終究會趨於一致
+No convergence deadline by itself	本身沒有給出一致的期限
+Read-your-writes	讀取自己的寫入
+A user always sees their own writes	使用者永遠看得到自己的寫入
+Read own data from the leader	自己的資料從領導者讀取
+Monotonic Reads	單調讀取
+After seeing newer data, never see older	看過較新的資料之後，絕不會看到較舊的
+Sticky: one user, one replica	黏著：一個使用者，一個複本
+Consistent Prefix	一致前綴讀取
+Causally ordered writes are seen in the same order	有因果順序的寫入，以同樣的順序看到
+Matters in sharding	在分片時很重要
+Failover	容錯移轉
+Promoting a follower to leader after the leader fails	領導者故障後，把追隨者提升為領導者
+Detect, elect, reconfigure	偵測、選舉、重新設定
+Split Brain	腦裂
+Two nodes both believing they lead	兩個節點都相信自己是領導者
+Reject stale write authority	拒絕過時的寫入權力
+Catch-up Recovery	追趕復原
+A returning follower fetching absence-era writes	回來的追隨者取回缺席期間的寫入
+The follower's local log	追隨者的本地日誌
+Statement-based Log	以陳述式為基礎的日誌
+Replicating by shipping the statements themselves	傳送陳述式本身來複寫
+Nondeterministic-function risk	不確定函式的風險
+WAL Shipping	傳送 WAL
+Replicating with the storage engine's physical log	用儲存引擎的實體日誌複寫
+Physical-format version constraints	受實體格式的版本限制
+Logical Replication	邏輯複寫
+Row-level log, decoupled from the storage engine	列層級的日誌，與儲存引擎脫鉤
+Basis of change data capture	變更資料擷取的基礎
+Several nodes accepting writes concurrently	好幾個節點並行接受寫入
+geo-distributed, offline-first	跨地理分布、離線優先
+Sync Engine	同步引擎
+A library syncing state between devices	在裝置之間同步狀態的函式庫
+local-first, offline-first	本地優先、離線優先
+Greatest timestamp wins; the other write silently dropped	時間戳記最大的獲勝；另一次寫入被悄悄丟掉
+Deterministic rule; can discard valid updates	規則是確定的；可能丟棄有效的更新
+Siblings	並存版本
+Concurrent values of one key, not yet merged	同一個鍵尚未合併的並行值
+The API turns a value into a set	API 把一個值變成一個集合
+CRDT	CRDT
+A datatype with guaranteed-convergent merging	保證合併後趨於一致的資料型別
+Merge rules for the supported datatype	所支援資料型別的合併規則
+Operational Transformation	操作轉換（OT）
+Adjust concurrent operations against each other	依彼此調整並行的操作
+Google Docs-style	Google Docs 風格
+Strong Eventual Consistency	強最終一致性
+Same delivered updates give equivalent replica states	收到相同更新的複本，狀態就等價
+Result of correct merging	正確合併的結果
+Every replica writes directly (Dynamo-style)	每個複本都直接接受寫入（Dynamo 風格）
+Riak, Cassandra, ScyllaDB	Riak、Cassandra、ScyllaDB
+Quorum (n, w, r)	法定人數（n, w, r）
+n copies, w write acks, r nodes for reads	n 份副本、w 個寫入確認、讀取 r 個節點
+The <code>w + r &gt; n</code> condition	條件是 <code>w + r &gt; n</code>
+Read Repair	讀取修復
+Pushing the fresh value to a stale replica during reads	讀取時把新的值推送到過時的複本
+For hot keys	適用於熱門的鍵
+Hinted Handoff	提示移交
+Holding an absent node's writes and delivering later	保存缺席節點的寫入，之後再投遞
+Recovering a lost node	讓失聯的節點恢復
+Anti-entropy	反熵
+A background process syncing differences	同步差異的背景程序
+Unordered	沒有順序
+Sloppy Quorum	寬鬆法定人數
+Using temporary holders outside the normal replica set	使用正常複本集合之外的暫時保存者
+Compare actual acknowledgment and read sets	比較實際的確認集合和讀取集合
+Request Hedging	請求對沖
+Extra parallel request to reduce tail latency	額外的平行請求，用來降低尾端延遲
+Trimming tail latency	削減尾端延遲
+Happens-before	先發生於
+B knows/depends on A	B 知道／依賴 A
+Concurrent = neither before the other	並行 = 兩者都不先於對方
+Version Vector	版本向量
+Per-replica counters per key; telling overwrite from conflict	每個鍵的各複本計數；分辨覆寫和衝突
+Dotted version vectors in Riak	Riak 的帶點版本向量
+1. What goals does replication serve, and how does it differ from backup?	1. 複寫的目標是什麼？它和備份有何不同？
+Replication improves availability when a machine or zone fails, adds another durable copy, lowers latency for nearby users, supports disconnected operation and spreads reads across copies. A backup preserves an earlier recoverable state, while live replication carries every accepted change, including an accidental deletion, to the copies. Recovering deleted records therefore needs retained snapshots and history, not more current replicas.	複寫在機器或可用區故障時提高可用性、多一份持久的副本、降低附近使用者的延遲、支援離線運作，並把讀取分散到各副本。備份則保留先前可復原的狀態；線上的複寫會把每個被接受的變更（包括誤刪）帶到各副本。因此，要復原已刪除的紀錄，需要的是保留的快照和歷史，而不是更多目前的複本。
+2. Compare the three replication algorithm families in one sentence each.	2. 各用一句話比較三個複寫演算法家族。
+Single-leader replication gives writes one ordering point and requires failover when that authority is lost. Multi-leader replication allows local writes in several regions or offline devices, at the cost of resolving conflicts and coordinating global rules. Leaderless replication sends requests to several replicas and relies on quorum, version and repair protocols instead of a single-leader promotion.	單一領導者複寫讓寫入有一個排序點，失去這個權力時需要容錯移轉。多領導者複寫允許在好幾個地區或離線裝置上本地寫入，代價是解決衝突和協調全域規則。無領導者複寫把請求送到好幾個複本，依靠法定人數、版本和修復協定，而不是提升單一領導者。
+3. How do synchronous and asynchronous replication behave differently? What is semisynchronous?	3. 同步和非同步複寫的行為有何不同？什麼是半同步？
+Synchronous success waits for the required replica acknowledgments; asynchronous success doesn't wait for follower receipt, so failover can lose an acknowledged write. This chapter's semisynchronous model waits for one follower while others receive asynchronously, and a product's exact fallback rules may differ. In every mode, state whether acknowledgment means receipt, stable storage or query-visible application.	同步的成功要等待所需的複本確認；非同步的成功不等追隨者收到，所以容錯移轉可能失去已確認的寫入。本章的半同步模型等待一個追隨者，其他則非同步接收；產品確切的退回規則可能不同。不論哪種模式，都要說明確認代表收到、寫入穩定儲存，還是已套用而可供查詢。
+4. Why can't all followers be synchronous?	4. 為什麼不能讓所有追隨者都同步？
+Requiring every follower's acknowledgment puts each one on the write-success path, so a single slow or unavailable node blocks writes and more replicas add more dependencies. Waiting for one follower or a majority, such as 3 of 5, trades a different failure set against durability and availability. “Synchronous” therefore needs a stated acknowledgment set and a definition of durable storage.	要求每個追隨者確認，就把每一個都放進寫入成功的路徑，所以一個緩慢或無法使用的節點就會擋住寫入，複本越多，相依也越多。等待一個追隨者或過半數（例如 5 個中的 3 個），是用不同的故障集合來換取持久性和可用性。因此，“同步” 需要說明是哪組確認，以及持久儲存的定義。
+5. What are the steps of setting up a new follower, and why isn't a plain copy enough?	5. 建立新的追隨者有哪些步驟？為什麼單純複製不夠？
+Take a consistent snapshot, record its exact log boundary, copy it to the new follower and apply every later change. PostgreSQL's LSN or MySQL's GTID/log coordinates identify that boundary, and the required log must stay available until catch-up finishes. A plain copy of changing files can mix states, miss changes or apply them twice.	取得一致的快照、記錄它確切的日誌邊界、複製到新的追隨者，再套用之後的每個變更。PostgreSQL 的 LSN 或 MySQL 的 GTID／日誌座標可以標出這個邊界，而所需的日誌必須保留到追上為止。單純複製變動中的檔案，可能混合不同狀態、漏掉變更，或套用兩次。
+6. What are failover's steps, and what can go wrong?	6. 容錯移轉有哪些步驟？可能出什麼錯？
+Failover detects a suspected failure, selects an eligible successor and reconfigures clients and replicas. Timeouts establish suspicion rather than death, so the selection protocol must protect the accepted history. The risks include losing unreplicated writes, split brain, a stale leader returning and slow recovery from timeout choices; downstream identifiers and external systems need checking too.	容錯移轉會偵測疑似的故障、選擇合格的繼任者，並重新設定用戶端和複本。逾時確立的是懷疑，而不是死亡，所以選擇的協定必須保護被接受的歷史。風險包括失去未複寫的寫入、腦裂、過時領導者回歸，以及逾時選擇造成的緩慢復原；下游的識別碼和外部系統也需要檢查。
+7. What is split brain, and how does fencing help?	7. 什麼是腦裂？圍欄如何幫忙？
+Split brain means competing leaders produce incompatible histories. Fencing makes outdated authority ineffective at the resource accepting writes, for example by rejecting an old epoch token. Announcing a new leader isn't enough: a paused process can resume after a timeout, so the destination must enforce the authority rule.	腦裂是指互相競爭的領導者產生不相容的歷史。圍欄讓過時的權力在接受寫入的資源上失去作用，例如拒絕舊的 epoch 權杖。只宣布新領導者並不夠：暫停的程序可能在逾時之後恢復，所以必須由目的地強制執行權力規則。
+8. Three ways to implement the replication log, and each one's weakness?	8. 實作複寫日誌的三種方式是什麼？各有什麼弱點？
+Statement-based replication sends statements for followers to re-execute, so nondeterminism and execution context can change the result. WAL shipping sends the storage engine's physical records and depends on its format and supported versions. Logical replication sends row-level changes more independently of physical layout and can feed CDC, though schema and value rules still need checking.	以陳述式為基礎的複寫，把陳述式送給追隨者重新執行，所以不確定性和執行環境可能改變結果。傳送 WAL 會送出儲存引擎的實體紀錄，取決於它的格式和支援的版本。邏輯複寫送出列層級的變更，較不依賴實體配置，還能供給 CDC，但綱要和值的規則仍要檢查。
+9. What does eventual consistency say exactly — and not say?	9. 最終一致性究竟說了什麼？沒說什麼？
+Eventual consistency promises convergence once writes stop and updates can be delivered and processed. It sets no maximum delay, and while replicas differ a read may be stale or expose dependent data out of order. This happens with asynchronous followers of relational databases as well as NoSQL systems, so decide whether a read needs a stronger guarantee.	最終一致性承諾：一旦停止寫入，而且更新能夠投遞和處理，就會趨於一致。它沒有設定最長延遲；複本不同時，讀取可能過時，或以錯亂的順序露出相依的資料。關聯式資料庫的非同步追隨者和 NoSQL 系統都會發生，所以請決定讀取是否需要更強的保證。
+10. Implement read-your-writes three practical ways.	10. 用三種實際的方式實作「讀取自己的寫入」。
+Read from a replica known to include the user's write, with the leader as one routing option. A short leader-routing window can reduce stale reads, but a fixed wait doesn't prove freshness under unbounded lag. A progress token such as an LSN or version ties the read to the accepted write, and account-wide promises must share that metadata across devices.	從已知包含該使用者寫入的複本讀取，領導者是其中一個路由選項。短暫導向領導者的時間窗可以減少過時讀取，但落後沒有上限時，固定的等待不能證明新鮮度。LSN 或版本之類的進度權杖，把讀取和被接受的寫入連在一起；如果承諾涵蓋整個帳號，就必須在裝置之間共用這份中繼資料。
+11. What are monotonic reads, and the simplest fix?	11. 什麼是單調讀取？最簡單的解法是什麼？
+Monotonic reads keep a session from moving behind a version it has already observed, though they don't promise every read sees the latest global update. Sticky routing by user ID helps, but a replacement replica after failure or rerouting must meet the session's minimum observed progress. Routing alone therefore needs a recovery rule.	單調讀取讓工作階段不會退到已觀察過的版本之前，但並不承諾每次讀取都看到最新的全域更新。依使用者 ID 做黏著路由有幫助，但故障或改變路由後的替代複本，必須達到該工作階段已觀察到的最低進度。因此，光有路由還需要一條復原規則。
+12. What are consistent prefix reads, and why are they painful in sharded databases?	12. 什麼是一致前綴讀取？為什麼在分片資料庫中很棘手？
+Consistent-prefix reads preserve the relevant write order: a reader shouldn't see a reply without the question it depends on. Independent shard logs don't automatically preserve that relationship across shards. Keep related writes on one ordered path or track their causal dependencies; a local order per shard isn't a global causal guarantee.	一致前綴讀取會維持相關寫入的順序：讀取者不應該看到回覆，卻沒看到它依賴的問題。互相獨立的分片日誌，不會自動跨分片維持這種關係。請把相關的寫入放在同一條有順序的路徑上，或追蹤它們的因果相依；每個分片的本地順序，並不是全域的因果保證。
+13. When is multi-leader truly worth it?	13. 多領導者什麼時候真的值得？
+Multi-leader is worth it when local writes across regions or offline editing are genuine requirements and each location must keep working through a link outage. The costs are conflict resolution and coordination for global rules such as unique usernames or non-negative balances. Within one region, compare those costs with a simpler write path; more writers don't remove the need to define ownership and merge semantics.	當跨地區的本地寫入或離線編輯是真正的需求，而且每個地點在連線中斷時都必須繼續工作，多領導者就值得。代價是解決衝突，以及協調使用者名稱唯一或餘額不得為負之類的全域規則。在單一地區內，請把這些成本和較簡單的寫入路徑相比；增加寫入者，並不會免除定義擁有權和合併語意的需要。
+14. Multi-leader replication topologies and each one's problem?	14. 多領導者複寫有哪些拓撲？各有什麼問題？
+In circular or star topologies, changes relay through other nodes, so a failed relay can interrupt a route. All-to-all provides alternatives, but delivery order can differ and an update can arrive before its insert. Event or node identities prevent loops and duplicate application, while causal metadata such as version vectors tells the protocol which dependencies to respect.	在環狀或星狀拓撲中，變更經由其他節點轉送，所以中繼故障可能中斷一條路線。全互連提供替代路線，但投遞順序可能不同，更新可能比它的插入先到。事件或節點的識別可以防止迴圈和重複套用，版本向量之類的因果中繼資料則告訴協定要遵守哪些相依。
+15. Why is LWW misleading, and what clock danger does it carry?	15. LWW 為什麼會誤導人？它有什麼時鐘上的危險？
+LWW picks the greatest timestamp with a tie-break rule, giving a deterministic winner rather than proof of the last real-world or intended update. Clock skew can make a genuinely later change lose, so the winner can be effectively arbitrary. Use LWW only when the application accepts that rule and the discarded alternatives.	LWW 依時間戳記最大和同分規則選擇，得到的是確定的贏家，而不是「現實中最後一次」或「有意的更新」的證明。時鐘偏差可能讓真正較晚的變更落敗，所以贏家實際上可能是任意的。只有當應用程式接受這條規則和被丟棄的選項時，才使用 LWW。
+16. What are siblings, and what traps does manual merging hold?	16. 什麼是並存版本？手動合併有哪些陷阱？
+Siblings are concurrent versions retained until the application resolves them, so a read may return several values. Resolution needs domain rules: set union can restore a removed item, and two independent resolutions can conflict again. Keeping the information is useful, but deciding what it means is still necessary.	並存版本是在應用程式解決之前保留的並行版本，所以一次讀取可能回傳好幾個值。解決需要領域規則：集合聯集可能讓已移除的商品復活，兩次互相獨立的解決也可能再次衝突。保留資訊很有用，但仍然必須決定它代表什麼。
+17. How do CRDT and OT merge two concurrent edits of “ice” into “nice” and “ice!”?	17. CRDT 和 OT 如何把對 “ice” 的兩次並行編輯，“nice” 和 “ice!”，合併起來？
+Starting with “ice”, one edit inserts “n” at index 0 and another inserts “!” at the original index 3; OT shifts the second position to 4, producing “nice!” rather than “nic!e”. A text CRDT can give characters stable IDs and a deterministic order for concurrent insertions. Both converge through different routes, and neither is a generic instruction to union or concatenate arbitrary strings.	從 “ice” 開始，一次編輯在索引 0 插入 “n”，另一次在原本的索引 3 插入 “!”；OT 把第二個位置移到 4，得到 “nice!” 而不是 “nic!e”。文字 CRDT 可以給字元穩定的 ID，並為並行的插入定出確定的順序。兩者以不同的方式趨於一致，但都不是把任意字串取聯集或串接起來的通用指令。
+18. What is a quorum, and what does <code>w + r &gt; n</code> buy?	18. 什麼是法定人數？<code>w + r &gt; n</code> 帶來什麼？
+With n fixed replicas, w write acknowledgments and r read responses, w + r > n forces the sets to overlap. Under those assumptions a completed write is seen by at least one queried replica, and majorities with ⌊(n−1)/2⌋ tolerance are a common choice. With w + r ≤ n a read can miss every holder of the write, and overlap alone doesn't establish linearizability: version handling, membership and the read/write protocol matter too.	有 n 個固定複本、w 個寫入確認和 r 個讀取回應時，w + r > n 迫使兩個集合重疊。在這些假設下，至少有一個被查詢的複本看過已完成的寫入；常見的選擇是過半數，可容忍 ⌊(n−1)/2⌋ 個故障。當 w + r ≤ n 時，讀取可能錯過每個保存該寫入的複本。光有重疊並不能確立線性一致性：版本處理、成員和讀寫協定也很重要。
+19. What do read repair, hinted handoff and anti-entropy each do?	19. 讀取修復、提示移交和反熵各做什麼？
+Read repair fixes stale copies encountered during a read. Hinted handoff later delivers changes retained for an unavailable replica. Anti-entropy compares and synchronizes replicas in the background, including rarely read keys, so read repair alone can leave an unread key stale for a long time.	讀取修復會修正讀取時遇到的過時副本。提示移交會在之後投遞為無法使用的複本保留的變更。反熵則在背景比較並同步複本，包括很少讀取的鍵；所以如果只有讀取修復，沒人讀的鍵可能長時間保持過時。
+20. What is a version vector, and how does it differ from a vector clock?	20. 什麼是版本向量？它和向量時鐘有何不同？
+A version vector tracks per-replica counters for a key's history and returns its causal context with the value so a later write can show which versions it observed. If one vector covers another component by component, it represents at least that history; if neither covers the other, the versions are concurrent. Riak uses dotted version vectors, and vector clocks are a related event-ordering concept; explain what the counters mean before comparing them.	版本向量追蹤某個鍵歷史中各複本的計數，並把因果上下文連同值一起回傳，讓之後的寫入能說明它觀察過哪些版本。如果一個向量在每個分量上都涵蓋另一個，它至少代表了那份歷史；如果都沒有涵蓋對方，兩個版本就是並行的。Riak 使用帶點版本向量；向量時鐘則是相關的事件排序概念。比較之前，先說明計數代表什麼。
+Common interview mistakes	常見面試錯誤
+Describing replication as a one-time copy and missing continuing changes and concurrency.	把複寫描述成一次性的複製，遺漏了持續的變更和並行。
+Treating live replicas as backups for accidental deletion.	把線上複本當成誤刪時的備份。
+Assuming eventual consistency gives a deadline of a few seconds.	假設最終一致性有幾秒鐘的期限。
+Claiming read scaling requires every follower to be asynchronous. Explain the actual acknowledgment and freshness policies.	宣稱擴展讀取就必須讓每個追隨者都是非同步。請說明實際的確認和新鮮度政策。
+Explaining promotion without missing writes, split brain, fencing and timeout behavior.	說明提升時，沒提到遺失的寫入、腦裂、圍欄和逾時的行為。
+Calling an LWW winner the last real-world update. State its timestamp rule and what information is discarded.	把 LWW 的贏家稱為現實中最後的更新。請說明它的時間戳記規則，以及丟棄了哪些資訊。
+Assuming alternate replication routes preserve message order or prevent duplicates.	假設替代的複寫路線會維持訊息順序或防止重複。
+Defining concurrency as the same clock time rather than lack of a causal order.	把並行定義為時鐘時間相同，而不是缺少因果順序。
+Equating every quorum with a majority. Explain fixed-set read/write overlap, w + r &gt; n.	把所有法定人數都等同於過半數。請說明固定集合的讀寫重疊，w + r &gt; n。
+Assuming that overlap alone handles rebalancing, partial writes and reads racing writes.	假設光有重疊就能應付重新平衡、部分寫入，以及和寫入競爭的讀取。
+Expecting a CRDT to enforce every business constraint, such as at most 5 items, without an appropriate protocol.	期待 CRDT 在沒有適當協定時，強制執行每個商業限制，例如最多 5 件。
+Merging carts with set union while discarding deletion information.	用集合聯集合併購物車，卻丟棄了刪除資訊。
+Reversing vector dominance, or omitting causal context from the next write.	把向量支配的方向弄反，或在下一次寫入時漏掉因果上下文。
+Choosing multi-leader without accounting for conflict resolution and global constraints.	選擇多領導者，卻沒考慮衝突解決和全域限制。
+6.4 Five-minute checklist before the interview	6.4 面試前五分鐘檢查清單
+Compare the three replication families, with one benefit and one cost for each.	比較三個複寫家族，各說出一個好處和一個代價。
+Explain sync, semisync and async, including exactly what an acknowledgment promises.	說明同步、半同步和非同步，包括確認究竟承諾了什麼。
+Trace failover through detection, selection and reconfiguration; include write loss, split brain and fencing.	追蹤容錯移轉的偵測、選擇和重新設定；包括寫入遺失、腦裂和圍欄。
+Match each lag anomaly to its read guarantee and one implementation approach.	把每種落後異常對應到它的讀取保證，以及一種實作方式。
+Compare avoidance, LWW, siblings and automatic merging, including the cart-deletion problem.	比較避免、LWW、並存版本和自動合併，包括購物車刪除的問題。
+Define happens-before and concurrency, then compare version vectors in the correct direction.	定義先發生於和並行，再以正確的方向比較版本向量。
+Explain n, w, r, fixed-set overlap and the three repair paths: read repair, hinted handoff and anti-entropy.	說明 n、w、r、固定集合的重疊，以及三條修復路徑：讀取修復、提示移交和反熵。
+Explain sloppy quorum, request hedging and gray failure, including the availability and work costs.	說明寬鬆法定人數、請求對沖和灰色故障，包括可用性和工作量的成本。
+Exercise 1 — trap the lag	練習 1：抓住落後
+Here&#x27;s the thing — replica lag and consistency hit the user experience directly. Replica setup itself belongs in the lab, where you&#x27;ll feel the pain hands-on.	重點是：複本的落後和一致性，會直接衝擊使用者體驗。建立複本本身則屬於實驗，在那裡你會親手感受到痛苦。
+Picture this, friend — a user edits their profile but a read replica still serves the old value. With a short history, show how read-your-writes, monotonic reads, and causal consistency break. Compare routing to the primary, session stickiness, and version/LSN barriers, and define a fallback for unbounded lag.	想像一下：使用者修改了個人檔案，但讀取用的複本仍提供舊值。請用一段簡短的歷史，說明「讀取自己的寫入」、單調讀取和因果一致性如何被破壞。比較導向主節點、工作階段黏著，以及版本／LSN 屏障，並為沒有上限的落後定義備案。
+You never treat a fixed sleep as a consistency guarantee	絕不把固定的 sleep 當成一致性保證
+You track two replicas by version	依版本追蹤兩個複本
+You price freshness in latency and availability	以延遲和可用性說明新鮮度的代價
+If the primary crashes right after ACK, how much does read-your-writes depend on replication durability?	如果主節點在 ACK 之後立刻當機，「讀取自己的寫入」有多依賴複寫的持久性？
+Write a small script against an async single-leader database (say PostgreSQL with one read replica): write, then immediately read from the follower. Measure the lag, then deliberately reproduce all three anomalies — reading your own writes, time moving backward (two reads from two replicas), and swapped causal order. Ship one practical fix per anomaly and show it gone.	針對非同步的單一領導者資料庫（例如 PostgreSQL 加一個讀取複本）寫一支小程式：寫入之後，立刻從追隨者讀取。測量落後，再刻意重現三種異常：讀取自己的寫入、時間倒流（從兩個複本各讀一次），以及因果順序顛倒。為每種異常實作一個實際的修正，並示範它已消失。
+Exercise 2 — the concurrent shopping cart	練習 2：並行的購物車
+Think of it this way — both devices first observed milk:t1 and bread:t2, and phase one has no fresh adds. Removing an observed tag is a different beast from removing a concurrent new add.	這樣想：兩台裝置最初都觀察到 milk:t1 和 bread:t2，第一階段沒有新的加入。移除已觀察到的標籤，和移除並行的新加入，是兩回事。
+Think of it, friend — two devices share a cart and both first observed milk:t1 and bread:t2. They go offline, each removes a different known item, with no fresh adds at all. Compare LWW, a plain sibling union, and an OR-Set with tags and tombstones. Then add a concurrent add racing a remove, and pick the product semantics you actually want.	想像一下：兩台裝置共用一個購物車，最初都觀察到 milk:t1 和 bread:t2。它們離線後，各自移除一件不同的已知商品，完全沒有新的加入。請比較 LWW、單純的並存版本聯集，以及帶有標籤和墓碑標記的 OR-Set。然後加入一次和移除競爭的並行加入，並選出你真正想要的產品語意。
+You analyze LWW through clock skew and lost updates	從時鐘偏差和遺失的更新分析 LWW
+You keep observed removals apart from fresh concurrent adds	分清楚移除已觀察到的，和新的並行加入
+You tie tombstone collection to causal stability	把墓碑標記的回收和因果穩定性連起來
+A device has been offline for a year. When is it safe to collect tombstones?	一台裝置離線了一年。什麼時候回收墓碑標記才安全？
+Both devices observe <span1>{milk:t1, bread:t2}</span>, then go offline: A removes milk and B removes bread, with no new adds. Compare whole-cart LWW, siblings with an explicit union policy, and an OR-Set with unique add tags plus observed-tag removals. Check every merge order and duplicate delivery. Then add <span2>milk:t3</span> concurrently with the other device's remove, and write separate add-wins and remove-wins contracts. Justify tombstone GC with causal stability or an enforced membership/offline bound, and test an old replica rejoining — a bare timer never proves safe GC.	兩台裝置都觀察到 <span1>{milk:t1, bread:t2}</span>，接著離線：A 移除 milk，B 移除 bread，沒有新的加入。請比較整個購物車的 LWW、帶有明確聯集政策的並存版本，以及使用唯一加入標籤和「移除已觀察標籤」的 OR-Set。檢查每一種合併順序和重複投遞。然後讓 <span2>milk:t3</span> 的加入和另一台裝置的移除並行發生，並分別寫出「加入獲勝」和「移除獲勝」的契約。用因果穩定性，或強制執行的成員／離線期限，說明墓碑標記 GC 的理由，並測試舊複本重新加入；光靠計時器，永遠不能證明 GC 是安全的。
+Exercise 3 — quorum guarantee boundaries	練習 3：法定人數保證的邊界
+Here&#x27;s the thing — with fixed membership, every three-node write quorum meets every three-node read quorum out of five nodes. But freshness still hangs on versions, durability, and membership.	重點是：成員固定時，五個節點中任何三個節點的寫入法定人數，都會和任何三個節點的讀取法定人數相交。但新鮮度仍取決於版本、持久性和成員。
+Here&#x27;s the thing, friend — with n=5, w=3, r=3, show by counting sets what quorum intersection gives you and what it doesn&#x27;t. Analyze partial writes, lost ACKs, stale replacement, and membership changes. Design staleness monitoring with versions, probes, and divergence, and don&#x27;t confuse failure with rollback.	題目是這樣：n=5、w=3、r=3 時，請用計算集合的方式，說明法定人數的交集給了你什麼、沒給你什麼。分析部分寫入、遺失的 ACK、過時的替換和成員變更。用版本、探測和分歧設計過時程度的監控，並且不要把失敗和復原混為一談。
+You separate membership and durable ACKs from the inequality	把成員和持久的 ACK，與不等式分開
+You accept that a failed write can still become visible	接受失敗的寫入仍可能變得可見
+You define a freshness measure without assuming log order	定義新鮮度的測量方式，而不假設日誌順序
+During concurrent rebalancing, how should old and new quorums overlap?	在並行的重新平衡期間，新舊法定人數應該如何重疊？
+Simulate five replicas with w=3, r=3, and ordered versions in this teaching model. First prove <span1>w+r&gt;n</span> gives intersection by enumerating sets. Log a lost response separately from missing storage — ACKs must mean durable writes. Then inject stale replica restoration, an unsafe membership change, and a partially applied write reported as failed. For each history, show send time, durability, ACK, and read value, and name the premise that broke while the inequality itself holds. Design version-divergence monitoring plus read-after-write probes. Numeric version distance only means something for a counter model; time-based staleness needs a timestamp, a reference clock, and stated uncertainty.	在這個教學模型中，以 w=3、r=3 和有順序的版本模擬五個複本。先列舉集合，證明 <span1>w+r&gt;n</span> 會有交集。把遺失的回應和沒有儲存分開記錄；ACK 必須代表持久的寫入。接著注入過時複本的還原、不安全的成員變更，以及部分套用卻回報失敗的寫入。針對每段歷史，列出送出時間、持久性、ACK 和讀取的值，並指出不等式仍成立時，被破壞的是哪個前提。設計版本分歧的監控，加上寫入後讀取的探測。版本的數值差距只對計數器模型有意義；以時間衡量的過時程度，則需要時間戳記、參考時鐘和寫明的不確定性。
+Exercise 4 — migrate mid-storm	練習 4：在風暴中遷移
+It's early 2022: the message store is screaming at 177 nodes, the pager is on fire, and growth won't wait — don't memorize this one, plan it.	時間是 2022 年初：訊息儲存庫在 177 個節點上哀號，值班警報響個不停，成長也不會等你。這題不要用背的，要規劃。
+The brief (unsolved)	題目（未附解答）
+Here's the story: in 2017 you ran 12 nodes holding billions of messages — channel + time-bucket keys, three copies, quorum reads and writes. Now trillions of messages sit on 177 nodes and hot partitions fall like dominoes: compaction backlogs, GC pauses, reads that must dig through the memtable plus a pile of SSTs. Sketch the migration to a fresh store: how do you move the data fast, how do you trust the new path, and when and how do you cut over?	故事是這樣：2017 年，你用 12 個節點保存數十億則訊息，以頻道 + 時間區間為鍵，三份副本，用 quorum 讀寫。現在有數兆則訊息放在 177 個節點上，熱分區像骨牌一樣倒下：壓實積壓、GC 暫停，讀取還要翻找 memtable 加上一堆 SST。請畫出遷移到新儲存庫的計畫：如何快速搬移資料？如何信任新路徑？什麼時候、如何切換？
+Reads growth in numbers: 12 nodes with billions versus 177 with trillions	用數字解讀成長：12 個節點數十億，對比 177 個節點數兆
+Separates shadow (dual-read) validation from the cutover call and names the bar	把影子（雙讀）驗證和切換的決定分開，並說出門檻
+Prices the speed: a months-long estimate versus a days-long mover, plus the coalescing read shield	說明速度的代價：數個月的估計對比數天的搬移程式，加上合併讀取的防護
+If the cutover wobbles mid-peak, do you have a rollback or only a way forward? What's your call-it-back bar?	如果在尖峰中切換不穩，你有復原方式，還是只能往前走？撤回的門檻是什麼？
+Build a toy comparator that sends every read to two stores (old and new) and logs mismatches; then simulate coalescing over hot rows — a hundred concurrent reads of one row should cost a single real disk read. Finish by writing your own cutover bar: what number makes you push the button?	做一個玩具比較器，把每次讀取送到兩個儲存庫（新與舊），並記錄不一致；接著模擬熱門列的請求合併：對同一列的一百個並行讀取，應該只花一次真正的磁碟讀取。最後寫下你自己的切換門檻：什麼數字會讓你按下按鈕？
+→ Chapter 5: Encoding and evolution	→ 第 5 章：編碼與演進
+Chapter 7: Sharding →	第 7 章：分片 →
+Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 6 · Diagrams with Archify	內容根據《Designing Data-Intensive Applications》第 2 版 · 第 6 章 · 圖表以 Archify 製作
+DDIA Chapter 6: Replication	DDIA 第 6 章：複寫
