@@ -1,0 +1,483 @@
+Chapter 2	第 2 章
+Next chapter	下一章
+Defining nonfunctional requirements	定義非功能需求
+How long does a user wait? How much traffic can the service handle? What happens when a component breaks? In this chapter, you'll turn those questions into requirements you can test. Give each number a meaning before you memorize it.	使用者要等多久？服務能處理多少流量？某個元件壞掉時會怎樣？本章會帶你把這些問題變成可以測試的需求。在背下任何數字之前，先賦予它意義。
+10 diagrams with step-by-step narration	10 張附逐步旁白的圖表
+Theme: performance · reliability · scalability · maintainability	主題：效能 · 可靠性 · 可擴展性 · 可維護性
+Reading time: ~55 min	閱讀時間：約 55 分鐘
+مثال‌های فنی این فصل	本章技術範例
+0. What are nonfunctional requirements?	0. 什麼是非功能需求？
+1. Case study: social-network timeline	1. 案例研究：社群網路的時間軸
+1.1. ER diagram: the social schema	1.1. ER 圖：社群網路的綱要
+1.2. Fan-out diagram	1.2. 扇出圖
+2. Describing performance	2. 描述效能
+2.1. Response time vs throughput	2.1. 回應時間與吞吐量
+2.2. State diagram: overload to collapse	2.2. 狀態圖：從過載到崩潰
+2.3. Mean vs percentiles	2.3. 平均值與百分位數
+2.4. SLO, SLA and the tail-latency diagram	2.4. SLO、SLA 與尾端延遲圖
+3. Reliability and fault tolerance	3. 可靠性與容錯
+3.1. Hardware, software and human faults	3.1. 硬體、軟體與人為故障
+3.2. Fault-tolerance diagram	3.2. 容錯圖
+4. Scalability	4. 可擴展性
+4.1. Scalability models	4.1. 擴展模型
+4.2. Scaling-decision diagram	4.2. 擴展決策圖
+5. Maintainability	5. 可維護性
+6. Interview pack	6. 面試重點
+6.1. Everything at a glance	6.1. 重點一覽
+6.2. Frequent questions	6.2. 常見問題
+6.3. Common mistakes	6.3. 常見錯誤
+6.4. Five-minute checklist	6.4. 五分鐘檢查清單
+7. Hands-on exercises	7. 動手練習
+Try it: A burst meets a fixed service rate	動手試：當流量暴增遇上固定的處理速率
+Try it: One post, many followers	動手試：一則貼文，許多追蹤者
+Try it: The average hides the slow user	動手試：平均值藏住了慢的使用者
+What are nonfunctional requirements?	什麼是非功能需求？
+مثال‌های فنی فصل ۲	第 2 章技術範例
+هر مثال رو مثل یه قصهٔ سه‌تیکه بخون: اول صحنه، بعد قدم‌به‌قدم، آخرش هم نتیجه و چراش. عددها فرضین، مال کلاسن؛ اسم ابزار هم فقط اونجایی اومده که خود اون ابزار موضوع بحثه.	每個範例都可以當成三段式的小故事來讀：先看場景，再一步步推進，最後是結果與原因。數字都是教學用的假設；只有在討論某個工具本身時，才會提到工具名稱。
+فهرستِ مثال‌ها؛ رفتن مستقیم به هر موضوع	範例列表；直接跳到各主題
+برای بررسیِ رفتار ابزار: <a1>Google SRE: مهار اضافه‌بار</a>.	想了解工具的實際行為：<a1>Google SRE：處理過載</a>。
+Chapter thesis	本章主旨
+“Return search results” tells you what the software does. That's a <b>functional requirement</b>. “Return them quickly under a stated load” tells you how well it needs to work. That's a <b>nonfunctional requirement</b>.	「回傳搜尋結果」說的是軟體要做什麼，這是<b>功能需求</b>。「在指定負載下快速回傳」說的是要做得多好，這是<b>非功能需求</b>。
+Speed, reliability, security, compliance and maintainability need to be stated, even when they seem obvious. A feature that people can't use because it's too slow or unreliable hasn't met their need.	速度、可靠性、安全性、合規與可維護性都要明說，即使它們看起來理所當然。一個功能如果慢到或不可靠到沒辦法用，就沒有滿足使用者的需求。
+The examples here are teaching scenarios based on everyday engineering work. They don't describe a particular company's architecture, and the numbers are chosen to make the ideas easier to follow.	這裡的例子是以日常工程工作為基礎的教學情境，不代表任何特定公司的架構；數字也只是為了讓概念更容易理解而選的。
+Example: A search requirement you can test	範例：一個可以測試的搜尋需求
+<b>Setup:</b> At <code1>1000 req/s</code>, the API's target is to finish at least 99% of successful requests within <code2>300 ms</code>.	<b>情境：</b>在 <code1>1000 req/s</code> 下，API 的目標是至少 99% 的成功請求在 <code2>300 ms</code> 內完成。
+<b>Walk through it:</b> The load test records the arrival rate, errors and response-time distribution together. Ten quick responses don't establish the target.	<b>逐步說明：</b>負載測試會同時記錄到達速率、錯誤和回應時間分布。光有十個快速回應，並不能證明達標。
+<b>What this tells you:</b> A useful nonfunctional requirement states the value, the load conditions and what counts as success. That gives the test something concrete to check.	<b>這說明了什麼：</b>有用的非功能需求會寫明數值、負載條件，以及怎樣才算成功。這樣測試才有具體的東西可以檢查。
+We'll work through four of these requirements. Other areas, such as security, are outside this book's scope:	我們會探討其中四項需求。安全性等其他領域不在原書範圍內：
+<b>Performance:</b> define and measure how quickly the system responds and how much work it completes	<b>效能：</b>定義並測量系統回應多快、能完成多少工作
+<b>Reliability:</b> keep doing the right thing when components break	<b>可靠性：</b>元件故障時仍持續做正確的事
+<b>Scalability:</b> add capacity effectively as load grows	<b>可擴展性：</b>隨著負載成長，有效地增加容量
+<b>Maintainability:</b> keep the system understandable, operable and changeable over time	<b>可維護性：</b>讓系統長期保持容易理解、維運和修改
+You'll use this vocabulary throughout the later chapters. Start with a timeline people can open and refresh; it gives each term a concrete job.	後面各章都會用到這套詞彙。先從一個可以開啟和重新整理的時間軸開始，它能讓每個術語都有具體的用途。
+Four pillars — this chapter’s nonfunctional requirements	四根支柱：本章的非功能需求
+Teacher narration	老師旁白
+Read the four pillars side by side. The first, <span1>Performance</span>, takes you to response time, throughput, percentiles and SLO/SLA in section 2. The second, <span2>Reliability</span>, covers faults, failures, single points of failure, fault injection and blameless reviews in section 3.	請把四根支柱並排來看。第一根 <span1>Performance</span> 帶你到第 2 節的回應時間、吞吐量、百分位數與 SLO/SLA。第二根 <span2>Reliability</span> 對應第 3 節的錯誤、失效、單點故障、故障注入與不究責檢討。
+The third, <span1>Scalability</span>, asks how load grows and whether to scale up or out, with a fresh look at each 10x increase in section 4. The fourth, <span2>Maintainability</span>, covers operability, simplicity and evolvability in section 5. Check the footnote too: security and compliance are outside the book's scope.	第三根 <span1>Scalability</span> 問的是負載如何成長、該向上還是向外擴展，並在每次成長 10 倍時重新檢視，見第 4 節。第四根 <span2>Maintainability</span> 涵蓋第 5 節的可維運性、簡單性與可演進性。也請看一下註腳：安全性與合規不在原書範圍內。
+Case study: a social network's home timeline	案例研究：社群網路的首頁時間軸
+Key idea	核心概念
+Picture an X-style network, formerly Twitter: people post and follow each other. The <b>home timeline</b> shows recent posts from the people a user follows. Start with three relational tables: <code>users</code>, <code>posts</code> and <code>follows</code>.	想像一個像 X（前身為 Twitter）的網路：大家發文，也互相追蹤。<b>首頁時間軸</b>會顯示使用者所追蹤的人最近的貼文。先從三張關聯式資料表開始：<code>users</code>、<code>posts</code> 和 <code>follows</code>。
+The design question is simple: assemble the timeline when someone opens it, or prepare it when a post is published? Moving that work changes which part of the system pays for it.	設計問題很簡單：要在有人打開時間軸時才組合，還是在貼文發布時就先準備好？把這份工作移到不同時間點，付出代價的部分也會跟著改變。
+Example: Building one user’s timeline	範例：建立一位使用者的時間軸
+<b>Setup:</b> User <code1>u1</code> follows 200 people, and the page needs 20 posts.	<b>情境：</b>使用者 <code1>u1</code> 追蹤 200 人，頁面需要 20 則貼文。
+<b>Walk through it:</b> You can collect and sort those 200 authors' posts at read time, or keep a prepared list of post IDs for <code1>u1</code>.	<b>逐步說明：</b>你可以在讀取時蒐集這 200 位作者的貼文並排序，也可以事先為 <code1>u1</code> 維護一份貼文 ID 清單。
+<b>What this tells you:</b> The prepared list makes reads cheaper. Publication and keeping the list fresh take more work instead. The work moved; it didn't disappear.	<b>這說明了什麼：</b>事先準備的清單讓讀取更便宜，但發布貼文和保持清單最新就要多做工。工作只是換了地方，並沒有消失。
+Workload numbers (memorize these — interviews ask for them)	工作負載數字（請記住，面試會問）
+Counting users alone won't tell you the load. You also need request rates, data volume, the read/write ratio and where traffic concentrates. Use these case-study inputs:	只數使用者人數，看不出負載。你還需要請求速率、資料量、讀寫比例，以及流量集中在哪裡。請採用以下案例數字：
+<b>500 million posts</b> per day ≈ <b>5,800 posts/second</b> on average, with special-event peaks up to <b>150,000 posts/second</b>.	每天 <b>5 億則貼文</b> ≈ 平均<b>每秒 5,800 則</b>，特殊事件的尖峰可達<b>每秒 150,000 則</b>。
+Each user follows <b>200 people</b> and has <b>200 followers</b> on average. The distribution is uneven: most have few followers; a few celebrities have more than 100 million.	每位使用者平均追蹤 <b>200 人</b>，也有 <b>200 位追蹤者</b>。分布並不平均：大多數人的追蹤者很少，少數名人則超過 1 億。
+Example: Calculating polling load	範例：計算輪詢的負載
+<b>Setup:</b> Ten million active users refresh every <code1>5 s</code>.	<b>情境：</b>一千萬名活躍使用者每 <code1>5 s</code> 重新整理一次。
+<b>Walk through it:</b> That's <code1>10,000,000 / 5 = 2,000,000 req/s</code>. With 200 followees per user, each request can also need to merge several authors' posts.	<b>逐步說明：</b>這就是 <code1>10,000,000 / 5 = 2,000,000 req/s</code>。每位使用者追蹤 200 人，所以每個請求還可能需要合併多位作者的貼文。
+<b>What this tells you:</b> User count alone doesn't tell you the required capacity. Include the refresh interval and the work per request.	<b>這說明了什麼：</b>光看使用者人數，無法得知需要多少容量。還要納入重新整理的間隔和每個請求的工作量。
+ER diagram — the social-network schema	ER 圖：社群網路的綱要
+ER diagram — tables and foreign keys	ER 圖：資料表與外鍵
+Read the boxes as tables and the arrows as foreign-key relationships with cardinality. Begin on the left with <span1>“users”</span>, labelled “PK user_id, name”. The “1..N writes” arrow leads to <span2>“posts”</span>, labelled “PK post_id, FK sender_id, ts”. The “1..N follower” arrow leads to <span3>“follows”</span>.	把方塊看成資料表，把箭頭看成帶有基數的外鍵關係。從左邊的 <span1>“users”</span> 開始，標示為 “PK user_id, name”。“1..N writes” 箭頭通往 <span2>“posts”</span>，標示為 “PK post_id, FK sender_id, ts”。“1..N follower” 箭頭則通往 <span3>“follows”</span>。
+The follows table is a join table with two foreign keys, follower_id and followee_id. Follow the dashed “N..1 followee” arrow back to users. Each follows row points to two users: the person following and the person being followed. The timeline query has to use those relationships to find the right posts.	follows 是一張聯結資料表，有兩個外鍵：follower_id 和 followee_id。沿著虛線的 “N..1 followee” 箭頭回到 users。每一列 follows 都指向兩位使用者：追蹤者和被追蹤者。時間軸查詢必須利用這些關係，才能找到正確的貼文。
+Now look at <span1>“Home Timeline”</span> on the right, labelled “derived view”. The incoming arrows say “JOIN follows” and “JOIN posts”. Under the case-study assumptions, 2M queries/second × 200 followees ≈ 400M lookups/second. Because the timeline is derived, you can prepare it ahead of time. That's the option to compare next.	再看右邊標示為 “derived view” 的 <span1>“Home Timeline”</span>。進來的箭頭寫著 “JOIN follows” 和 “JOIN posts”。依案例假設，每秒 200 萬次查詢 × 200 位被追蹤者 ≈ 每秒 4 億次查找。因為時間軸是衍生的，所以可以事先準備好。這就是接下來要比較的選項。
+First attempt: JOIN query + polling (why it fails)	第一次嘗試：JOIN 查詢 + 輪詢（為什麼行不通）
+The read-time approach runs a <code>JOIN</code> over <code>posts</code> and <code>follows</code>, sorts newest first, and applies <code>LIMIT 1000</code>. Even without a new post, each refresh repeats that work. Try <span1>polling</span> every 5 seconds with 10 million users online:	讀取時組合的做法，是對 <code>posts</code> 和 <code>follows</code> 執行 <code>JOIN</code>，由新到舊排序，再套用 <code>LIMIT 1000</code>。即使沒有新貼文，每次重新整理都會重做這些工作。試想有 1000 萬人在線，每 5 秒<span1>輪詢（polling）</span>一次：
+Example: Repeating a query when nothing changed	範例：什麼都沒變，卻重複查詢
+<b>Setup:</b> User <code1>u1</code> queries followed accounts' posts every 5 seconds. No new posts arrive for a minute.	<b>情境：</b>使用者 <code1>u1</code> 每 5 秒查詢一次所追蹤帳號的貼文，但一分鐘內沒有任何新貼文。
+<b>Walk through it:</b> The same join and sort run 12 times. A cache or sending changes can reduce that repeated calculation.	<b>逐步說明：</b>同樣的聯結和排序執行了 12 次。使用快取或只傳送變更，就能減少重複計算。
+<b>What this tells you:</b> Polling isn't always wrong. In this workload, repeating unchanged work is the pressure to address. Twelve queries can still return the same answer.	<b>這說明了什麼：</b>輪詢不一定是錯的。在這個工作負載中，要解決的壓力是不斷重做沒有變化的工作。十二次查詢可能都得到同樣的答案。
+<b>2 million timeline queries a second</b>: 10M ÷ 5s.	<b>每秒 200 萬次時間軸查詢</b>：1000 萬 ÷ 5 秒。
+Each query collects posts from 200 followees: about <b>400M lookups/second</b> under this average-case estimate.	每次查詢要蒐集 200 位被追蹤者的貼文：依平均情況估算，約為<b>每秒 4 億次查找</b>。
+Users following tens of thousands of accounts make the read-time query impractical or much more expensive.	追蹤數萬個帳號的使用者，會讓讀取時組合的查詢變得不切實際，或昂貴得多。
+The refresh interval and work per query matter just as much as the user count.	重新整理的間隔和每次查詢的工作量，與使用者人數同樣重要。
+Better fix: materialization and fan-out on write	更好的做法：具體化與寫入時扇出
+Move the work earlier. Prepare a timeline per user and update it when posts arrive, so opening the page reads a ready-made list. That's materialization with fan-out on write: cheaper reads, more work at publication time.	把工作提前。為每位使用者準備一份時間軸，有新貼文時就更新，這樣打開頁面時只要讀取現成清單。這就是具體化加上寫入時扇出：讀取更便宜，發布時則要做更多工作。
+Example: Fan-out when a post is published	範例：貼文發布時的扇出
+<b>Setup:</b> Post <code1>p9</code> comes from an author with 1,000 followers.	<b>情境：</b>貼文 <code1>p9</code> 來自一位有 1,000 名追蹤者的作者。
+<b>Walk through it:</b> A worker adds <code1>p9</code> to 1,000 timelines. Later, each reader opens a prepared list.	<b>逐步說明：</b>worker 把 <code1>p9</code> 加進 1,000 份時間軸。之後每位讀者打開的都是現成清單。
+<b>What this tells you:</b> One original write creates 1,000 derived writes. For a very popular author, consider merging posts at read time instead. The follower distribution changes the cost.	<b>這說明了什麼：</b>一次原始寫入會產生 1,000 次衍生寫入。對非常熱門的作者，可以考慮改在讀取時合併貼文。追蹤者的分布會改變成本。
+<b>Push instead of poll:</b> send new posts to online followers.	<b>用推送取代輪詢：</b>把新貼文傳送給在線的追蹤者。
+<b>Materialized view:</b> keep a prepared timeline for each user.	<b>具體化檢視：</b>為每位使用者維護一份準備好的時間軸。
+<b>Fan-out:</b> publishing one post adds it to each follower's timeline. The number of downstream operations per original operation is the <b>fan-out factor</b>.	<b>扇出：</b>發布一則貼文時，把它加進每位追蹤者的時間軸。每個原始操作所引發的下游操作數量，就是<b>扇出係數（fan-out factor）</b>。
+With these inputs, 5,800 posts/s × 200 followers ≈ <b>1.16M timeline writes/second</b>. Compare that with 400M lookups/second in the read-time design.	依這些數字，每秒 5,800 則貼文 × 200 位追蹤者 ≈ <b>每秒 116 萬次時間軸寫入</b>。請和讀取時組合設計的每秒 4 億次查找相比。
+At peak load, <span1>enqueue</span> the deliveries. Reads still use the cached timeline while queued updates catch up.	在尖峰負載時，把投遞工作<span1>放進佇列（enqueue）</span>。佇列中的更新還在追趕時，讀取仍可使用快取的時間軸。
+Edge cases	極端情況
+<b>A user following thousands:</b> sampling some timeline writes can reduce work in this design, since the user won't read every post.	<b>追蹤數千人的使用者：</b>在這個設計中，可以只抽樣寫入部分時間軸來減少工作，因為使用者不會讀完每則貼文。
+<b>A celebrity with millions of followers:</b> keep those posts separately and <b>merge</b> them into the prepared timeline at read time. This avoids a write to every follower's timeline for each celebrity post.	<b>擁有數百萬追蹤者的名人：</b>把這些貼文另外存放，讀取時再<b>合併</b>進準備好的時間軸。這樣名人每次發文，就不必寫入每位追蹤者的時間軸。
+Diagram 1 · Sequence — fan-out on write and the materialized timeline	圖 1 · 循序圖：寫入時扇出與具體化時間軸
+Read this sequence diagram from top to bottom. The six participants run left to right: <span1>“Author”</span> (“posts 5,800/s”), <span2>“Publish API”</span> (“ingest post”), <span3>“Posts DB”</span> (“system of record”), <span4>“Fan-out Worker”</span> (“per-follower insert”), <span5>“Timeline Cache”</span> (“materialized view”) and <span6>“Reader App”</span> (“home timeline”). The three bands separate <span7>“Publish”</span>, <span8>“Fan-out on write”</span> and <span9>“Read home timeline”</span>.	這張循序圖請由上往下讀。六個參與者由左到右是：<span1>“Author”</span>（“posts 5,800/s”）、<span2>“Publish API”</span>（“ingest post”）、<span3>“Posts DB”</span>（“system of record”）、<span4>“Fan-out Worker”</span>（“per-follower insert”）、<span5>“Timeline Cache”</span>（“materialized view”）和 <span6>“Reader App”</span>（“home timeline”）。三個區段分別是 <span7>“Publish”</span>、<span8>“Fan-out on write”</span> 和 <span9>“Read home timeline”</span>。
+In <span1>“Publish”</span>, follow “POST /posts” from Author to Publish API, then “insert post” into Posts DB. This is the authoritative write. “post id” returns to the API, which replies “201 created” to the author.	在 <span1>“Publish”</span> 區段，沿著 “POST /posts” 從 Author 走到 Publish API，再由 “insert post” 進入 Posts DB。這是權威寫入。“post id” 回到 API，API 再向作者回覆 “201 created”。
+In <span1>“Fan-out on write”</span>, the dashed “enqueue delivery” arrow hands the fan-out work to a queue. The diagram uses a peak of 150,000 posts/s. “insert per follower” adds the post to the Timeline Cache, followed by “ack”. The label “fan-out factor 200: about 1.16M timeline writes/s” uses the average publication rate.	在 <span1>“Fan-out on write”</span> 區段，虛線的 “enqueue delivery” 箭頭把扇出工作交給佇列。圖中採用每秒 150,000 則貼文的尖峰。“insert per follower” 把貼文加進 Timeline Cache，接著是 “ack”。標籤 “fan-out factor 200: about 1.16M timeline writes/s” 採用的是平均發布速率。
+In <span1>“Read home timeline”</span>, Reader App sends “GET home timeline” to the cache and receives “1,000 recent posts”. The prepared list avoids a read-time <code>JOIN</code> and sort. The dashed “push new items” arrow sends updates to online readers instead of polling every 5s.	在 <span1>“Read home timeline”</span> 區段，Reader App 向快取送出 “GET home timeline”，收到 “1,000 recent posts”。準備好的清單省去了讀取時的 <code>JOIN</code> 和排序。虛線的 “push new items” 箭頭把更新推送給在線讀者，不必每 5 秒輪詢。
+Check the two dashed arrows, <span1>“enqueue delivery”</span> and <span2>“push new items”</span>. Both are <span3>async</span>; the legend calls this an “async trace”. The queue absorbs bursts and push avoids repeated polling. Under these assumptions, the design trades 400M lookups/second for about 1.16M timeline writes/second. Reads get cheaper because writes do more work.	留意兩支虛線箭頭：<span1>“enqueue delivery”</span> 和 <span2>“push new items”</span>。兩者都是<span3>非同步（async）</span>，圖例稱為 “async trace”。佇列吸收突發流量，推送則避免重複輪詢。在這些假設下，這個設計用每秒約 116 萬次時間軸寫入，換掉了每秒 4 億次查找。讀取之所以更便宜，是因為寫入做了更多工作。
+Interview tip (system design)	面試技巧（系統設計）
+You can reuse that reasoning elsewhere. A prepared financial report also makes reads faster by doing more work when the source data changes.	同樣的推理也能用在別處。預先準備的財務報表也是如此：來源資料變更時多做一些工作，讓讀取更快。
+One post, many followers	一則貼文，許多追蹤者
+Try the concept here: choose an action, inspect the state, then advance one event at a time.	在這裡動手試試：選一個動作、觀察狀態，再逐一推進事件。
+Enable JavaScript to run this local experiment.	請啟用 JavaScript 以執行這個本機實驗。
+Describing performance	描述效能
+Response time vs throughput	回應時間與吞吐量
+Metric	指標
+Definition	定義
+Case-study example	案例中的例子
+Response Time	回應時間
+Elapsed time from the user's action to receiving the answer (seconds or milliseconds)	從使用者動作到收到答案所經過的時間（秒或毫秒）
+Timeline load time	時間軸載入時間
+Throughput	吞吐量
+Requests completed or bytes processed per second	每秒完成的請求數或處理的位元組數
+Posts per second, timeline writes per second	每秒貼文數、每秒時間軸寫入數
+Under the lens	深入細看
+<b>How they relate:</b> as load approaches capacity, <span1>response time</span> can rise sharply because of <b>queueing</b>. Requests spend more time waiting even if the work itself stays short.	<b>兩者的關係：</b>負載接近容量上限時，<span1>回應時間</span>可能因為<b>排隊</b>而急遽上升。即使工作本身仍然很短，請求等待的時間也會變長。
+<b>Separate the pieces:</b> <span1>response time</span> at the client includes <span2>service time</span>, plus <span3>queueing delay</span>, plus <span4>network latency</span>. Measure the whole path, then find which part grew.	<b>拆開各個部分：</b>用戶端看到的<span1>回應時間</span>包含<span2>服務時間（service time）</span>、<span3>排隊延遲</span>，以及<span4>網路延遲</span>。先測量整條路徑，再找出是哪個部分變長了。
+<b>Jitter:</b> repeating the same request doesn't guarantee the same time. Context switches, packet loss and retransmission, <span1>garbage collection</span>, <span2>page faults</span> and even mechanical vibration can change it.	<b>抖動（jitter）：</b>重複同樣的請求，不保證花費同樣的時間。上下文切換、封包遺失與重傳、<span1>垃圾回收（garbage collection）</span>、<span2>分頁錯誤（page fault）</span>，甚至機械振動，都可能造成變化。
+<b>Head-of-line blocking:</b> a few slow requests can hold up others behind them when concurrency is limited. <b>Measure response time at the client</b> so that waiting doesn't disappear from the result.	<b>隊頭阻塞（head-of-line blocking）：</b>並行數有限時，少數緩慢的請求可能拖住排在後面的其他請求。<b>請在用戶端測量回應時間</b>，等待時間才不會從結果中消失。
+When an overloaded system never recovers: metastable failure	當過載的系統再也回不來：亞穩態失效
+Follow the loop: a longer queue means slower responses; clients time out and retry; those retries add more load. A <span1>retry storm</span> can keep the service overloaded after the original traffic spike has passed.	沿著迴圈看：佇列越長，回應越慢；用戶端逾時後重試；重試又增加負載。即使原本的流量尖峰已經過去，<span1>重試風暴（retry storm）</span>仍可能讓服務持續過載。
+Break the loop with <span1>exponential backoff</span> and jitter to spread retries, a <span2>circuit breaker</span> to stop calling an unhealthy dependency, a <span3>token bucket</span> to limit the request rate, <span4>load shedding</span> to reject work deliberately, and <span5>backpressure</span> to tell upstream callers to slow down. A bigger queue alone doesn't fix excess load.	打破迴圈的方法有：用<span1>指數退避</span>加上隨機抖動來分散重試、用<span2>斷路器（circuit breaker）</span>停止呼叫不健康的依賴服務、用<span3>權杖桶（token bucket）</span>限制請求速率、用<span4>負載卸除（load shedding）</span>主動拒絕工作，以及用<span5>背壓</span>要求上游呼叫端放慢。光是加大佇列，並不能解決負載過量。
+Example: Response time and capacity	範例：回應時間與容量
+<b>Setup:</b> A worker processes a request in <code1>20 ms</code>, but the request spends <code2>180 ms</code> waiting in a queue.	<b>情境：</b>worker 處理一個請求需要 <code1>20 ms</code>，但請求在佇列中等了 <code2>180 ms</code>。
+<b>Walk through it:</b> The server-side response time is <code1>200 ms</code>. Several workers might collectively complete <code2>1000 req/s</code>.	<b>逐步說明：</b>伺服器端的回應時間是 <code1>200 ms</code>。多個 worker 合起來可能每秒完成 <code2>1000 req/s</code>。
+<b>What this tells you:</b> Service time measures the work. Response time also includes waiting. Throughput counts completed work per unit of time. Keep those three measurements separate.	<b>這說明了什麼：</b>服務時間衡量工作本身，回應時間還包含等待，吞吐量則計算單位時間內完成的工作。這三種測量要分清楚。
+State diagram — from overload to stable collapse	狀態圖：從過載到穩定的崩潰狀態
+State machine — the retry feedback loop	狀態機：重試的回饋迴圈
+Start in the <span1>“Service health”</span> lane at <span2>“Healthy”</span>, labelled “load within capacity”. Follow “load grows” to <span3>“Near Overload”</span>, where throughput reaches capacity. The “near capacity” arrow leads into <span4>“Overload spiral”</span>.	從 <span1>“Service health”</span> 泳道的 <span2>“Healthy”</span> 開始，標示為 “load within capacity”。沿著 “load grows” 走到 <span3>“Near Overload”</span>，此時吞吐量達到容量上限。“near capacity” 箭頭通往 <span4>“Overload spiral”</span>。
+Read that loop carefully. <span1>“Queueing”</span> raises response time. “delay exceeds timeout” leads to <span2>“Client Timeouts”</span>. The dashed “clients retry” arrow reaches <span3>“Retry Storm”</span>, then “more load” loops back to Queueing. Each retry can make the next request wait longer.	仔細讀這個迴圈。<span1>“Queueing”</span> 會拉長回應時間。“delay exceeds timeout” 通往 <span2>“Client Timeouts”</span>。虛線的 “clients retry” 箭頭到達 <span3>“Retry Storm”</span>，接著 “more load” 又回到 Queueing。每次重試都可能讓下一個請求等得更久。
+For the recovery path, follow “levers applied” into <span1>“Mitigations”</span>. At <span2>“Mitigation On”</span>, backoff, a breaker and shedding let the queue drain toward <span3>“Recovered”</span>. The alternative “no reset” path leads to <span4>“Metastable Failure”</span>, labelled “persists after load drops”. The dashed “reboot / reset” arrow shows a last-resort route back to Healthy. The point is to control admitted work before the queue and retries keep each other alive.	至於復原路徑，請沿著 “levers applied” 進入 <span1>“Mitigations”</span>。在 <span2>“Mitigation On”</span>，退避、斷路器和負載卸除讓佇列逐漸清空，走向 <span3>“Recovered”</span>。另一條 “no reset” 路徑通往 <span4>“Metastable Failure”</span>，標示為 “persists after load drops”。虛線的 “reboot / reset” 箭頭是回到 Healthy 的最後手段。重點是：在佇列和重試互相助長之前，先控制放行的工作量。
+Mean vs percentiles	平均值與百分位數
+A mean response time compresses many different waits into one number. Look at the distribution too: what share of requests finished before a given time, and how long did the slowest group wait?	平均回應時間把許多不同的等待壓縮成一個數字。也要看分布：有多少比例的請求在某個時間內完成？最慢的那一群又等了多久？
+Example: An average can hide the slowest requests	範例：平均值可能藏住最慢的請求
+<b>Setup:</b> Out of 1,000 requests, 990 finish in <code1>10 ms</code> and 10 take <code2>1000 ms</code>.	<b>情境：</b>1,000 個請求中，990 個在 <code1>10 ms</code> 內完成，10 個花了 <code2>1000 ms</code>。
+<b>Walk through it:</b> The mean is <code1>19.9 ms</code>. With the nearest-rank method, <code2>p95=10 ms</code>, <code3>p99=10 ms</code> and <code4>p99.9=1000 ms</code>.	<b>逐步說明：</b>平均值是 <code1>19.9 ms</code>。以最近序位法計算，<code2>p95=10 ms</code>、<code3>p99=10 ms</code>、<code4>p99.9=1000 ms</code>。
+<b>What this tells you:</b> Choose the percentile explicitly. A good-looking mean can coexist with a poor experience for a smaller group of users.	<b>這說明了什麼：</b>要明確選定百分位數。平均值看起來漂亮，仍可能有一小群使用者體驗很差。
+<b>Mean:</b> useful for estimating throughput capacity, but it doesn't show the typical user's wait.	<b>平均值（mean）：</b>適合用來估算吞吐容量，但看不出一般使用者等了多久。
+<b>Median / p50:</b> half the requests finish sooner and half later.	<b>中位數（median）／p50：</b>一半的請求更快完成，另一半更慢。
+<b>p95, p99, p999:</b> show the slower end of the distribution. For example, p95 = 10 ms means roughly 5 in 100 requests wait 10 ms or longer.	<b>p95、p99、p999：</b>呈現分布中較慢的那一端。例如 p95 = 10 ms，表示大約每 100 個請求中有 5 個等了 10 ms 以上。
+<b>Tail latency:</b> the high percentiles. The book's Amazon example uses <b>p99.9</b> because customers with long purchase histories could have slower requests. The book reports that improving p99.99 costs much more for less benefit. Read that as the book's example, rather than a statement of a company's policy today.	<b>尾端延遲：</b>指高百分位數。原書的 Amazon 例子採用 <b>p99.9</b>，因為購買紀錄很長的顧客可能遇到較慢的請求。原書也提到，改善 p99.99 的成本高得多，效益卻更小。請把它當成書中的例子，而不是該公司今日的政策。
+Latency distribution — the mean hides, the percentile reveals	延遲分布：平均值隱藏的，百分位數會揭露
+Follow the bars from left to right. <span1>most users</span> sit in the fast group on the left; the smaller bars stretch into the right-hand <span2>tail: rare but real</span>. The dashed <span3>p50 median</span> line sits in the main group. The <span4>mean</span> is further right because slow requests pull it upward. <span5>p95</span> and <span6>p99 tail</span> mark the tail.	由左往右看長條。<span1>most users</span> 集中在左邊快速的一群；較小的長條一路延伸到右邊的 <span2>tail: rare but real</span>。虛線 <span3>p50 median</span> 落在主要群體中。<span4>mean</span> 更偏右，因為緩慢的請求把它往上拉。<span5>p95</span> 和 <span6>p99 tail</span> 標示出尾端。
+The bottom label asks you to notice the requests beyond p95: about 5 in 100. A reasonable-looking average doesn't tell you how long that group waited.	底部的標籤提醒你留意 p95 之後的請求：大約每 100 個有 5 個。看起來還不錯的平均值，不會告訴你那群人等了多久。
+Measurement details	測量細節
+If a user request waits on several <span1>backend</span> calls, one slow call can delay the answer. Diagram 2 follows that path.	如果一個使用者請求要等待多個<span1>後端</span>呼叫，只要一個慢，答案就可能延後。圖 2 就是在追蹤這條路徑。
+Estimate percentiles over a defined sliding window, such as 10 minutes, using a suitable summary: <span1>HdrHistogram</span>, <span2>t-digest</span>, <span3>OpenHistogram</span> or <span4>DDSketch</span>.	在明確的滑動視窗（例如 10 分鐘）內估算百分位數，並使用合適的摘要結構：<span1>HdrHistogram</span>、<span2>t-digest</span>、<span3>OpenHistogram</span> 或 <span4>DDSketch</span>。
+<b>Don't average percentiles.</b> To combine machines or time windows, merge the underlying samples or compatible histograms and preserve their sample counts. Then calculate the combined percentile.	<b>不要對百分位數取平均。</b>要合併多台機器或多個時間視窗，請合併底層樣本或相容的直方圖，並保留樣本數，然後再計算合併後的百分位數。
+SLO, SLA and Diagram 2	SLO、SLA 與圖 2
+Keep the engineering target separate from the customer contract. Both need clear metrics, measurement windows and conditions.	把工程目標和客戶合約分開。兩者都需要明確的指標、測量視窗和條件。
+<b>SLO</b> (Service Level Objective): an internal target, for example “median &lt; 200ms, p99 &lt; 1s, 99.9% of valid requests error-free”.	<b>SLO</b>（服務水準目標，Service Level Objective）：內部目標，例如「中位數 &lt; 200ms、p99 &lt; 1s、99.9% 的有效請求沒有錯誤」。
+<b>SLA</b> (Service Level Agreement): the customer contract, including any agreed consequences for missing its target, such as a refund.	<b>SLA</b>（服務水準協議，Service Level Agreement）：與客戶的合約，包括雙方約定未達標時的後果，例如退款。
+Example: An error budget	範例：錯誤預算
+<b>Setup:</b> Use a teaching SLO of <code1>99.9%</code> success across one million requests in a month.	<b>情境：</b>採用教學用的 SLO：一個月一百萬個請求中，成功率 <code1>99.9%</code>。
+<b>Walk through it:</b> That leaves room for at most 1,000 unsuccessful requests. An SLA may separately define compensation for missing its contractual target.	<b>逐步說明：</b>這代表最多可以有 1,000 個不成功的請求。SLA 則可能另外規定，未達合約目標時如何補償。
+<b>What this tells you:</b> The SLO is the engineering target, and a contractual consequence applies only if the SLA includes it. In short, the SLO is the internal target and the SLA is the customer commitment.	<b>這說明了什麼：</b>SLO 是工程目標，只有 SLA 載明時才會有合約後果。簡單說，SLO 是內部目標，SLA 是對客戶的承諾。
+Diagram 2 · Sequence — response-time anatomy and tail-latency amplification	圖 2 · 循序圖：回應時間的組成與尾端延遲放大
+Meet the five participants from left to right: <span1>“End User”</span>, <span2>“Frontend API”</span>, <span3>“Recommendation”</span>, <span4>“Timeline Svc”</span> and <span5>“Ads Svc”</span>. The frames separate <span6>“Fan-out to backends”</span> from <span7>“Rejoin at the slowest”</span>. You'll follow one page request through parallel calls and back to the user.	由左到右認識五個參與者：<span1>“End User”</span>、<span2>“Frontend API”</span>、<span3>“Recommendation”</span>、<span4>“Timeline Svc”</span> 和 <span5>“Ads Svc”</span>。外框把 <span6>“Fan-out to backends”</span> 和 <span7>“Rejoin at the slowest”</span> 分開。你會跟著一個頁面請求，經過平行呼叫再回到使用者。
+“GET /home” starts the client's stopwatch. The Frontend API calls all three services in parallel; each outbound arrow says “call: network 2ms”. Count that network time as part of what the client waits for.	“GET /home” 啟動用戶端的碼表。Frontend API 平行呼叫三個服務，每支向外的箭頭都寫著 “call: network 2ms”。這段網路時間也要算進用戶端的等待。
+Read the returns next. Recommendation has “queue 2ms + service 25ms”; Ads Svc has “queue 5ms + service 20ms”. Timeline Svc has “queue 180ms + service 40ms”. Most of its delay is waiting in a queue, labelled “head-of-line blocking in the queue”. Faster computation alone won't remove that 180ms wait.	接著讀回傳。Recommendation 是 “queue 2ms + service 25ms”；Ads Svc 是 “queue 5ms + service 20ms”；Timeline Svc 是 “queue 180ms + service 40ms”。它的延遲大多花在排隊，標示為 “head-of-line blocking in the queue”。光是加快計算，消除不了那 180ms 的等待。
+At <span1>“Rejoin at the slowest”</span>, the frontend waits for the required replies before sending “200 OK in 230ms”. The <b>slowest</b> call dominates the answer, with the rest of the path contributing too. The two faster calls don't cancel out the slow one.	在 <span1>“Rejoin at the slowest”</span>，前端要等所有必要的回覆，才送出 “200 OK in 230ms”。<b>最慢的</b>呼叫主導了答案，路徑上的其他部分也有貢獻。另外兩個較快的呼叫，並不能抵銷那個慢的。
+That's <span1>tail latency amplification</span>: each extra required backend call adds another chance to encounter a slow response. Measure the full request at the client and look at each call's high percentiles to find the delay.	這就是<span1>尾端延遲放大（tail latency amplification）</span>：每多一個必要的後端呼叫，就多一次遇到慢回應的機會。請在用戶端測量完整請求，並查看每個呼叫的高百分位數，找出延遲來源。
+Disaggregated inference with cache-aware routing: separate prefill/decode (Together AI industry case)	分離式推論與快取感知路由：把 prefill 和 decode 分開（Together AI 業界案例）
+Take the four lanes from left to right: <span1>“01 / Request”</span>, <span2>“02 / Prefill”</span>, <span3>“03 / Memory”</span> and <span4>“04 / Decode”</span>. Prefill builds KV memory for the prompt; decode generates tokens one at a time. This reported design separates them so each can use its own hardware capacity.	由左到右看四條泳道：<span1>“01 / Request”</span>、<span2>“02 / Prefill”</span>、<span3>“03 / Memory”</span> 和 <span4>“04 / Decode”</span>。Prefill 為提示詞建立 KV 記憶體；decode 則逐一產生 token。報告中的設計把兩者分開，讓各自使用自己的硬體容量。
+Begin at <span1>“Client Request”</span>, labelled “long-context prompt” and “100K-token class”. The “new prompt” arrow reaches <span2>“Cache-Aware Router”</span>. Its “cold vs warm estimate” and “reuse check” labels ask how much of the prompt has already been processed.	從 <span1>“Client Request”</span> 開始，標示為 “long-context prompt” 和 “100K-token class”。“new prompt” 箭頭到達 <span2>“Cache-Aware Router”</span>。上面的 “cold vs warm estimate” 和 “reuse check” 標籤，問的是這段提示詞有多少已經處理過。
+Follow the fork. A cold prompt with low reported cache reuse goes to <span1>“Pre-Prefill Tier”</span> for full computation and cache fill. A warm prompt with high reported reuse goes to <span2>“Prefill Pool”</span>, where the path reuses prepared KV memory. Keep the cold and warm paths separate as you trace them.	沿著分岔走。快取重用率低的冷提示詞進入 <span1>“Pre-Prefill Tier”</span>，做完整計算並填入快取。重用率高的熱提示詞進入 <span2>“Prefill Pool”</span>，重用已準備好的 KV 記憶體。追蹤時請把冷、熱兩條路徑分開。
+The memory lane has three tiers: <span1>“GPU Memory”</span> holds L1 KV blocks, <span2>“Host DRAM”</span> holds L2 KV blocks, and <span3>“Distributed Cache”</span> provides L3 over RDMA. “new KV blocks” fills the distributed cache. “KV fetch over RDMA” brings blocks into the Prefill Pool; “local KV reuse” needs no transfer when the block is already on the GPU.	記憶體泳道有三層：<span1>“GPU Memory”</span> 存放 L1 KV 區塊，<span2>“Host DRAM”</span> 存放 L2 KV 區塊，<span3>“Distributed Cache”</span> 則透過 RDMA 提供 L3。“new KV blocks” 會填入分散式快取。“KV fetch over RDMA” 把區塊帶進 Prefill Pool；如果區塊已經在 GPU 上，“local KV reuse” 就不需要傳輸。
+The warm “TTFT path” and the cold “cold prefill output” path lead into the latency-isolated <span1>“Decode Pool”</span> on B200 GPUs. “generated tokens” then streams to <span2>“Response”</span>. By separating prefill and decode and reusing repeated prefixes, the source reports about <span3>1.1 QPS/GPU</span> against a <span4>0.75</span> baseline, roughly <span5>47%</span> more sustained throughput under its tail-sensitive SLO in the reported <span6>B200</span> evaluation. Those are that source's reported results, with that setup's conditions.	熱的 “TTFT path” 和冷的 “cold prefill output” 路徑，都通往位於 B200 GPU 上、延遲獨立的 <span1>“Decode Pool”</span>。接著 “generated tokens” 串流到 <span2>“Response”</span>。該來源指出，把 prefill 和 decode 分開，並重用重複的前綴後，達到約 <span3>1.1 QPS/GPU</span>，基準則為 <span4>0.75</span>；在其 <span6>B200</span> 評估中，於對尾端敏感的 SLO 之下，持續吞吐量約提升 <span5>47%</span>。這些是該來源在其特定條件下回報的結果。
+Industry-case source: the Together AI report on cache-aware disaggregated inference (2026-03-04) — <a1>Cache-Aware Disaggregated Inference</a>.	業界案例出處：Together AI 關於快取感知分離式推論的報告（2026-03-04）：<a1>Cache-Aware Disaggregated Inference</a>。
+A burst meets a fixed service rate	當流量暴增遇上固定的處理速率
+The average hides the slow user	平均值藏住了慢的使用者
+Reliability and fault tolerance	可靠性與容錯
+Reliability means <b>continuing to work correctly under stated conditions</b>. That includes doing the requested job, handling user mistakes, performing well enough and preventing unauthorized access. Fault tolerance helps keep a broken component from becoming a broken service.	可靠性指的是<b>在指定條件下持續正確運作</b>，包括完成要求的工作、處理使用者的錯誤、表現夠快，以及防止未經授權的存取。容錯則是避免一個壞掉的元件演變成壞掉的服務。
+<b><span1>Fault</span>:</b> a component stops working, such as a disk, machine or dependency.	<b><span1>錯誤（fault）</span>：</b>某個元件停止運作，例如磁碟、機器或依賴的服務。
+<b><span1>Failure</span>:</b> the system no longer provides the service the user needs, for example by breaching its SLO. Keep the two levels separate.	<b><span1>失效（failure）</span>：</b>系統不再提供使用者需要的服務，例如違反 SLO。請把這兩個層次分開。
+Example: A component stops; the service continues	範例：元件停了，服務還在
+<b>Setup:</b> Three replicas sit behind a router. One replica shuts down.	<b>情境：</b>路由器後面有三個複本，其中一個關機。
+<b>Walk through it:</b> A health check removes it from routing. The two remaining replicas take requests, provided they have enough capacity for the load.	<b>逐步說明：</b>健康檢查把它從路由中移除。只要剩下的容量足以承受負載，另外兩個複本就會接手請求。
+<b>What this tells you:</b> Losing the component is a fault. If the service target still holds, it hasn't become a user-level failure. Check the surviving capacity too.	<b>這說明了什麼：</b>失去元件是錯誤。如果服務目標仍然達成，它就還沒變成使用者層級的失效。也要檢查剩餘容量是否足夠。
+Fault tolerance, SPOF and inherent limits	容錯、SPOF 與固有極限
+A <b>fault-tolerant</b> system keeps serving through a specified set of faults.	<b>容錯的（fault-tolerant）</b>系統，在遇到一組指定的錯誤時仍能繼續服務。
+A component whose failure the service can't tolerate is a <b>Single Point of Failure (SPOF)</b>.	如果某個元件失效是服務無法承受的，它就是<b>單點故障（Single Point of Failure，SPOF）</b>。
+State the limit: for example, at most 2 of N disks, or 1 of 3 nodes. “Any number of faults” isn't a useful guarantee.	要說明上限，例如：N 顆磁碟中最多 2 顆，或 3 個節點中的 1 個。「任意數量的錯誤」不是有用的保證。
+If a timeline worker dies, its replacement needs to continue without lost or duplicate posts. That goal needs <span1>exactly-once semantics</span> within a defined boundary; Chapter 12 examines the mechanism.	如果時間軸的 worker 掛掉，接替者必須能接續工作，而且貼文不遺失也不重複。這個目標需要在明確邊界內的<span1>恰好一次語意（exactly-once semantics）</span>，第 12 章會探討其機制。
+<b>Fault injection and chaos engineering:</b> controlled faults exercise recovery paths. Test the error handling too; many serious bugs appear there rather than on the normal path.	<b>故障注入與混沌工程（chaos engineering）：</b>以受控的錯誤來演練復原路徑。錯誤處理的程式碼也要測試，許多嚴重的錯誤都出現在那裡，而不是正常路徑上。
+Three fault sources: hardware, software, humans	三種錯誤來源：硬體、軟體、人
+Hardware	硬體
+Hardware faults, software bugs and mistaken operations need different recovery paths. A live copy cannot undo every kind of damage.	硬體錯誤、軟體錯誤和操作失誤，需要不同的復原方式。線上副本無法還原每一種損害。
+Example: Three faults need three recovery methods	範例：三種錯誤需要三種復原方法
+<b>Setup:</b> A replica's disk fails, a new release crashes on certain inputs, and an incorrect command deletes a table.	<b>情境：</b>某個複本的磁碟故障、新版本遇到特定輸入會當機，以及一個錯誤指令刪掉了資料表。
+<b>Walk through it:</b> A healthy replica covers the disk failure. Rolling back the release limits the bug. The deletion needs a restore or point-in-time recovery.	<b>逐步說明：</b>健康的複本可以應付磁碟故障；回復版本可以限制程式錯誤的影響；誤刪則需要還原，或復原到某個時間點。
+<b>What this tells you:</b> Live replicas don't replace backups. A mistaken deletion can be replicated to every copy. Pick the recovery method for the fault.	<b>這說明了什麼：</b>線上複本不能取代備份。誤刪可能會被複寫到每一份副本。請依錯誤類型選擇復原方法。
+Plan for a failed component and a way to continue serving while recovering it. The book's hardware examples give a sense of the scale:	要為元件故障預作準備，並在復原期間有辦法繼續服務。原書的硬體例子可以讓你對規模有概念：
+Hard disks: 2–5% fail per year; a 10,000-disk cluster sees roughly one failure a day.	硬碟：每年 2–5% 會故障；10,000 顆磁碟的叢集大約每天會壞一顆。
+SSDs: 0.5–1% fail per year, with an uncorrectable error around once a year.	SSD：每年 0.5–1% 會故障，且大約每年出現一次無法修正的錯誤。
+Roughly 1 in 1,000 machines has a CPU core that occasionally returns a wrong result; RAM can also flip bits.	大約每 1,000 台機器中，就有一台的 CPU 核心偶爾會算出錯誤結果；RAM 也可能發生位元翻轉。
+Power loss, fire, flood or even solar storms can affect a whole datacenter.	停電、火災、水災，甚至太陽風暴，都可能影響整個資料中心。
+Use redundancy, such as <span1>RAID</span>, dual power and replicas, and spread it across <span2>availability zones</span>. Check that the copies don't share the failure you're trying to survive.	使用冗餘，例如 <span1>RAID</span>、雙電源和複本，並分散到不同的<span2>可用區（availability zone）</span>。請確認這些副本不會同時受到你想要撐過的那種故障影響。
+Example: Losing a disk	範例：失去一顆磁碟
+<b>Setup:</b> Replica A stores data on a local disk, and that disk fails.	<b>情境：</b>複本 A 把資料存在本機磁碟上，而那顆磁碟壞了。
+<b>Walk through it:</b> B continues serving from its healthy copy. Rebuild A from a snapshot and the subsequent log.	<b>逐步說明：</b>B 以健康的副本繼續服務。A 則從快照和之後的日誌重建。
+<b>What this tells you:</b> Redundancy needs the right failure boundaries. Two processes on the same disk aren't independent of that disk's failure.	<b>這說明了什麼：</b>冗餘需要正確的故障邊界。同一顆磁碟上的兩個程序，並不能獨立於那顆磁碟的故障。
+Software (riskier because it is correlated)	軟體（因為彼此相關，所以更危險）
+Making more copies of the same buggy software can copy the fault too. Match the recovery method to the failure:	把有錯誤的軟體多複製幾份，錯誤也會跟著複製。請依故障類型選擇復原方法：
+A shared software bug can affect every node running that version.	共同的軟體錯誤，可能影響每個執行該版本的節點。
+The examples include the 2012 leap-second bug that hung Java apps and SSD firmware that failed after exactly 32,768 hours.	例子包括 2012 年讓 Java 應用程式卡死的閏秒錯誤，以及剛好在 32,768 小時後失效的 SSD 韌體。
+A process can consume shared CPU, memory or network capacity; a dependency can slow down; interactions can produce unexpected behavior.	某個程序可能耗盡共用的 CPU、記憶體或網路容量；依賴的服務可能變慢；元件之間的互動也可能產生意料之外的行為。
+<b>Cascading failure:</b> one component's trouble overloads the next, which passes the pressure onward.	<b>連鎖失效（cascading failure）：</b>一個元件出問題，讓下一個過載，壓力再繼續往後傳。
+Example: A bug shared by every copy	範例：每份副本都有的錯誤
+<b>Setup:</b> Input <code1>size=-1</code> crashes the new worker version.	<b>情境：</b>輸入 <code1>size=-1</code> 會讓新版 worker 當機。
+<b>Walk through it:</b> Deploy that version to 20 replicas and you copy the bug 20 times. A canary and a rollback path limit how far a bad release spreads.	<b>逐步說明：</b>把這個版本部署到 20 個複本，等於把錯誤複製 20 次。金絲雀部署（canary）和回復路徑能限制壞版本擴散的範圍。
+<b>What this tells you:</b> Replication helps with independent hardware faults. A shared code bug can hit every copy at once. More replicas won't remove that bug.	<b>這說明了什麼：</b>複寫有助於應付獨立的硬體錯誤；共同的程式錯誤則可能同時擊中所有副本。增加複本並不會消除那個錯誤。
+Humans and reliability	人與可靠性
+The studies discussed here put <b>operator configuration changes</b> among the leading causes of outages; hardware accounts for 10–25% of cases.	這裡討論的研究指出，<b>維運人員的設定變更</b>是停機的主要原因之一；硬體只占 10–25%。
+“Human error” describes a <b>symptom</b>. Keep investigating the tools, permissions, review process and recovery options that allowed the error to cause an outage.	「人為疏失」描述的是<b>症狀</b>。請繼續追查：是什麼樣的工具、權限、審查流程和復原選項，讓這個疏失演變成停機。
+Use manual tests and <span1>property testing</span>, reversible configuration changes, gradual rollout, clear monitoring and interfaces that make safe actions easy.	使用人工測試與<span1>性質測試（property testing）</span>、可回復的設定變更、逐步推出、清楚的監控，以及讓安全操作變得容易的介面。
+A <b><span1>blameless postmortem</span></b> shares what happened without fear of punishment so the team can prevent a repeat.	<b><span1>不究責事後檢討（blameless postmortem）</span></b>讓大家不必擔心受罰，坦白分享發生了什麼，團隊才能防止再次發生。
+“Bob should have been more careful” and “rewrite the backend in Haskell” both leave the actual prevention mechanism unexplained.	「Bob 應該更小心」和「用 Haskell 重寫後端」，都沒有說明真正的預防機制是什麼。
+Diagram 3 — from SPOF to a fault-tolerant architecture	圖 3：從 SPOF 到容錯架構
+Diagram 3 · Architecture — redundancy across two availability zones	圖 3 · 架構圖：橫跨兩個可用區的冗餘
+Begin with the two failure boundaries: <span1>“Availability Zone A”</span> (“AZ-a”) and <span2>“Availability Zone B”</span> (“AZ-b”). <span3>“Users”</span> sit outside them. Zone A contains a <span4>“Load Balancer”</span>, <span5>“Service Node A”</span> with stateless handlers, and <span6>“Primary DB”</span>, which accepts writes. Zone B contains <span7>“Service Node B”</span> and <span8>“Replica DB”</span>, labelled “failover target”.	先看兩個故障邊界：<span1>“Availability Zone A”</span>（“AZ-a”）和 <span2>“Availability Zone B”</span>（“AZ-b”）。<span3>“Users”</span> 位於它們之外。Zone A 包含 <span4>“Load Balancer”</span>、採用無狀態處理程式的 <span5>“Service Node A”</span>，以及接受寫入的 <span6>“Primary DB”</span>。Zone B 包含 <span7>“Service Node B”</span> 和標示為 “failover target” 的 <span8>“Replica DB”</span>。
+Follow normal traffic: HTTPS reaches the Load Balancer, then “route request” reaches Service Node A. The nodes are <span1>stateless</span>, and <span2>health checks</span> help the balancer find a healthy one. The service's “read / write” path reaches the primary database.	沿著正常流量走：HTTPS 到達 Load Balancer，接著 “route request” 到達 Service Node A。節點都是<span1>無狀態的（stateless）</span>，<span2>健康檢查</span>則幫助負載平衡器找到健康的節點。服務的 “read / write” 路徑通往主資料庫。
+Now trace the dashed path to Service Node B. Service-node <span1>failover</span> moves traffic to the healthy handler. The database path points at the replica as the failover target; handling writes there requires the database failover as well. Rerouting the API alone doesn't complete that step.	再追蹤通往 Service Node B 的虛線路徑。服務節點的<span1>容錯移轉</span>會把流量移到健康的處理程式。資料庫路徑則指向作為容錯移轉目標的複本；要在那裡處理寫入，資料庫也必須完成容錯移轉。只重新導向 API，並不算完成這一步。
+The dashed primary-to-replica arrow is <span1>async replication</span>. Keep its lag in mind when reasoning about recovery. Separate <b>availability zones</b> protect against a shared zone failure; two nodes inside the same failed zone don't. Also inspect shared dependencies, including the load balancer, before claiming there's no <span2>SPOF</span>.	從主節點到複本的虛線箭頭是<span1>非同步複寫（async replication）</span>。推論復原行為時，要記得它會落後。分開的<b>可用區</b>能防範整個區域一起故障；同一個故障區內的兩個節點則不能。在宣稱沒有 <span2>SPOF</span> 之前，也要檢查共用的依賴，包括負載平衡器。
+The diagram's intended tolerance is bounded: a node or a zone, with enough surviving capacity and a working failover path. The same service-node redundancy supports <b>rolling upgrades</b>: restart nodes one at a time while healthy nodes serve traffic. Avoiding <span1>downtime</span> still depends on that capacity and compatible changes.	這張圖打算承受的錯誤是有限的：一個節點或一個區，而且剩餘容量足夠、容錯移轉路徑可用。同樣的服務節點冗餘也支援<b>滾動升級</b>：逐一重新啟動節點，由健康的節點繼續服務。能否避免<span1>停機</span>，仍取決於容量和變更是否相容。
+Scalability	可擴展性
+“This system is scalable” leaves out the useful part. Scalable for which <b>growing load</b>, while keeping which quality target? Describe how the load changes, what resources or design changes maintain performance, and where this architecture reaches its limit.	「這個系統是可擴展的」漏掉了最有用的部分。是針對哪一種<b>成長中的負載</b>可擴展？同時維持哪個品質目標？請描述負載如何變化、哪些資源或設計變更能維持效能，以及這個架構會在哪裡碰到極限。
+Example: Which dimension needs to scale?	範例：哪個面向需要擴展？
+<b>Setup:</b> Ten thousand drivers send a location every 5 seconds: <code1>2000 update/s</code>.	<b>情境：</b>一萬名司機每 5 秒回傳一次位置：<code1>2000 update/s</code>。
+<b>Walk through it:</b> A hundred thousand drivers raise that to <code1>20,000 update/s</code>, even if ride-search traffic stays the same.	<b>逐步說明：</b>十萬名司機會讓它上升到 <code1>20,000 update/s</code>，即使叫車搜尋的流量不變。
+<b>What this tells you:</b> Measure capacity for location writes, spatial search and history separately. “Scalable” isn't a single number.	<b>這說明了什麼：</b>位置寫入、空間搜尋和歷史紀錄的容量要分別測量。「可擴展」不是單一數字。
+A note to startups	給新創公司的提醒
+For a new product with few users, keep the system simple enough to learn from and easy enough to change. Building for imaginary scale can waste effort or lock the team into a design before the needs are clear.	對使用者還很少的新產品，系統要簡單到能從中學習，也容易修改。為想像中的規模而建，可能浪費力氣，或在需求還不清楚時就把團隊鎖進某種設計。
+Watch real growth and capacity headroom. When the product grows, measure the bottlenecks and revise the design around them.	留意真實的成長和剩餘容量。產品成長時，測量瓶頸，再針對瓶頸修改設計。
+Understanding load, and two key questions	了解負載，以及兩個關鍵問題
+Ask two questions: what happens if load grows on the same resources, and what resources would keep performance steady?	問兩個問題：在同樣的資源上負載成長，會發生什麼事？要維持效能穩定，需要多少資源？
+<b>Describe the load:</b> requests/second, GB/day, peak concurrent users, read/write ratio, cache hit rate and items per user. Inspect averages and extremes, such as celebrity traffic.	<b>描述負載：</b>每秒請求數、每日 GB 數、尖峰同時使用者數、讀寫比例、快取命中率，以及每位使用者的項目數。平均值和極端情況（例如名人流量）都要看。
+<b>First question:</b> on fixed resources, what happens to performance when load doubles?	<b>第一個問題：</b>資源固定時，負載加倍，效能會怎樣？
+<b>Second question:</b> how much additional hardware or design work keeps performance at the target?	<b>第二個問題：</b>要讓效能維持在目標上，還需要多少硬體或設計工作？
+<b>Linear scalability:</b> twice the resources handle twice the load at the same performance. Don't assume this; costs can grow faster than load.	<b>線性可擴展性：</b>兩倍資源以同樣效能承受兩倍負載。不要假設一定如此；成本可能成長得比負載還快。
+Example: Two capacity-test questions	範例：容量測試的兩個問題
+<b>Setup:</b> At <code1>500 req/s</code>, the result is <code2>p99=100 ms</code>. At <code3>1000 req/s</code>, it rises to <code4>900 ms</code>.	<b>情境：</b>在 <code1>500 req/s</code> 時，結果是 <code2>p99=100 ms</code>；到了 <code3>1000 req/s</code>，則上升到 <code4>900 ms</code>。
+<b>Walk through it:</b> First find why the queue grows on the fixed hardware. Then measure which resources or design changes would keep response time at <code1>100 ms</code>.	<b>逐步說明：</b>先找出在固定硬體上佇列為什麼變長，再測量哪些資源或設計變更能讓回應時間維持在 <code1>100 ms</code>。
+<b>What this tells you:</b> Doubling traffic doesn't automatically mean doubling CPU. A lock or disk may be the limit. Find that limit before buying more capacity.	<b>這說明了什麼：</b>流量加倍，不代表 CPU 就要加倍。瓶頸可能是鎖或磁碟。先找出極限，再購買更多容量。
+Scalability models	擴展模型
+Architecture	架構
+Idea	概念
+Main weakness	主要弱點
+<span1>Shared-Memory</span> (scale up)	<span1>共享記憶體（shared-memory）</span>（向上擴展）
+One machine with more cores, RAM and disk; parallel work through threads and processes	一台擁有更多核心、RAM 和磁碟的機器，透過執行緒與程序平行工作
+Costs can grow faster than capacity; bottlenecks limit gains	成本可能成長得比容量快；瓶頸會限制效益
+<span1>Shared-Disk</span> (NAS / SAN)	<span1>共享磁碟（shared-disk）</span>（NAS / SAN）
+Several machines with separate CPU/RAM and shared storage	多台機器各有 CPU/RAM，共用儲存空間
+Resource contention and locking limit scale	資源競爭與鎖定限制了規模
+<span1>Shared-Nothing</span> (scale out)	<span1>無共享（shared-nothing）</span>（向外擴展）
+Each node has its own CPU/RAM/disk and coordinates over the network	每個節點有自己的 CPU/RAM/磁碟，透過網路協調
+Requires explicit <span1>sharding</span> and distributed coordination	需要明確的<span1>分片（sharding）</span>和分散式協調
+Scaling up gives one machine more capacity. Scaling out adds machines. Which resources they share changes the coordination work. <span1>Cloud-native</span> databases that separate storage and compute may resemble shared-disk designs, but expose a purpose-built database API instead of a shared filesystem. You still need to measure the limits of that design.	向上擴展（scale up）是讓一台機器有更多容量，向外擴展（scale out）則是增加機器。它們共用哪些資源，會改變協調工作的內容。把儲存與運算分離的<span1>雲端原生</span>資料庫，看起來可能像共享磁碟設計，但它提供的是專用的資料庫 API，而不是共用檔案系統。你仍然需要測量該設計的極限。
+Example: Scaling up and scaling out	範例：向上擴展與向外擴展
+<b>Setup:</b> A job takes 10 minutes on 8 cores, and its memory is full.	<b>情境：</b>某個工作在 8 核心上要跑 10 分鐘，而且記憶體已滿。
+<b>Walk through it:</b> Adding RAM and cores to that machine is scale-up. Splitting the input across machines is scale-out, with data transfer and result merging to account for.	<b>逐步說明：</b>替那台機器增加 RAM 和核心，是向上擴展。把輸入分到多台機器，是向外擴展，但要計入資料傳輸和結果合併。
+<b>What this tells you:</b> How well the work splits, and what coordination costs, determine the benefit of scale-out. Not every job divides cheaply.	<b>這說明了什麼：</b>工作能不能順利切分，以及協調要付出多少成本，決定了向外擴展的效益。不是每個工作都能便宜地切開。
+Scalability principles + Diagram 4	擴展原則 + 圖 4
+Measure the bottleneck before buying more of a resource. Extra capacity in the wrong place may leave response time unchanged.	購買更多資源之前，先測量瓶頸。把容量加在錯的地方，回應時間可能毫無改變。
+<b>The workload matters:</b> 100K requests/s × 1KB and 3 requests/min × 2GB have roughly the same byte throughput, but very different request sizes and rates.	<b>工作負載很重要：</b>每秒 100K 個請求 × 1KB，和每分鐘 3 個請求 × 2GB，位元組吞吐量大致相同，但請求大小和速率天差地遠。
+<b>Revisit at 10x growth:</b> a design that works at one scale may need changes at the next order of magnitude. Planning several orders ahead can waste effort.	<b>成長 10 倍時重新檢視：</b>在某個規模可行的設計，到了下一個數量級可能需要改變。提前規劃好幾個數量級，則可能浪費力氣。
+<b>Find useful boundaries:</b> microservices, sharding, streaming and shared-nothing designs split work into independent parts. Where you split determines the coordination cost.	<b>找出有用的邊界：</b>微服務、分片、串流和無共享設計，都是把工作切成獨立的部分。切在哪裡，決定了協調成本。
+<b>Keep the necessary complexity:</b> use a single-machine database if it meets the need. Operating 5 services is simpler than 50. Predictable load also makes autoscaling easier to reason about.	<b>只保留必要的複雜度：</b>單機資料庫能滿足需求就用它。維運 5 個服務比 50 個簡單。負載可預測時，自動擴縮也更容易推論。
+Example: Adding capacity at the wrong bottleneck	範例：把容量加在錯的瓶頸上
+<b>Setup:</b> Ten API servers use only 30% CPU, while database connections wait on a lock.	<b>情境：</b>十台 API 伺服器只用了 30% 的 CPU，資料庫連線卻在等一個鎖。
+<b>Walk through it:</b> Adding 10 API servers creates more requests waiting on the same lock. Shortening the transaction holding the lock is a more direct fix.	<b>逐步說明：</b>再加 10 台 API 伺服器，只會讓更多請求等同一個鎖。縮短持有鎖的交易，才是更直接的解法。
+<b>What this tells you:</b> More capacity helps when it addresses the limiting resource. Measure what's blocking progress before adding servers.	<b>這說明了什麼：</b>容量要加在真正受限的資源上才有用。增加伺服器之前，先測量是什麼擋住了進度。
+Diagram 4 · Workflow — from describing load to the scaling decision	圖 4 · 工作流程：從描述負載到擴展決策
+Read the workflow through three frames: <span1>“01 / Understand Load”</span>, <span2>“02 / Scaling Decision”</span> and <span3>“EX / Revisit”</span>. The stage names above them are <span4>“Describe the load”</span>, <span5>“Ask and decide”</span> and <span6>“Scale and review”</span>. You'll measure, decide, then return to the questions as load grows.	依三個外框閱讀這個流程：<span1>“01 / Understand Load”</span>、<span2>“02 / Scaling Decision”</span> 和 <span3>“EX / Revisit”</span>。上方的階段名稱是 <span4>“Describe the load”</span>、<span5>“Ask and decide”</span> 和 <span6>“Scale and review”</span>。你會先測量、再決定，然後隨著負載成長回到這些問題。
+Inside <span1>“01 / Understand Load”</span>, begin at <span2>“Load Metrics”</span>, labelled “QPS, GB/day, peaks”. The “collect” arrow reaches <span3>“Access Profile”</span>, labelled “read/write, cache hits”. The “avg vs extremes” tag asks you to look at the distribution too. Averages alone can miss the workload that sets the limit.	在 <span1>“01 / Understand Load”</span> 裡，從標示為 “QPS, GB/day, peaks” 的 <span2>“Load Metrics”</span> 開始。“collect” 箭頭通往標示為 “read/write, cache hits” 的 <span3>“Access Profile”</span>。“avg vs extremes” 標籤提醒你也要看分布。只看平均值，可能漏掉真正決定極限的工作負載。
+Follow “feed” into <span1>“Two questions before scaling”</span> inside <span2>“02 / Scaling Decision”</span>. <span3>“Load Doubles?”</span> asks what happens on fixed resources. “answer both” leads to <span4>“Cost to Hold SLA?”</span>, asking what resources keep the target performance. The “decide” arrow reaches <span5>“Scaling Model”</span>, where “up, shared-disk, out” are the options and “minimal complexity” is the constraint.	沿著 “feed” 進入 <span2>“02 / Scaling Decision”</span> 裡的 <span1>“Two questions before scaling”</span>。<span3>“Load Doubles?”</span> 問的是資源固定時會怎樣。“answer both” 通往 <span4>“Cost to Hold SLA?”</span>，問的是維持目標效能需要哪些資源。“decide” 箭頭到達 <span5>“Scaling Model”</span>，選項是 “up, shared-disk, out”，限制則是 “minimal complexity”。
+Then follow “grow” into <span1>“EX / Revisit”</span> and <span2>“Revisit per 10x”</span>. The dashed “new order of magnitude” arrow loops back to Load Doubles? at each 10x increase. Measure the changed load, ask both questions again, and revise the design where the evidence calls for it.	接著沿著 “grow” 進入 <span1>“EX / Revisit”</span> 和 <span2>“Revisit per 10x”</span>。虛線的 “new order of magnitude” 箭頭，在每成長 10 倍時回到 Load Doubles?。重新測量改變後的負載，再問一次這兩個問題，並在證據顯示有必要時修改設計。
+The order matters: collect the load, answer both capacity questions, choose a model, then revisit it with growth. Adding machines is one possible answer. Finding the actual limit comes first.	順序很重要：蒐集負載、回答兩個容量問題、選擇模型，然後隨著成長重新檢視。增加機器只是可能的答案之一，找出真正的極限才是第一步。
+Maintainability	可維護性
+Can the team understand the system, run it and change it safely? That's <b>maintainability</b>. Much of software's cost arrives after the first release, as requirements, environments and bugs change. Keep three concerns in view: <b>operability, simplicity and evolvability</b>.	團隊能不能理解系統、運行它，並安全地修改？這就是<b>可維護性</b>。軟體的成本大多發生在首次發布之後，因為需求、環境和錯誤會不斷改變。請留意三件事：<b>可維運性、簡單性與可演進性</b>。
+Example: A change you can understand and reverse	範例：看得懂、也退得回來的變更
+<b>Setup:</b> The application will replace <code1>phone</code> with <code2>country_code</code> and <code3>number</code>.	<b>情境：</b>應用程式要把 <code1>phone</code> 換成 <code2>country_code</code> 和 <code3>number</code>。
+<b>Walk through it:</b> Add and populate the new fields first. Check the data before enabling the new read path. Remove the old field later.	<b>逐步說明：</b>先新增並填入新欄位。啟用新的讀取路徑之前，先檢查資料。之後再移除舊欄位。
+<b>What this tells you:</b> Staging the change leaves time to detect problems and roll back. Deleting the old field immediately can make the old application version unusable.	<b>這說明了什麼：</b>分階段變更，才有時間發現問題並回復。立刻刪除舊欄位，可能讓舊版應用程式無法使用。
+Operability — make life easy for operations	可維運性：讓維運更輕鬆
+Operability gives the team a clear view of the running service and practical ways to manage problems.	可維運性（operability）讓團隊清楚看到運行中的服務，也有實際可行的方法處理問題。
+Monitor key metrics and use observability to understand runtime behavior.	監控關鍵指標，並利用可觀測性了解執行時的行為。
+Avoid depending on a particular machine; any node should be replaceable or available for maintenance.	避免依賴特定機器；任何節點都應該可以替換，或停下來維護。
+Document the operating model so people can predict what an action will do.	把運作模型寫成文件，讓人能預測某個動作會造成什麼結果。
+Provide safe defaults and explicit overrides, automatic recovery and manual controls.	提供安全的預設值和明確的覆寫方式、自動復原，以及手動控制。
+Prefer predictable behavior over operational surprises.	寧可行為可預測，也不要維運時的驚喜。
+Keep skilled operators able to handle cases the automation doesn't cover.	讓熟練的維運人員保有能力，處理自動化沒有涵蓋的情況。
+Example: Finding the cause of a slow request	範例：找出請求緩慢的原因
+<b>Setup:</b> Request <code1>r42</code> travels from the API to the database. The full path takes <code2>1200 ms</code>.	<b>情境：</b>請求 <code1>r42</code> 從 API 走到資料庫，整條路徑花了 <code2>1200 ms</code>。
+<b>Walk through it:</b> A trace shows that <code1>1100 ms</code> is spent waiting for a connection, rather than executing SQL. The active-connection metric supports that finding.	<b>逐步說明：</b>追蹤紀錄顯示，其中 <code1>1100 ms</code> 花在等待連線，而不是執行 SQL。活躍連線數的指標也支持這個發現。
+<b>What this tells you:</b> A shared request identifier and queue metrics show where to act. “The system is slow” doesn't tell the team which part to fix.	<b>這說明了什麼：</b>共用的請求識別碼和佇列指標，會告訴你該從哪裡下手。「系統很慢」則沒有告訴團隊該修哪一部分。
+Simplicity — tame complexity	簡單性：馴服複雜度
+A simple design makes important rules visible and avoids unnecessary dependencies when they change.	簡單的設計讓重要規則一目了然，並在規則改變時避免不必要的依賴。
+A <span1>big ball of mud</span> is a tangled system where a small change can trigger bugs elsewhere.	<span1>大泥球（big ball of mud）</span>是一種糾結的系統，一點小改動就可能在別處引發錯誤。
+Distinguish essential complexity from accidental complexity. The distinction helps, even though the boundary isn't always clear.	區分本質複雜度和偶然複雜度。即使兩者的界線不一定清楚，這樣區分仍然有幫助。
+Use <b>abstraction</b> to hide details that callers don't need. SQL, for example, hides disk layout, concurrency handling and crash recovery behind a query interface.	用<b>抽象</b>隱藏呼叫端不需要知道的細節。例如 SQL 就把磁碟配置、並行處理和當機復原，藏在查詢介面背後。
+Example: One rule instead of two copies	範例：一條規則，而不是兩份副本
+<b>Setup:</b> A “purchase above 500” discount rule is copied into the web code and a worker, with different implementations.	<b>情境：</b>「消費滿 500」的折扣規則被複製到網頁程式碼和 worker 裡，兩邊的實作還不一樣。
+<b>Walk through it:</b> Move the rule into one domain module. Both paths use the same logic and inputs.	<b>逐步說明：</b>把規則移進一個領域模組，兩條路徑使用相同的邏輯和輸入。
+<b>What this tells you:</b> Now a threshold change happens in one place. Simplicity reduces independent rules and dependencies, rather than merely counting fewer lines.	<b>這說明了什麼：</b>現在修改門檻只要改一個地方。簡單性減少的是獨立規則和依賴，而不只是程式碼行數。
+Evolvability — make change easy	可演進性：讓改變更容易
+New information, priorities, laws and growth change requirements over time.	新資訊、優先順序、法律和成長，都會讓需求隨時間改變。
+Simple, <b>loosely coupled</b> parts are easier to change. That ability to adapt is evolvability.	簡單而<b>鬆耦合（loosely coupled）</b>的部分更容易修改。這種適應能力就是可演進性（evolvability）。
+<b>Irreversibility</b> makes changes riskier. A migration from database A to B is easier to manage when the team has a way back. Preserve that option while checking the new path.	<b>不可逆性（irreversibility）</b>讓變更更危險。從資料庫 A 遷移到 B，如果團隊有退路就容易管理得多。驗證新路徑的同時，請保留這個選項。
+Chapter map — all key concepts at a glance	本章地圖：所有關鍵概念一覽
+Begin at <span1>Nonfunctional Requirements</span> and follow its six branches. <span2>story</span> leads to the timeline case with 500M posts/day. <span3>measure</span> leads to performance, p99 and SLOs. <span4>survive</span> leads to reliability and checking for SPOFs.	從 <span1>Nonfunctional Requirements</span> 開始，沿著六條分支走。<span2>story</span> 通往每天 5 億則貼文的時間軸案例；<span3>measure</span> 通往效能、p99 和 SLO；<span4>survive</span> 通往可靠性和 SPOF 檢查。
+Continue with <span1>grow</span>: revisit scalability at each 10x increase. <span2>simplify</span> leads to maintainability and safe changes. <span3>recall</span> leads to the 20-question interview pack. Use those six verbs to recall the chapter: tell the story, measure, survive faults, grow, simplify and review.	接著是 <span1>grow</span>：每成長 10 倍就重新檢視可擴展性。<span2>simplify</span> 通往可維護性和安全的變更。<span3>recall</span> 通往 20 題的面試重點。用這六個動詞回想本章：說故事、測量、撐過錯誤、成長、簡化、複習。
+Interview pack	面試重點
+6.1 Everything at a glance	6.1 重點一覽
+Term	術語
+One-line definition	一行定義
+Interview keyword	面試關鍵字
+Time observed by the client	用戶端觀察到的時間
+Queue + service + network	排隊 + 服務 + 網路
+Hardware ceiling	硬體上限
+Latency	延遲
+Waiting time in this terminology	在本書用語中指等待時間
+Network delay, queueing	網路延遲、排隊
+p50 / p95 / p99	p50 / p95 / p99
+Threshold for a stated share of requests	指定比例的請求所落在的門檻
+Tail latency	尾端延遲
+Tail Latency Amplification	尾端延遲放大
+More required calls increase the chance of a slow response	必要呼叫越多，遇到慢回應的機率越高
+Slowest required call dominates	最慢的必要呼叫主導結果
+SLO / SLA	SLO / SLA
+Internal quality target / customer contract	內部品質目標／客戶合約
+Percentiles + availability	百分位數 + 可用性
+Materialized View	具體化檢視
+Query result prepared in advance	事先準備好的查詢結果
+Cheaper reads, more write work	讀取更便宜，寫入工作更多
+Fan-out	扇出
+Downstream operations per original operation	每個原始操作引發的下游操作
+×200 in the timeline case	時間軸案例中為 ×200
+Metastable Failure	亞穩態失效（metastable failure）
+Overload that persists after incoming load falls	流入負載下降後仍持續的過載
+Retry storm	重試風暴
+Fault vs Failure	錯誤與失效（fault vs failure）
+Component fault vs service failure	元件錯誤與服務失效
+Two levels, one event	同一事件的兩個層次
+SPOF	SPOF
+A component whose failure stops the required service	一旦失效就會讓必要服務停擺的元件
+Single point of failure	單點故障
+Fault Injection	故障注入（fault injection）
+Controlled faults to exercise recovery	以受控錯誤演練復原
+Chaos engineering	混沌工程
+Blameless Postmortem	不究責事後檢討（blameless postmortem）
+Incident review without assigning blame	不指責個人的事故檢討
+Find systemic ways to prevent recurrence	找出系統性的預防方法
+Maintaining quality as a specified load grows	在指定負載成長時維持品質
+Not one-dimensional	不是單一面向
+Shared-Nothing	無共享（shared-nothing）
+Independent resources with network coordination	資源各自獨立，透過網路協調
+Scale out + sharding	向外擴展 + 分片
+Operability / Simplicity / Evolvability	可維運性／簡單性／可演進性
+Running, understanding and changing the system	運行、理解與修改系統
+Long-term maintenance cost	長期維護成本
+6.2 Frequent interview questions (click for answers)	6.2 常見面試問題（點擊看答案）
+1. What is a nonfunctional requirement? Give three examples.	1. 什麼是非功能需求？請舉三個例子。
+A nonfunctional requirement states how well a feature needs to work. Performance, reliability, scalability, maintainability, security and compliance are examples. Give each requirement a metric, a load condition and a way to decide whether it was met.	非功能需求說明一個功能需要做得多好。效能、可靠性、可擴展性、可維護性、安全性與合規都是例子。每項需求都要有指標、負載條件，以及判斷是否達成的方法。
+2. Why does polling fail for the timeline? Give the numbers.	2. 為什麼輪詢不適合時間軸？請給出數字。
+Polling repeats work at a rate set by the user count and refresh interval, even when nothing changes. In this case, 10M users refreshing every 5s create 2M queries/second. Collecting posts from 200 followees gives the rough 400M lookups/second estimate. Check both the frequency and cost of a refresh.	即使什麼都沒變，輪詢仍會以使用者人數和重新整理間隔所決定的速率重複工作。在這個案例中，1000 萬名使用者每 5 秒重新整理一次，會產生每秒 200 萬次查詢。再加上蒐集 200 位被追蹤者的貼文，粗估為每秒 4 億次查找。重新整理的頻率和成本都要檢查。
+3. Define fan-out and the fan-out factor.	3. 請定義扇出與扇出係數。
+One action creates several downstream operations. The ratio is the fan-out factor. For the timeline example, 5,800 posts/second × 200 followers per post ≈ 1.16M timeline writes/second. Keep the original rate and the multiplier visible.	一個動作引發多個下游操作，兩者的比例就是扇出係數。以時間軸為例，每秒 5,800 則貼文 × 每則 200 位追蹤者 ≈ 每秒 116 萬次時間軸寫入。請同時寫出原始速率和倍數。
+4. What does a materialized view sacrifice?	4. 具體化檢視犧牲了什麼？
+A materialized view makes reads cheaper by preparing the answer early. Building, storing and updating it cost work. If updates are asynchronous, measure freshness too: the prepared answer can lag behind its source.	具體化檢視提早準備答案，讓讀取更便宜。建立、儲存和更新它都要付出工作。如果更新是非同步的，也要測量新鮮度：準備好的答案可能落後於來源。
+5. How is the celebrity problem solved?	5. 名人問題怎麼解決？
+Use a hybrid. Fan out ordinary authors' posts when they publish; merge a celebrity's posts into the prepared list when someone reads. That avoids millions of writes for a single celebrity post, at the cost of extra read-time work. For users following unusually many accounts, the case also considers sampling writes.	採用混合做法。一般作者的貼文在發布時扇出；名人的貼文則在有人讀取時才合併進準備好的清單。這樣名人發一則貼文就不必寫入數百萬次，代價是讀取時多做一些工作。對追蹤帳號異常多的使用者，案例也考慮抽樣寫入。
+6. How do response time, service time and latency differ?	6. 回應時間、服務時間和延遲有何不同？
+Response time is the full wait the client observes. Service time is the actual processing; queueing is the wait before that processing. Sources use “latency” in different ways, so define it before comparing numbers. Then you can tell which part of the request needs attention.	回應時間是用戶端觀察到的完整等待。服務時間是實際處理的時間；排隊則是處理之前的等待。各種資料對「延遲」的用法不同，比較數字之前要先定義清楚，才能判斷請求的哪個部分需要處理。
+7. Why use percentiles instead of the mean?	7. 為什麼用百分位數而不是平均值？
+The mean hides the shape of the distribution. The median, p50, shows the middle; p95, p99 and p999 show the slower end. Look at both the typical wait and the tail before deciding whether the service feels fast enough.	平均值隱藏了分布的形狀。中位數 p50 呈現中間的情況；p95、p99 和 p999 呈現較慢的那一端。判斷服務是否夠快之前，一般等待和尾端都要看。
+8. What trade-off does the book’s Amazon p99.9 example show?	8. 書中的 Amazon p99.9 例子呈現了什麼取捨？
+The book's example connects slower responses with customers who have long purchase histories, and says improving that tail can matter. But pushing from p99.9 to p99.99, one request in 10,000, can cost much more for less benefit. Compare the affected users with the product target. Treat the example as historical context, rather than a company's fixed policy today.	書中的例子把較慢的回應和購買紀錄很長的顧客連在一起，指出改善這段尾端可能很重要。但從 p99.9 推進到 p99.99（一萬個請求中的一個），成本可能高得多，效益卻更小。請拿受影響的使用者和產品目標相比。把這個例子當成歷史背景，而不是該公司今日的固定政策。
+9. What is tail latency amplification?	9. 什麼是尾端延遲放大？
+If a page needs several backend replies, one slow reply can delay the whole page. Each extra required call adds another chance to encounter that delay. Parallel calls don't remove the need to wait for the slowest required result.	如果一個頁面需要多個後端回覆，只要一個慢，就會拖慢整個頁面。每多一個必要呼叫，就多一次遇到延遲的機會。平行呼叫並不能免除等待最慢的必要結果。
+10. How do SLO and SLA differ?	10. SLO 和 SLA 有何不同？
+An SLO is an engineering quality target, such as p99 under 1s and 99.9% successful valid requests. An SLA is the customer agreement, including any consequences it defines for a breach. State the metric, measurement window and conditions for each. A refund follows from the contract, rather than from the SLO label alone.	SLO 是工程品質目標，例如 p99 低於 1 秒、99.9% 的有效請求成功。SLA 是與客戶的協議，包括違約時的後果。兩者都要寫明指標、測量視窗和條件。退款來自合約，而不是單憑 SLO 這個名稱。
+11. Why is averaging percentiles wrong?	11. 為什麼對百分位數取平均是錯的？
+Averaging percentiles doesn't give the percentile of the combined requests. Even the median of medians can be wrong. Merge the samples or compatible summaries, such as histograms or suitable HdrHistogram, t-digest and DDSketch data, while retaining sample counts. Calculate the combined percentile from that merged distribution.	對百分位數取平均，得不到合併後請求的百分位數；就算取中位數的中位數也可能是錯的。請合併樣本，或合併相容的摘要（例如直方圖，或合適的 HdrHistogram、t-digest 與 DDSketch 資料），並保留樣本數。再從合併後的分布計算百分位數。
+12. Separate fault from failure.	12. 請區分錯誤與失效。
+A fault means a component broke: a disk, machine or dependency. A failure means the system no longer delivers the required service, for example by missing its SLO. Fault tolerance tries to stop the component problem from reaching the user.	錯誤（fault）是某個元件壞了：磁碟、機器或依賴的服務。失效（failure）是系統不再提供必要的服務，例如未達 SLO。容錯就是設法不讓元件的問題波及使用者。
+13. What is a SPOF? Give an example.	13. 什麼是 SPOF？請舉例。
+A single point of failure is a component whose loss stops the required service because there's no working alternative. A database with no replica or a lone load balancer can play that role. Inspect the whole request path; extra service replicas don't protect a shared entry point.	單點故障是指某個元件一旦失去，就因為沒有可用的替代而讓必要服務停擺。沒有複本的資料庫，或只有一台的負載平衡器，都可能是單點故障。要檢查整條請求路徑；多加幾個服務複本，並不能保護共用的入口。
+14. Why are software faults worse than hardware ones?	14. 為什麼軟體錯誤比硬體錯誤更糟？
+Nodes running the same version can share the same bug. The book's examples include the 2012 leap-second problem and SSD firmware failure. Resource-hungry processes, slow dependencies and cascading failures add other shared risks. Replication helps with independent hardware faults; canaries and rollback help limit a bad release.	執行同一版本的節點可能都有同樣的錯誤。書中的例子包括 2012 年的閏秒問題和 SSD 韌體失效。耗用大量資源的程序、緩慢的依賴服務和連鎖失效，也會帶來共同的風險。複寫有助於應付獨立的硬體錯誤；金絲雀部署和回復則有助於限制壞版本的影響。
+15. What is fault injection and chaos engineering good for?	15. 故障注入和混沌工程有什麼用？
+Introduce a controlled fault to test the alternate path, alerts and recovery. Define the scope and acceptance criteria first, then measure what happens. The test should answer whether failover works under those conditions.	注入受控的錯誤，測試替代路徑、告警和復原。先定義範圍和驗收標準，再測量發生了什麼。測試應該能回答：在這些條件下，容錯移轉是否有效。
+16. Why isn’t “human error” the cause of an incident?	16. 為什麼「人為疏失」不是事故的原因？
+A person's action may trigger an incident, but “they made a mistake” doesn't explain how to prevent a repeat. Check tool design, permissions, review and rollback. A blameless postmortem helps the team find those improvements and share what happened.	人的動作可能觸發事故，但「他犯了錯」並沒有說明如何防止再次發生。請檢查工具設計、權限、審查和回復機制。不究責事後檢討能幫助團隊找到改善方向，並分享事情經過。
+17. Why isn’t scalability a one-dimensional label?	17. 為什麼可擴展性不是單一面向的標籤？
+Scalability depends on which load grows and which quality target needs to hold. Ask two questions: what happens on fixed resources, and what resources or changes keep performance steady? Then identify where the current architecture reaches its limit.	可擴展性取決於哪種負載在成長，以及要維持哪個品質目標。問兩個問題：資源固定時會怎樣？要維持效能穩定，需要哪些資源或變更？然後找出目前架構的極限在哪裡。
+18. Compare shared-memory, shared-disk and shared-nothing.	18. 比較共享記憶體、共享磁碟與無共享。
+Shared-memory means processors use common memory, typically scaling up one machine. Shared-disk means separate nodes use common storage, such as NAS/SAN. Shared-nothing means each node owns its CPU, memory and disk and coordinates over the network, usually with sharding. Each model puts contention and coordination in different places.	共享記憶體是指處理器使用共同的記憶體，通常是把一台機器向上擴展。共享磁碟是指獨立的節點使用共同的儲存空間，例如 NAS/SAN。無共享是指每個節點擁有自己的 CPU、記憶體和磁碟，透過網路協調，通常搭配分片。每種模型的競爭和協調都發生在不同的地方。
+19. Why shouldn’t a startup worry about scale?	19. 新創公司為什麼不該擔心規模？
+Watch actual growth, but don't spend the team's time on complexity for imaginary demand. Keep the design simple and changeable while measuring capacity and headroom. Revisit it at each 10x increase. Being prepared means knowing when to change, rather than building every possible future design now.	留意實際的成長，但不要讓團隊把時間花在想像中的需求所帶來的複雜度上。保持設計簡單、容易修改，同時測量容量和餘裕，每成長 10 倍就重新檢視。做好準備，指的是知道何時該改變，而不是現在就把未來所有可能的設計都做出來。
+20. The three maintainability principles, plus an irreversibility example?	20. 可維護性的三個原則是什麼？再舉一個不可逆的例子。
+Operability makes the system easier to run, simplicity makes it easier to understand, and evolvability makes it easier to change. Irreversible decisions, such as a database migration with no way back, make future work riskier. Keep a recovery or rollback path while validating the change.	可維運性讓系統更容易運行，簡單性讓它更容易理解，可演進性讓它更容易修改。不可逆的決策，例如沒有退路的資料庫遷移，會讓未來的工作更危險。驗證變更時，要保留復原或回復的路徑。
+6.3 Common interview mistakes	6.3 常見面試錯誤
+Giving only mean response time, without percentiles or the distribution.	只給平均回應時間，沒有百分位數或分布。
+Calling a system scalable without stating the load and how it grows.	說系統可擴展，卻沒有說明負載是什麼、如何成長。
+Skipping the case-study comparison: 400M lookups vs 1.16M writes.	略過案例的比較：4 億次查找與 116 萬次寫入。
+Leaving out celebrities, traffic peaks and users with unusually many followees.	漏掉名人、流量尖峰，以及追蹤異常多人的使用者。
+Confusing a fault with a failure, or overlooking a SPOF.	混淆錯誤與失效，或忽略 SPOF。
+Stopping at “human error” instead of finding ways to prevent recurrence.	停在「人為疏失」，沒有找出防止再次發生的方法。
+6.4 Five-minute pre-interview checklist	6.4 面試前五分鐘檢查清單
+Explain the timeline estimates: 5,800 posts/s, ×200 followers, 1.16M writes/s and 400M lookups/s.	說明時間軸的估算：每秒 5,800 則貼文、×200 位追蹤者、每秒 116 萬次寫入，以及每秒 4 億次查找。
+Separate response time, service time, latency and queueing, then explain why the client measures the full wait.	區分回應時間、服務時間、延遲和排隊，並說明為什麼用戶端要測量完整的等待。
+Explain p50/p95/p99 and tail amplification, and why you can't average percentiles.	說明 p50/p95/p99 和尾端放大，以及為什麼不能對百分位數取平均。
+Distinguish fault from failure, find a SPOF and describe a controlled chaos test.	區分錯誤與失效、找出一個 SPOF，並描述一次受控的混沌測試。
+Compare the three scaling models and ask both capacity questions before choosing one.	比較三種擴展模型，並在選擇之前先問兩個容量問題。
+Explain the three maintainability concerns and the cost of irreversibility.	說明可維護性的三個面向，以及不可逆的代價。
+Interview exercises and hands-on labs	面試練習與動手實驗
+Reviewed on 14 October 2026 for Backend / Distributed Systems. Level refers to the interview brief; full-lab time is separate.	2026 年 10 月 14 日針對後端／分散式系統職務審查。難度是指面試題目；完整實驗的時間另計。
+Method and study path	方法與學習路徑
+Exercise 1 — load math	練習 1：負載計算
+L1 · Foundations	L1 · 基礎
+25 min discussion	討論 25 分鐘
+A teaching day has 86400 seconds and the peak factor is 10; each order emits three notifications. The cache holds one order-summary row keyed by order_id in k logical destinations — and k has nothing to do with those three services.	教學用的一天為 86400 秒，尖峰係數為 10；每筆訂單發出三則通知。快取在 k 個邏輯目的地中，各保存一列以 order_id 為鍵的訂單摘要；k 和那三個服務無關。
+Reviewed interview brief	經審查的面試題目
+Here&#x27;s the thing: you&#x27;ve got 2M orders a day with 10x peaks. First work out average and peak orders/s (teaching day = 86400s) plus the load from three internal notifications per order. Then define one concrete view written to k destinations per order; compare extra writes, read savings, payload size, freshness, and lag — and decide whether materialization pays off.	題目是這樣：每天有 200 萬筆訂單、10 倍尖峰。先算出平均與尖峰的每秒訂單數（教學用的一天 = 86400 秒），以及每筆訂單三則內部通知所帶來的負載。接著定義一個具體的檢視，每筆訂單寫入 k 個目的地；比較額外寫入、省下的讀取、內容大小、新鮮度和落後程度，再判斷具體化是否划算。
+What a good answer demonstrates	好答案會展現什麼
+Gets the average/peak math right	平均值與尖峰計算正確
+Keeps notification fan-out apart from view writes	把通知扇出和檢視寫入分開
+States assumptions and the break-even point	說明假設和損益平衡點
+Interview follow-up:	面試追問：
+Now one giant customer pushes k up 100x — what happens to your tail latency?	現在有一個超大客戶把 k 推高 100 倍，你的尾端延遲會怎樣？
+Extended hands-on laboratory · estimated 30–60 minutes	延伸動手實驗 · 預估 30–60 分鐘
+Say you've got 2M orders/day, three internal notifications per order, and a teaching peak factor of ten. Work out orders/s and messages/s separately. Define a cache holding one order-summary row in k logical destinations; compare k=1 against k=5, with one upsert per destination per order change. Count physical storage replication separately. Define read rate Q, source-read cost C_db, cache-read cost C_cache, and per-write maintenance cost C_w in compatible units. Derive Q×(C_db−C_cache) > λ_order×k×C_w by weighing saved read cost against added write cost. Cover payload, bandwidth, and allowed lag — and explain why three notifications don't mean three cache writes.	假設每天有 200 萬筆訂單、每筆訂單三則內部通知，教學用尖峰係數為十。請分別算出每秒訂單數和每秒訊息數。定義一個快取，在 k 個邏輯目的地各保存一列訂單摘要；比較 k=1 與 k=5，每次訂單變更時對每個目的地做一次 upsert。實體儲存的複寫要另外計算。以相容的單位定義讀取速率 Q、讀取來源的成本 C_db、讀取快取的成本 C_cache，以及每次寫入的維護成本 C_w。權衡省下的讀取成本和增加的寫入成本，推導出 Q×(C_db−C_cache) > λ_order×k×C_w。請涵蓋內容大小、頻寬和可容許的落後，並說明為什麼三則通知不代表三次快取寫入。
+The full laboratory is optional depth work and is not expected within the discussion time.	完整實驗是可選的深入練習，不預期在討論時間內完成。
+Assessment, level and evidence	評估、難度與證據
+Worked solution	完整解答
+Open this exercise in the studio	在練習工作室開啟這題
+Exercise 2 — writing SLO and SLA	練習 2：撰寫 SLO 與 SLA
+30 min discussion	討論 30 分鐘
+Honestly, SLOs, user pain, and outage fallout are the most useful bits here — a dashboard that doesn&#x27;t drive action is just decoration.	老實說，這裡最有用的是 SLO、使用者的痛點和停機的後果；不能促成行動的儀表板只是裝飾。
+Rule of thumb: for order-status lookups, define SLIs and SLOs with measurement windows, latency percentiles, and availability. Draw the line between success, timeout, and dependency errors; design the error budget and burn-rate alerts — and keep your internal SLO separate from the contractual SLA.	經驗法則：針對訂單狀態查詢，定義 SLI 和 SLO，包括測量視窗、延遲百分位數和可用性。劃清成功、逾時和依賴服務錯誤的界線；設計錯誤預算和消耗速率告警；並把內部 SLO 和合約 SLA 分開。
+States the SLI numerator and denominator	說明 SLI 的分子和分母
+Treats latency and availability as separate bets	把延遲和可用性當成兩件事分開處理
+Ties alerts, rollback, and launch calls to the budget	把告警、回復和上線決策與預算連動
+Your average looks great but p99 is on fire — which user groups do you dig into first?	平均值看起來很棒，但 p99 慘不忍睹，你會先調查哪些使用者群？
+Rule of thumb: write an SLO with percentiles and availability for an “order status” service; then say what the SLA owes the customer if the SLO breaks, and what your monitoring dashboard must show.	經驗法則：為「訂單狀態」服務寫一份包含百分位數和可用性的 SLO；再說明 SLO 未達標時 SLA 欠客戶什麼，以及監控儀表板必須顯示什麼。
+Exercise 3 — removing SPOFs	練習 3：移除 SPOF
+45 min discussion	討論 45 分鐘
+Here&#x27;s the thing: two machines alone don&#x27;t kill your control, state, or network SPOFs — you need real multi-AZ thinking and rolling upgrades.	重點是：光有兩台機器，並不能消除控制層、狀態或網路的 SPOF；你需要真正的多 AZ 思維和滾動升級。
+Picture this: one machine — or a whole AZ — just died, and nobody notices. Design an order API with its database and queue that pulls that off. Spell out failure domains, quorum, fencing, session state, health checks, leftover-AZ capacity, and RPO/RTO — plus compatible rolling upgrades and downtime-free rollback.	想像一下：一台機器，甚至整個 AZ，剛剛掛了，卻沒有人察覺。請設計一個能做到這點的訂單 API，連同資料庫和佇列。說明故障範圍、法定人數、fencing、工作階段狀態、健康檢查、剩餘 AZ 的容量和 RPO/RTO，以及相容的滾動升級和不停機回復。
+Spots data- and control-plane failure domains	能指出資料層與控制層的故障範圍
+Keeps HA apart from backup and DR	把高可用和備份、災難復原分開
+Gives testable gates for capacity and rollouts	為容量和推出流程訂出可測試的關卡
+Old and new binaries are live side by side in a rolling upgrade — how do you ship the schema change?	滾動升級時新舊執行檔同時在線，你要如何推出綱要變更？
+Extended hands-on laboratory · estimated 3–6 hours	延伸動手實驗 · 預估 3–6 小時
+Picture this: grab a sample service, list its SPOFs, and sketch a design where losing one machine or one AZ doesn't kill it, and new versions ship with zero downtime (rolling upgrades). Write each decision with its trade-off.	挑一個範例服務，列出它的 SPOF，再畫出一個設計：失去一台機器或一個 AZ 都不會停擺，而且新版本能零停機上線（滾動升級）。每個決策都要寫下取捨。
+Exercise 4 — LLM serving under tail pressure	練習 4：尾端壓力下的 LLM 服務
+Industry case study	業界案例研究
+Picture this: it's 2025 and you own LLM serving; prefill and decode share the same GPUs, tail latency blows up under load, and GPUs are pricey — sketch a serving path that pulls the two apart.	時間是 2025 年，你負責 LLM 服務；prefill 和 decode 共用同一批 GPU，負載一高尾端延遲就暴增，而 GPU 又很貴。請畫出一條把兩者分開的服務路徑。
+Exercise brief (unsolved)	練習說明（無解答）
+Here's the setup: long prompts (the 100K-token class) arrive with repeated prefixes. Where do you put the router that guesses cold versus warm for each prompt? Which tier pays full compute and which one only reads the cache? How many KV levels do you keep, and how do you isolate decode from prefill noise? Sketch the path step by step — there's no ready answer here, you build it yourself.	設定如下：長提示詞（100K token 等級）帶著重複的前綴抵達。你會把判斷每個提示詞是冷還是熱的路由器放在哪裡？哪一層負擔完整計算，哪一層只讀快取？要保留幾層 KV？如何把 decode 和 prefill 的干擾隔開？請一步步畫出路徑；這題沒有現成答案，要由你自己建立。
+Why mixing prefill and decode hurts the tail	為什麼混用 prefill 和 decode 會傷害尾端
+Cold-versus-warm routing logic and each branch's cost	冷熱路由的邏輯，以及每條分支的成本
+KV hierarchy and keeping decode isolated	KV 階層，以及如何保持 decode 獨立
+If almost every prompt turns out cold, which piece of your design breaks first?	如果幾乎每個提示詞都是冷的，你的設計會先壞在哪裡？
+Draw this path on paper with three columns: request, memory, decode. Label each arrow with what moves and when nothing needs to move at all. Then trace one all-cold and one all-warm scenario through your sketch and say where tail latency sleeps in each.	在紙上用三欄畫出這條路徑：請求、記憶體、decode。在每支箭頭標明移動的是什麼，以及什麼時候根本不需要移動。接著在草圖上各追蹤一次全冷和全熱的情境，說明尾端延遲分別藏在哪裡。
+Industry case diagram	業界案例圖
+This exercise sits outside the reviewed audit set.	這題不在經審查的題組之內。
+Explore this chapter in the studio	在練習工作室探索本章
+→ Chapter 1: Trade-offs in data systems architecture	→ 第 1 章：資料系統架構的取捨
+Chapter 3: Data models and query languages →	第 3 章：資料模型與查詢語言 →
+Based on “Designing Data-Intensive Applications, 2nd Edition” · Chapter 2 · Diagrams with Archify	內容根據《Designing Data-Intensive Applications》第 2 版 · 第 2 章 · 圖表以 Archify 製作
+DDIA Chapter 2: Defining Nonfunctional Requirements	DDIA 第 2 章：定義非功能需求
+For a “Design Twitter Timeline” discussion, build the answer in three steps: <b>1) calculate the load</b>, <b>2) explain the trade-off</b> of a materialized view, and <b>3) handle the extremes</b>, including celebrities and users who follow many people.	討論「設計 Twitter 時間軸」時，分三步建立答案：<b>1）計算負載</b>，<b>2）說明取捨</b>：具體化檢視換來什麼、犧牲什麼，<b>3）處理極端情況</b>，包括名人和追蹤很多人的使用者。

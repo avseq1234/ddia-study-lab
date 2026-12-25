@@ -186,9 +186,9 @@ if __name__ == '__main__':
         shutil.copy2(root / 'public' / rel, d)
     n = build(tmp)
     assert n == len(page_rels(tmp)), (n, len(page_rels(tmp)))
-    fa = (tmp / 'fa' / 'ch2-nonfunctional' / 'index.html').read_text()
+    fa = (tmp / 'fa' / 'ch14-doing-right' / 'index.html').read_text()
     assert 'lang="fa"' in fa.split('>', 2)[0] or 'lang="fa"' in fa[:400]
-    assert 'rel="canonical" href="' + BASE + '/fa/ch2-nonfunctional/"' in fa
-    assert 'href="/fa/ch2-nonfunctional/solutions.html#sol-1"' in fa
+    assert 'rel="canonical" href="' + BASE + '/fa/ch14-doing-right/"' in fa
+    assert 'href="/fa/ch14-doing-right/solutions.html#sol-1"' in fa
     assert 'href="/assets/' in fa
     print('build_fa ok;', n, 'pages')

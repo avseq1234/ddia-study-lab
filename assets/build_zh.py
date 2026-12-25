@@ -13,7 +13,8 @@ assets/zh/*.tsv as "source text <TAB> Chinese"; every file is one shared memory.
   python3 assets/build_zh.py --check                fail when a built page is stale
 
 Chinese text comes from the English block. Worked examples that exist only in Persian
-are translated from Persian and appended, because other pages link to them. Technical
+are translated from Persian and appended, because other pages link to them; examples with
+an English version (data-en-example) use that and take over the canonical anchor. Technical
 terms are written once per paragraph as 複本(replica); see TERMS.
 build_solutions.py regenerates the English/Persian solutions pages: rerun this after it.
 """
@@ -167,9 +168,15 @@ class Page:
     def __init__(self, page, memory):
         self.page, self.mem, self.missing, self.used = page, memory.d, [], set()
         self.src = source(page)
+        self.titles = {}
+        for m in re.finditer(r'data-en-example="([^"]+)">\s*<p class="example-title"><b>(.*?)</b>', self.src, re.S):
+            self.titles[m[1]] = norm(m[2])
 
     def text(self, core, note=True):
         core = norm(core)
+        done = re.fullmatch(r'<!--zh-->(.*)<!--/zh-->', core)
+        if done:
+            return done[1]
         if trivial(core):
             return core.translate(FA_DIGITS)
         short, tags = compact(core)
@@ -213,6 +220,16 @@ class Page:
         en_tag, en_in = (s[en[1]:en[2]], s[en[2]:en[3]]) if en else ('', '')
         swap = lambda t: re.sub(r'(class="(?:[^"]* )?)(?:fa|en)((?: [^"]*)?")', r'\1zh\2', t, count=1)
         if not en:
+            found = list(self.examples(fa_in))
+            if found:       # the prose around it is a duplicate of the English block nearby
+                return ''.join('<div class="zh">' + self.block(x, note) + '</div>\n' for x in found if not self.known(x))
+            if 'example-index' in fa_tag:
+                def title(m):
+                    if m[1] not in self.titles:
+                        return m[0]
+                    t = self.text(self.titles[m[1]], False)
+                    return f'<a href="#{m[1]}"><!--zh-->{re.sub("^範例：", "", t)}<!--/zh--></a>'
+                fa_in = re.sub(r'<a href="#([^"]+)">(.*?)</a>', title, fa_in, flags=re.S)
             return self.attrs(swap(fa_tag)) + self.block(fa_in, note) + s[fa[3]:fa[4]]
         inner = en_in
         tag, end = swap(en_tag), s[en[3]:en[4]]
@@ -234,11 +251,25 @@ class Page:
                 inner = re.sub(r'(<[^>]*?)\sid="[^"]*"', r'\1', en_in)
             if re.match(r'<(\w+)', fa_tag)[1] == re.match(r'<(\w+)', en_tag)[1]:
                 tag = self.attrs(swap(fa_tag))
-        out = self.block(inner, note)
+        out = self.anchor(self.block(inner, note))
         if fa and 'technical-example' in fa_in and 'technical-example' not in inner:
             for ex in self.examples(fa_in):
+                if self.known(ex):
+                    continue
                 out += '\n' + self.block(ex, note)
         return tag + out + end
+
+    def known(self, html):
+        return re.search(r'id="([^"]+)"', html)[1] in self.titles
+
+    @staticmethod
+    def anchor(html):
+        def f(m):
+            parts = iter(['setup', 'steps', 'result'])
+            body = re.sub(r'<p><b>', lambda _: f'<p data-example-part="{next(parts)}"><b>', m[2])
+            return ('<div class="technical-example concept-example callout" data-example-version="technical-v2" '
+                    f'id="{m[1]}">{body}</div>')
+        return re.sub(r'<div class="callout" data-en-example="([^"]+)">(.*?)</div>', f, html, flags=re.S)
 
     @staticmethod
     def examples(html):
